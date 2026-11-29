@@ -158,7 +158,7 @@ pub mod tab {
     };
 
     static EXCHANGE: Menu = Menu {
-        label: l("LandXML", "LandXML"),
+        label: l("LandXML exchange", "LandXML"),
         icon: Some("table"),
         help: None,
         layout: None,
@@ -166,7 +166,7 @@ pub mod tab {
     };
 
     static QGIS_COMPAT: Menu = Menu {
-        label: l("QGIS Processing", "QGIS Processing"),
+        label: l("QGIS Processing commands", "QGIS Processing"),
         icon: Some("table"),
         help: Some(l("Commands that use the installed QGIS Isoliner", "Команды, использующие установленный Isoliner для QGIS")),
         layout: None,
@@ -285,7 +285,9 @@ pub fn home() -> std::path::PathBuf {
 /// Описания инструментов для окна RustGIS. RustGIS 0.8.0 принимает до
 /// 64 полей на инструмент, поэтому все поля 1.09 идут в окно.
 pub fn catalog() -> Result<Catalog, String> {
-    Catalog::parse(TOOLS_JSON)
+    let mut catalog=Catalog::parse(TOOLS_JSON)?;
+    tools::file_runs::extend(&mut catalog.tools)?;
+    Ok(catalog)
 }
 
 pub struct Isoliner {
@@ -314,6 +316,9 @@ impl Product for Isoliner {
     }
 
     fn compute(&self, tool: &Tool, values: &J, lang: Lang) -> Result<(J, Vec<String>), Failure> {
+        if let Some(command)=tools::file_runs::definition(&tool.name) {
+            return tools::file_runs::run(self,&command,&tools::Values::new(tool,values,lang),lang).map_err(Failure::Run);
+        }
         let mut report = Report::default();
         let result = tools::run(tool, values, lang, &mut report)
             .ok_or_else(|| Failure::Run(tool.name.clone()))?;
@@ -548,7 +553,7 @@ impl Product for Isoliner {
                 }
             }
             "about" => {
-                let total = tools::OFFERED.len() + tab::command_count();
+                let total = tools::OFFERED.iter().filter(|name| tools::file_runs::definition(name).is_none()).count() + tab::command_count();
                 let text = format!(
                     "Isoliner {} (module {}), {} tools/commands",
                     env!("CARGO_PKG_VERSION"),
@@ -586,36 +591,56 @@ fn qgis_group(code: &str) -> Option<(&'static str, &'static str)> {
     })
 }
 
-/// Раскладывает инструменты по подгруппам QGIS (`toolbox`) и добавляет
-/// переводы названий групп в `i18n`. Затем сортирует инструменты по
-/// группе: RustGIS в панели Инструментов склеивает только соседние
-/// одинаковые toolbox, поэтому иначе одна группа повторяется несколько раз.
+/// The first level keeps section order. Leaf names still make sense in the
+/// flat Tools pane in RustGIS 0.8.0.
+fn toolbox_leaf(code: &str) -> (&'static str, &'static str) {
+    match code {
+        "1.06" | "1.07" | "1.08" | "1.09" => ("Variograms and validation", "Вариограммы и проверка"),
+        "1.10" | "1.11" => ("Sampling examples", "Примеры замеров"),
+        "1.05" => ("Sampling weights", "Веса замеров"),
+        "1.04" => ("Contours from rasters", "Изолинии из растров"),
+        "2.04" | "2.05" | "2.06" => ("Relief analysis", "Анализ рельефа"),
+        "2.08" | "2.09" | "2.10" | "2.11" | "2.13" | "2.17" => ("DEM diagnostics and repair", "Диагностика и правка ЦМР"),
+        "2.12" => ("Earthwork volumes", "Объёмы земляных работ"),
+        "2.15" => ("Terrain examples", "Примеры рельефа"),
+        "3.08" => ("Density examples", "Примеры для плотности"),
+        "3.03" => ("Exceedance probability", "Вероятность превышения"),
+        "3.04" | "3.05" => ("Groundwater flow", "Подземный поток"),
+        "4.11" | "4.13" => ("Boreholes and bed grades", "Скважины и содержания"),
+        "5.06" => ("Surface folding", "Складчатость поверхности"),
+        "6.10" => ("Cross-section surveys", "Промеры створов"),
+        "6.01" | "6.02" | "6.03" | "6.06" => ("Drainage networks", "Сток и речная сеть"),
+        "7.05" => ("Fractal examples", "Примеры фракталов"),
+        "7.01" | "7.02" => ("Raster fractal measures", "Фрактальный анализ растров"),
+        "7.03" | "7.04" => ("Vector fractal measures", "Фрактальный анализ векторов"),
+        "8.01" | "8.03" => ("LandXML files", "Файлы LandXML"),
+        "9.03" => ("Subsidence examples", "Примеры сдвижений"),
+        "9.01" | "9.02" => ("Deformation measures", "Расчёт деформаций"),
+        _ => ("Analysis", "Расчёты"),
+    }
+}
+
 pub fn apply_toolbox_groups(tools: &mut [J], ru: &mut Map<String, J>) {
-    let tools_json: J = serde_json::from_str(TOOLS_JSON).unwrap_or_default();
-    let mut code_by_id = std::collections::HashMap::new();
-    if let Some(arr) = tools_json["tools"].as_array() {
-        for t in arr {
-            if let (Some(name), Some(code)) = (t["name"].as_str(), t["code"].as_str()) {
-                // Имя в tools.json с подчёркиваниями, в plugin.json id заменяется на дефисы.
-                code_by_id.insert(name.replace('_', "-"), code);
-                code_by_id.insert(name.to_string(), code);
-            }
-        }
-    }
+    let codes = catalog().map(|cat| {
+        cat.tools.into_iter().map(|t| (t.rg_id(), t.code)).collect::<std::collections::HashMap<_,_>>()
+    }).unwrap_or_default();
     for tool in tools.iter_mut() {
-        if let Some(id) = tool.get("id").and_then(|v| v.as_str())
-            && let Some(&code) = code_by_id.get(id)
-            && let Some((en, rus)) = qgis_group(code)
+        if let Some(code) = tool["id"].as_str().and_then(|id| codes.get(id))
+            && let Some((section_en, section_ru)) = qgis_group(code)
         {
-            tool["toolbox"] = J::String(en.to_string());
-            ru.insert(en.to_string(), J::String(rus.to_string()));
+            let (sub_en, sub_ru) = toolbox_leaf(code);
+            let en = format!("{section_en} › {sub_en}");
+            let rus = format!("{section_ru} › {sub_ru}");
+            tool["toolbox"] = json!(en);
+            ru.insert(en, json!(rus));
+            ru.insert(section_en.to_owned(), json!(section_ru));
+            ru.insert(sub_en.to_owned(), json!(sub_ru));
         }
     }
-    // Устойчивая сортировка: инструменты одной группы идут подряд и в
-    // порядке кода, группы - в порядке QGIS (числовой префикс).
     tools.sort_by(|a, b| {
-        let key = |t: &J| t.get("toolbox").and_then(|v| v.as_str()).unwrap_or("").to_string();
-        key(a).cmp(&key(b))
+        let section = |t: &J| t["toolbox"].as_str().unwrap_or("").to_owned();
+        let code = |t: &J| t["id"].as_str().and_then(|id|codes.get(id)).cloned().unwrap_or_default();
+        section(a).cmp(&section(b)).then_with(||code(a).cmp(&code(b)))
     });
 }
 

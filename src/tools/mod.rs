@@ -20,6 +20,7 @@ pub mod declustering;
 pub mod density_demo;
 pub mod example_wells;
 pub mod fractal_demo;
+pub mod file_runs;
 pub mod geophys_profiles;
 pub mod line_dimension;
 pub mod method_cv;
@@ -42,6 +43,32 @@ pub const OFFERED: &[&str] = &[
     "densitydemo",
     "fractal_demo",
     "plast_reference_template",
+    "slope_aspect_file",
+    "probability_threshold_file",
+    "fold_map_file",
+    "landxml_read_file",
+    "landxml_demo_file",
+    "darcy_flux_file",
+    "subsidence_demo_file",
+    "import_section_table_file",
+    "flow_gradient_file",
+    "subsidence_tilt_curvature_file",
+    "subsidence_horizontal_file",
+    "fill_depressions_file",
+    "flow_d8_file",
+    "river_network_file",
+    "peaks_pits_file",
+    "basins_file",
+    "catchment_stats_file",
+    "cut_fill_file",
+    "breakline_candidates_file",
+    "topo_demo_pit_file",
+    "bridge_removal_file",
+    "terrace_smooth_file",
+    "terracing_check_file",
+    "raster_to_isolines_file",
+    "fractal_dimension_file",
+    "box_counting_file",
 ];
 
 /// Значения прогона с умолчаниями из описания инструмента: поле, которое

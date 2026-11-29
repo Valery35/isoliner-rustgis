@@ -416,3 +416,20 @@ fn density_demo_through_rustgis() {
     assert!(kinds.iter().any(|k| k.contains("LineString")), "{kinds:?}");
     assert!((mass - 1000.0).abs() < 1e-6, "{mass}");
 }
+
+#[test]
+fn raster_file_tool_returns_paths_in_a_table() {
+    let product = Isoliner::new().unwrap();
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/dem_small.tif");
+    let req = json!({"kind":"tool","id":"slope-aspect-file","lang":"en","params":{"input":path}});
+    let mut result = Vec::new();
+    rustgis_kit::serve(&product, format!("{req}\n").as_bytes(), &mut result).unwrap();
+    let reply: J = serde_json::from_slice(&result).unwrap();
+    let table = &reply["ok"]["tables"][0]["geojson"];
+    let files = table["features"].as_array().expect("result paths");
+    assert_eq!(files.len(), 2);
+    for f in files {
+        let path = f["properties"]["path"].as_str().unwrap();
+        assert!(isoliner_rustgis::geotiff::read(std::path::Path::new(path)).is_ok(), "{path}");
+    }
+}

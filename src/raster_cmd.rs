@@ -958,8 +958,8 @@ pub fn probability_threshold(host: &mut dyn Call, params: &J, lang: Lang) -> Res
     let below = side.starts_with("Below");
 
     let dir = run_dir("probability-threshold")?;
-    let est_grid = export_raster(host, est_layer, &dir)?;
-    let se_grid = export_raster(host, se_layer, &dir)?;
+    let est_grid = export_raster_as(host, est_layer, &dir, "est_layer")?;
+    let se_grid = export_raster_as(host, se_layer, &dir, "se_layer")?;
     if est_grid.width != se_grid.width || est_grid.height != se_grid.height {
         return Err(t(
             lang,
@@ -2384,8 +2384,8 @@ pub fn cut_fill_cmd(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, St
         .filter(|s| !s.is_empty())
         .ok_or_else(|| t(lang, "Не выбрана поверхность «стало».", "No design surface is chosen.").to_string())?;
     let dir = run_dir("cut-fill")?;
-    let g = export_raster(host, ground, &dir)?;
-    let p = export_raster(host, plan, &dir)?;
+    let g = export_raster_as(host, ground, &dir, "ground")?;
+    let p = export_raster_as(host, plan, &dir, "plan")?;
     if g.width != p.width || g.height != p.height {
         return Err(t(lang, "Поверхности разного размера.", "The surfaces have different sizes.").to_string());
     }
@@ -2624,8 +2624,8 @@ pub fn catchment_stats(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J,
         .filter(|s| !s.is_empty())
         .ok_or_else(|| t(lang, "Не выбран растр ЦМР.", "No DEM raster is chosen.").to_string())?;
     let dir = run_dir("catchment-stats")?;
-    let gb = export_raster(host, basins, &dir)?;
-    let gd = export_raster(host, dem, &dir)?;
+    let gb = export_raster_as(host, basins, &dir, "basins")?;
+    let gd = export_raster_as(host, dem, &dir, "dem")?;
     if gb.width != gd.width || gb.height != gd.height {
         return Err(t(lang, "Растры разного размера.", "The rasters have different sizes.").to_string());
     }
