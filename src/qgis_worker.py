@@ -8,7 +8,7 @@ import traceback
 
 from qgis.core import (
     Qgis, QgsApplication, QgsMapLayer, QgsProcessingContext, QgsProcessingFeedback,
-    QgsProcessingParameterFolderDestination, QgsProject, QgsRasterLayer, QgsVectorLayer, QgsWkbTypes,
+    QgsProcessingParameterFolderDestination, QgsProject, QgsRasterLayer, QgsVectorLayer, QgsWkbTypes, QgsProcessingUtils,
 )
 
 class Feedback(QgsProcessingFeedback):
@@ -61,6 +61,27 @@ def run(request):
     context.setProject(project)
     context.setTemporaryFolder(str(directory))
     feedback = Feedback()
+    is_manifest = request["algorithm"] == "model_manifest"
+    if is_manifest:
+        project_path = request.get("project")
+        if project_path and not project.read(project_path.strip()):
+            raise ValueError("Unable to open the QGIS project")
+        specified = params.get("LAYERS", [])
+        if isinstance(specified, str):
+            specified = [specified]
+        if not isinstance(specified, list) or not all(isinstance(item, str) for item in specified):
+            raise ValueError("LAYERS must be a list of layer references")
+        layer_ids = []
+        for item in specified:
+            layer = QgsProcessingUtils.mapLayerFromString(item, context)
+            if layer is None:
+                raise ValueError("Unable to open model layer: " + item)
+            if project.mapLayer(layer.id()) is None:
+                layer = context.takeResultLayer(layer.id()) or layer
+                project.addMapLayer(layer)
+            layer_ids.append(layer.id())
+        if layer_ids:
+            params["LAYERS"] = layer_ids
     for key, parameter in definitions.items():
         if not parameter.isDestination():
             continue
@@ -84,6 +105,12 @@ def run(request):
             params[key] = str(directory / (key + suffix))
     result = processing.run(algorithm, params, context=context, feedback=feedback)
     outputs = []
+    if is_manifest and params.get("WRITE", True):
+        saved = directory / "model-with-manifest.qgz"
+        if not project.write(str(saved)):
+            raise ValueError("Unable to save the model project copy")
+        outputs.append(dict(key="PROJECT", path=str(saved), importable=False,
+                            reason="QGIS project containing the model manifest"))
     for key, value in result.items():
         if not isinstance(value, (str, QgsMapLayer)):
             continue

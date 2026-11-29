@@ -68,6 +68,7 @@ mapping = {
 
 qgis_codes = {'2.01', '2.02', '2.07', '3.01', '3.02', '3.06', '3.07', '3.09'}
 qgis_codes.update(f'4.{i:02}' for i in range(1, 11))
+qgis_codes.update({'5.02', '5.03', '5.04', '5.05', '6.08', '6.09', '6.11', '8.01', '8.02'})
 implemented = set(mapping.values())
 not_implemented = [a for a in qgis if a['name'] and a['class'] not in implemented and a['name'].split()[0] not in qgis_codes]
 
@@ -95,11 +96,14 @@ total = len(qgis)
 lines = []
 lines.append('# Isoliner для RustGIS — нереализованные инструменты модуля QGIS')
 lines.append('')
-lines.append(f'Состояние на версию {plugin["version"]}. Реализовано {implemented_count} инструментов/команд из {total} в модуле QGIS.')
+lines.append(f'Состояние на версию {plugin["version"]}. Нативные команды RustGIS покрывают {implemented_count} из {total} алгоритмов QGIS.')
 lines.append('')
-lines.append('В разделах 2, 3 и 4 ещё 18 команд доступны через QGIS Processing. Они используют установленный модуль Isoliner для QGIS. Порядок запуска описан в README.')
+lines.append('Ещё 27 команд доступны через QGIS Processing в разделах 2, 3, 4, 5, 6 и 8. Они используют установленный модуль Isoliner для QGIS. Порядок запуска описан в README.')
 lines.append('')
-lines.append('## Нереализованные инструменты по группам')
+lines.append('## Покрытие')
+if not not_implemented:
+    lines.append('')
+    lines.append('Все 79 алгоритмов доступны. Нативные команды 8.01 и 8.02 поддерживают часть параметров. Полные формы алгоритмов QGIS доступны отдельными командами.')
 lines.append('')
 for g in order:
     if g in by_group:
@@ -114,12 +118,9 @@ if 'Без группы' in by_group:
     for n in sorted(by_group['Без группы']):
         lines.append(f'- {n}')
     lines.append('')
-lines.append('8.01 и 8.02 реализованы частично. Поддерживаемые объекты перечислены в README.')
-lines.append('')
 lines.append('## Примечания')
 lines.append('')
 lines.append('- Растровые инструменты реализуются как команды RustGIS, потому что в версии 0.8.0 инструмент расширения не принимает и не возвращает растры.')
-lines.append('- Демо-инструменты с растровым выходом в QGIS здесь пока выдают только векторные слои.')
 lines.append('- Номера и названия групп приведены в соответствие с модулем QGIS `grid_isolines/algorithms.py`.')
 
 with open(r'C:\Dev\isoliner-rustgis\doc\NOT_IMPLEMENTED.md', 'w', encoding='utf-8') as f:

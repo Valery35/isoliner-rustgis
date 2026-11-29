@@ -26,6 +26,15 @@ pub(crate) const ALGORITHMS: &[&str] = &[
     "section-unproject",
     "shaft-unwrap",
     "section-demo",
+    "stack-demo",
+    "stack-build",
+    "stack-fix",
+    "model-manifest",
+    "rating-curve",
+    "flood-extent",
+    "demo-river",
+    "landxml-read-qgis",
+    "landxml-write-qgis",
 ];
 
 fn find_qgis() -> Result<PathBuf, String> {
@@ -134,8 +143,8 @@ pub(crate) fn run(host: &mut dyn Call, id: &str, p: &J, lang: Lang) -> Result<J,
     let request = dir.join("request.json");
     let response = dir.join("response.json");
     let script = dir.join("worker.py");
-    let algorithm = id.replace('-', "_");
-    let payload = json!({"algorithm":algorithm,"directory":dir,"plugin_parent":plugin_parent,"params":params});
+    let algorithm = id.strip_suffix("-qgis").unwrap_or(id).replace('-', "_");
+    let payload = json!({"algorithm":algorithm,"directory":dir,"plugin_parent":plugin_parent,"params":params,"project":p["project"]});
     fs::write(&request, payload.to_string()).map_err(|e| e.to_string())?;
     fs::write(&script, include_str!("qgis_worker.py")).map_err(|e| e.to_string())?;
     let path = env::join_paths(

@@ -80,6 +80,9 @@ pub mod tab {
             Item::Command("ditch-catchment"),
             Item::Command("catchment-stats"),
             Item::Command("downhill-trace"),
+            Item::Command("rating-curve"),
+            Item::Command("flood-extent"),
+            Item::Command("demo-river"),
         ],
     };
 
@@ -106,7 +109,7 @@ pub mod tab {
         icon: Some("chart"),
         help: Some(l("Probability and gradient", "Вероятность и градиент")),
         layout: None,
-        items: &[Item::Command("probability-threshold"), Item::Command("flow-gradient"), Item::Command("darcy-flux"), Item::Command("fold-map"), Item::Command("stack-check"), Item::Command("trace-attitude"),
+        items: &[Item::Command("probability-threshold"), Item::Command("flow-gradient"), Item::Command("darcy-flux"),
             Item::Command("categorical-indicator"),
             Item::Command("kriging-external-drift"),
             Item::Command("sgsim"),
@@ -131,6 +134,22 @@ pub mod tab {
             Item::Command("section-unproject"),
             Item::Command("shaft-unwrap"),
             Item::Command("section-demo"),
+            Item::Command("trace-attitude"),
+        ],
+    };
+
+    static GEOLOGY: Menu = Menu {
+        label: l("5. Geological model", "5. Геологическая модель"),
+        icon: Some("table"),
+        help: None,
+        layout: None,
+        items: &[
+            Item::Command("stack-check"),
+            Item::Command("stack-demo"),
+            Item::Command("stack-build"),
+            Item::Command("stack-fix"),
+            Item::Command("model-manifest"),
+            Item::Command("fold-map"),
         ],
     };
 
@@ -179,9 +198,9 @@ pub mod tab {
                 items: &[Item::Menu(&EXTRA)],
             },
             Group {
-                label: l("4. Cross sections", "4. Разрез"),
+                label: l("4–5. Sections and geology", "4–5. Разрез и геология"),
                 layout: Layout::Large,
-                items: &[Item::Menu(&SECTION)],
+                items: &[Item::Menu(&SECTION), Item::Menu(&GEOLOGY)],
             },
             Group {
                 label: l("6. Hydrology", "6. Гидрология"),
@@ -201,7 +220,7 @@ pub mod tab {
             Group {
                 label: l("8. Data exchange and help", "8. Обмен данными и справка"),
                 layout: Layout::Large,
-                items: &[Item::Command("landxml-read"),Item::Command("landxml-write"),Item::Command("landxml-demo"),Item::Command("about")],
+                items: &[Item::Command("landxml-read"),Item::Command("landxml-write"),Item::Command("landxml-demo"),Item::Command("landxml-read-qgis"),Item::Command("landxml-write-qgis"),Item::Command("about")],
             },
         ],
     };
