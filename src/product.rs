@@ -46,6 +46,7 @@ pub mod tab {
             Item::Command("mba-grid"),
             Item::Command("raster-to-isolines"),
             Item::Command("variogram-map"),
+            Item::Command("surface-graft"),
         ],
     };
 
@@ -115,6 +116,20 @@ pub mod tab {
         ],
     };
 
+    static FRACTAL: Menu = Menu {
+        label: l("Fractals", "Фракталы"),
+        icon: Some("chart"),
+        help: Some(l(
+            "Fractal dimension of surfaces and masks",
+            "Фрактальная размерность поверхностей и масок",
+        )),
+        layout: None,
+        items: &[
+            Item::Command("fractal-dimension"),
+            Item::Command("box-counting"),
+        ],
+    };
+
     pub static TAB: Tab = Tab {
         label: l("Isoliner", "Isoliner"),
         groups: &[
@@ -144,6 +159,11 @@ pub mod tab {
                 items: &[Item::Menu(&HYDRO)],
             },
             Group {
+                label: l("7. Fractal analysis", "7. Фрактальный анализ"),
+                layout: Layout::Large,
+                items: &[Item::Menu(&FRACTAL)],
+            },
+            Group {
                 label: l("9. Subsidence", "9. Оседания"),
                 layout: Layout::Large,
                 items: &[Item::Menu(&SUBS)],
@@ -163,12 +183,14 @@ pub mod tab {
         let mut walk = |items: &[Item]| {
             for it in items {
                 match it {
-                    Item::Command(id) => {
+                    Item::Command(id) if *id != "about" => {
                         ids.insert(*id);
                     }
                     Item::Menu(menu) => {
                         for m in menu.items {
-                            if let Item::Command(id) = m {
+                            if let Item::Command(id) = m
+                                && *id != "about"
+                            {
                                 ids.insert(*id);
                             }
                         }
@@ -375,6 +397,24 @@ impl Product for Isoliner {
             }
             "variogram-map" => {
                 match crate::raster_cmd::variogram_map_cmd(host, &req["params"], lang) {
+                    Ok(v) => json!({"ok": v}),
+                    Err(e) => json!({"error": e}),
+                }
+            }
+            "fractal-dimension" => {
+                match crate::raster_cmd::fractal_dimension(host, &req["params"], lang) {
+                    Ok(v) => json!({"ok": v}),
+                    Err(e) => json!({"error": e}),
+                }
+            }
+            "box-counting" => {
+                match crate::raster_cmd::box_counting(host, &req["params"], lang) {
+                    Ok(v) => json!({"ok": v}),
+                    Err(e) => json!({"error": e}),
+                }
+            }
+            "surface-graft" => {
+                match crate::raster_cmd::surface_graft(host, &req["params"], lang) {
                     Ok(v) => json!({"ok": v}),
                     Err(e) => json!({"error": e}),
                 }

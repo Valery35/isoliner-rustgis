@@ -26,59 +26,84 @@ pub fn blend_weights(mask: &[bool], rows: usize, cols: usize, width_px: f64) -> 
         .collect()
 }
 
+/// Квадраты расстояний до ближайшего нуля вдоль одной строки: одномерное
+/// преобразование Фельзенсвальба-Хуттенлохера, нижняя огибающая парабол.
+fn edt_1d(f: &[f64]) -> Vec<f64> {
+    let n = f.len();
+    let mut d = vec![0.0f64; n];
+    if n == 0 {
+        return d;
+    }
+    let mut v = vec![0usize; n];
+    let mut z = vec![0.0f64; n + 1];
+    z[0] = f64::NEG_INFINITY;
+    z[1] = f64::INFINITY;
+    let mut k = 0usize;
+    let s = |q: usize, p: usize| {
+        let qq = (q * q) as f64;
+        let pp = (p * p) as f64;
+        ((f[q] + qq) - (f[p] + pp)) / (2.0 * q as f64 - 2.0 * p as f64)
+    };
+    for q in 1..n {
+        let mut at = s(q, v[k]);
+        while k > 0 && at <= z[k] {
+            k -= 1;
+            at = s(q, v[k]);
+        }
+        k += 1;
+        v[k] = q;
+        z[k] = at;
+        z[k + 1] = f64::INFINITY;
+    }
+    k = 0;
+    for (q, out) in d.iter_mut().enumerate() {
+        while z[k + 1] < q as f64 {
+            k += 1;
+        }
+        let p = v[k];
+        let dq = (q as f64 - p as f64) * (q as f64 - p as f64);
+        *out = dq + f[p];
+    }
+    d
+}
+
 /// Расстояние (в ячейках) от каждой точки до ближайшей True в маске.
-/// Приближение: два прохода (вперёд и назад), как Chamfer 3-4.
+///
+/// Считается точно, а не приближённо: сначала преобразование вдоль
+/// столбцов, потом вдоль строк. Модуль делает те же два прохода, а внутри
+/// идут целые квадраты расстояний, поэтому значения совпадают не только
+/// по смыслу, но и в битах. Это важно: ширина перехода задаётся в ячейках
+/// и от неё зависит вес, а значит и высота в полосе шва.
 pub fn distance_to_mask(mask: &[bool], rows: usize, cols: usize) -> Vec<f64> {
-    let inf = f64::INFINITY;
-    let mut dist = vec![inf; rows * cols];
-    // Прямой проход: сверху-слева вниз-вправо.
+    const BIG: f64 = 1e18;
+    if rows == 0 || cols == 0 {
+        return Vec::new();
+    }
+    if !mask.iter().any(|&m| m) {
+        return vec![f64::INFINITY; rows * cols];
+    }
+    let f: Vec<f64> = mask.iter().map(|&m| if m { 0.0 } else { BIG }).collect();
+    // Проход по столбцам: расстояние внутри столбца.
+    let mut d2 = vec![0.0f64; rows * cols];
+    let mut line = vec![0.0f64; rows];
+    for c in 0..cols {
+        for (r, v) in line.iter_mut().enumerate() {
+            *v = f[r * cols + c];
+        }
+        let g = edt_1d(&line);
+        for r in 0..rows {
+            d2[r * cols + c] = g[r];
+        }
+    }
+    // Проход по строкам: сводим столбцовые расстояния с вертикальными.
+    let mut out = vec![0.0f64; rows * cols];
     for r in 0..rows {
+        let g = edt_1d(&d2[r * cols..r * cols + cols]);
         for c in 0..cols {
-            let k = r * cols + c;
-            if mask[k] {
-                dist[k] = 0.0;
-                continue;
-            }
-            let mut best = inf;
-            if r > 0 {
-                best = best.min(dist[(r - 1) * cols + c] + 1.0);
-            }
-            if c > 0 {
-                best = best.min(dist[r * cols + c - 1] + 1.0);
-            }
-            if r > 0 && c > 0 {
-                best = best.min(dist[(r - 1) * cols + c - 1] + std::f64::consts::SQRT_2);
-            }
-            if r > 0 && c + 1 < cols {
-                best = best.min(dist[(r - 1) * cols + c + 1] + std::f64::consts::SQRT_2);
-            }
-            dist[k] = best;
+            out[r * cols + c] = g[c].max(0.0).sqrt();
         }
     }
-    // Обратный проход: снизу-справа вверх-влево.
-    for r in (0..rows).rev() {
-        for c in (0..cols).rev() {
-            let k = r * cols + c;
-            if mask[k] {
-                continue;
-            }
-            let mut best = dist[k];
-            if r + 1 < rows {
-                best = best.min(dist[(r + 1) * cols + c] + 1.0);
-            }
-            if c + 1 < cols {
-                best = best.min(dist[r * cols + c + 1] + 1.0);
-            }
-            if r + 1 < rows && c + 1 < cols {
-                best = best.min(dist[(r + 1) * cols + c + 1] + std::f64::consts::SQRT_2);
-            }
-            if r + 1 < rows && c > 0 {
-                best = best.min(dist[(r + 1) * cols + c - 1] + std::f64::consts::SQRT_2);
-            }
-            dist[k] = best;
-        }
-    }
-    dist
+    out
 }
 
 /// Кольцо вокруг маски заданной ширины (в ячейках): True снаружи маски
@@ -156,6 +181,116 @@ pub fn residual_stats(
         p05: percentile(&diffs, 5.0),
         p95: percentile(&diffs, 95.0),
     }
+}
+
+/// Сетка по охвату и размеру ячейки: (x0, y_top, nx, ny).
+///
+/// Охват расширяется до целого числа ячеек, начало кладётся в левый
+/// верхний угол, шаг по игреку отрицательный - как принято в GeoTIFF.
+pub fn grid_from_extent(
+    xmin: f64,
+    ymin: f64,
+    xmax: f64,
+    ymax: f64,
+    cell: f64,
+) -> Result<(f64, f64, usize, usize), String> {
+    if cell <= 0.0 {
+        return Err("Cell size must be greater than zero.".into());
+    }
+    if !(xmax > xmin && ymax > ymin) {
+        return Err("The extent is empty.".into());
+    }
+    let nx_f = ((xmax - xmin) / cell).ceil().max(1.0);
+    let ny_f = ((ymax - ymin) / cell).ceil().max(1.0);
+    if !nx_f.is_finite() || !ny_f.is_finite() || nx_f > usize::MAX as f64 || ny_f > usize::MAX as f64
+    {
+        return Err("The extent and cell give an impossible grid.".into());
+    }
+    let (nx, ny) = (nx_f as usize, ny_f as usize);
+    Ok((xmin, ymin + ny as f64 * cell, nx, ny))
+}
+
+/// Сколько ячеек выйдет при таком охвате и шаге.
+///
+/// Считается до выделения памяти: на сантиметровой съёмке и региональном
+/// охвате счёт идёт на триллионы.
+pub fn cells_for(xmin: f64, ymin: f64, xmax: f64, ymax: f64, cell: f64) -> Result<f64, String> {
+    if cell <= 0.0 {
+        return Err("Cell size must be greater than zero.".into());
+    }
+    if !(xmax > xmin && ymax > ymin) {
+        return Err("The extent is empty.".into());
+    }
+    let nx = ((xmax - xmin) / cell).ceil().max(1.0);
+    let ny = ((ymax - ymin) / cell).ceil().max(1.0);
+    Ok(nx * ny)
+}
+
+/// Как пересчитывать поверхность на другую сетку.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResampleRule {
+    /// Осреднение по площади: заметное укрупнение ячейки.
+    Average,
+    /// Билинейная выборка: измельчение и близкие размеры.
+    Bilinear,
+}
+
+/// Правило пересчёта, как `dem_merge.resample_rule` модуля: при укрупнении
+/// больше чем в полтора раза подробность осредняется, иначе берётся
+/// билинейная выборка.
+pub fn resample_rule(src_cell: f64, dst_cell: f64) -> ResampleRule {
+    if src_cell <= 0.0 || dst_cell <= 0.0 {
+        return ResampleRule::Bilinear;
+    }
+    if dst_cell > src_cell * 1.5 {
+        ResampleRule::Average
+    } else {
+        ResampleRule::Bilinear
+    }
+}
+
+/// Наибольший перепад между соседними ячейками в полосе шва и вне её.
+///
+/// Мера приёмки: если сшивка удалась, перепад на шве не выделяется на фоне
+/// обычного поля. Возвращает (максимум в кольце, максимум вне кольца).
+pub fn seam_step(z: &[f64], mask: &[bool], rows: usize, cols: usize, width_px: f64) -> (f64, f64) {
+    let n = rows * cols;
+    let ring = ring_mask(mask, rows, cols, width_px);
+    let mut d = vec![0.0f64; n];
+    // Перепад по строкам и по столбцам записывается обоим соседям, как в
+    // модуле: |diff| по оси 0 кладётся в ячейку сверху и снизу.
+    for r in 0..rows {
+        for c in 0..cols {
+            let k = r * cols + c;
+            if r + 1 < rows {
+                let v = (z[k] - z[k + cols]).abs();
+                if v.is_finite() {
+                    d[k] = d[k].max(v);
+                    d[k + cols] = d[k + cols].max(v);
+                }
+            }
+            if c + 1 < cols {
+                let v = (z[k] - z[k + 1]).abs();
+                if v.is_finite() {
+                    d[k] = d[k].max(v);
+                    d[k + 1] = d[k + 1].max(v);
+                }
+            }
+        }
+    }
+    let mut inside = 0.0f64;
+    let mut outside = 0.0f64;
+    for k in 0..n {
+        if !z[k].is_finite() {
+            continue;
+        }
+        if ring[k] {
+            inside = inside.max(d[k]);
+        } else {
+            outside = outside.max(d[k]);
+        }
+    }
+    (inside, outside)
 }
 
 /// Режим снятия расхождения.
@@ -391,5 +526,57 @@ mod tests {
         // Между — плавный переход (2 ячейки от края, t=0.4).
         let mid = w[15 * cols + 22];
         assert!(mid > 0.0 && mid < 1.0, "mid={}", mid);
+    }
+
+    /// Расстояние точное, а не шахматное: смещение (2, 1) даёт √5.
+    #[test]
+    fn distance_is_euclidean() {
+        let rows = 8;
+        let cols = 8;
+        let mut mask = vec![false; rows * cols];
+        mask[5 * cols + 5] = true;
+        let d = distance_to_mask(&mask, rows, cols);
+        assert!(d[5 * cols + 5].abs() < 1e-12, "в маске {}", d[5 * cols + 5]);
+        assert!((d[4 * cols + 4] - std::f64::consts::SQRT_2).abs() < 1e-12);
+        assert!((d[3 * cols + 4] - 5f64.sqrt()).abs() < 1e-12, "{}", d[3 * cols + 4]);
+        // Пустая маска — расстояния нет ни до чего.
+        let far = distance_to_mask(&[false; 4], 2, 2);
+        assert!(far.iter().all(|v| v.is_infinite()));
+    }
+
+    #[test]
+    fn grid_from_extent_rounds_up() {
+        let (x0, y_top, nx, ny) = grid_from_extent(0.0, 0.0, 10.0, 7.0, 2.0).unwrap();
+        assert_eq!((x0, nx, ny), (0.0, 5, 4));
+        assert!((y_top - 8.0).abs() < 1e-12);
+        assert_eq!(cells_for(0.0, 0.0, 10.0, 7.0, 2.0).unwrap(), 20.0);
+        assert!(grid_from_extent(0.0, 0.0, 1.0, 1.0, 0.0).is_err());
+        assert!(cells_for(0.0, 0.0, 0.0, 1.0, 1.0).is_err());
+    }
+
+    #[test]
+    fn resample_rule_follows_the_module() {
+        assert_eq!(resample_rule(1.0, 2.0), ResampleRule::Average);
+        assert_eq!(resample_rule(1.0, 1.5), ResampleRule::Bilinear);
+        assert_eq!(resample_rule(2.0, 1.0), ResampleRule::Bilinear);
+    }
+
+    #[test]
+    fn seam_step_separates_the_ring() {
+        let rows = 12;
+        let cols = 12;
+        let mut z = vec![0.0; rows * cols];
+        let mut mask = vec![false; rows * cols];
+        for r in 4..8 {
+            for c in 4..8 {
+                z[r * cols + c] = 10.0;
+                mask[r * cols + c] = true;
+            }
+        }
+        let (seam, background) = seam_step(&z, &mask, rows, cols, 2.0);
+        assert!((seam - 10.0).abs() < 1e-12, "seam={seam}");
+        // Перепад записывается обоим соседям, поэтому внутренняя сторона
+        // шва тоже попадает в «остальное поле», как в модуле.
+        assert!((background - 10.0).abs() < 1e-12, "background={background}");
     }
 }

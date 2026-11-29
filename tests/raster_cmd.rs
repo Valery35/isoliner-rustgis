@@ -96,6 +96,17 @@ impl Call for Fake {
                             "properties": {}
                         }]
                     })),
+                    "graft_mask" => Ok(json!({
+                        "type": "FeatureCollection",
+                        "features": [{
+                            "type": "Feature",
+                            "geometry": {
+                                "type": "Polygon",
+                                "coordinates": [[[6.0, 6.0], [14.0, 6.0], [14.0, 14.0], [6.0, 14.0], [6.0, 6.0]]]
+                            },
+                            "properties": {}
+                        }]
+                    })),
                     _ => Err(format!("unexpected layer {layer}")),
                 }
             }
@@ -156,6 +167,176 @@ fn f32s(name: &str) -> Vec<f32> {
         .iter()
         .map(|b| f32::from_le_bytes(*b))
         .collect()
+}
+
+#[test]
+fn fractal_dimension_matches_module() {
+    let mut host = Fake::default();
+    let out = raster_cmd::fractal_dimension(
+        &mut host,
+        &json!({"input": "dem", "window": 8, "max_lag": 4, "with_h": true}),
+        Lang::En,
+    )
+    .unwrap();
+    assert_eq!(host.exported, ["dem"]);
+    assert_eq!(host.added.len(), 2);
+    assert!(host.added[0].ends_with("Fractal dimension, D.tif"));
+    assert!(host.added[1].ends_with("Hurst exponent, H.tif"));
+    let input = geotiff::read(&data("dem_small.tif")).unwrap();
+    for (path, refname) in host.added.iter().zip([
+        "dem_small_fractal_d.f32",
+        "dem_small_fractal_h.f32",
+    ]) {
+        let g = geotiff::read(path).unwrap();
+        assert_eq!((g.width, g.height), (input.width, input.height));
+        assert_eq!(g.nodata, Some(-9999.0));
+        let want = f32s(refname);
+        assert_eq!(g.z.len(), want.len());
+        for (i, (a, b)) in g.z.iter().zip(&want).enumerate() {
+            assert_eq!(a.to_bits(), f64::from(*b).to_bits(), "{refname}[{i}]");
+        }
+    }
+    let meta: J = serde_json::from_slice(
+        &std::fs::read(data("dem_small_fractal.json")).unwrap(),
+    )
+    .unwrap();
+    let report = out["report"].as_str().unwrap();
+    let line = format!("Global over the grid: D = {:.3}, H = {:.3}.",
+                       meta["d_global"].as_f64().unwrap(),
+                       meta["h_global"].as_f64().unwrap());
+    assert!(report.contains(&line), "{report}");
+    let nd = f32s("dem_small_fractal_d.f32")
+        .iter()
+        .filter(|&&v| v == -9999.0)
+        .count();
+    assert!(nd > 0, "no nodata in the map");
+    assert!(nd < 48 * 36, "the whole map is nodata");
+}
+
+#[test]
+fn box_counting_reports_dimension() {
+    let mut host = Fake::default();
+    let out = raster_cmd::box_counting(
+        &mut host,
+        &json!({"input": "dem", "threshold": 0.5}),
+        Lang::En,
+    )
+    .unwrap();
+    assert_eq!(host.exported, ["dem"]);
+    let meta: J = serde_json::from_slice(
+        &std::fs::read(data("dem_small_fractal.json")).unwrap(),
+    )
+    .unwrap();
+    let d = meta["box_d"].as_f64().unwrap();
+    let report = out["report"].as_str().unwrap();
+    assert!(
+        report.contains(&format!("Box-counting: D = {d:.3}.")),
+        "{report}"
+    );
+    assert!(report.contains("Mask pixels: "), "{report}");
+}
+
+#[test]
+fn surface_graft_matches_module_on_the_fine_grid() {
+    let mut host = Fake::default();
+    host.rasters.insert("fine".into(), data("graft_fine.tif"));
+    host.rasters
+        .insert("regional".into(), data("graft_regional.tif"));
+    let out = raster_cmd::surface_graft(
+        &mut host,
+        &json!({
+            "fine": "fine",
+            "regional": "regional",
+            "mask": "graft_mask",
+            "width_cells": 2.0,
+            "shift": "Median over the ring",
+            "extent_mode": "Regional surface",
+            "cell": 1.0,
+            "max_cells": 50.0,
+            "min_overlap": 50
+        }),
+        Lang::En,
+    )
+    .unwrap();
+    assert_eq!(host.exported, ["fine", "regional"]);
+    assert_eq!(host.added.len(), 1);
+    let g = geotiff::read(&host.added[0]).unwrap();
+    let meta: J = serde_json::from_slice(&std::fs::read(data("graft_cell1.json")).unwrap()).unwrap();
+    assert_eq!((g.width, g.height), (20, 20));
+    assert_eq!(g.cell, (1.0, 1.0));
+    assert_eq!(g.nodata, Some(-9999.0));
+    let want = f32s("graft_cell1.f32");
+    assert_eq!(g.z.len(), want.len());
+    for (i, (a, b)) in g.z.iter().zip(&want).enumerate() {
+        assert_eq!(a.to_bits(), f64::from(*b).to_bits(), "graft_cell1[{i}]");
+    }
+    let report = out["report"].as_str().unwrap();
+    assert!(
+        report.contains(&format!(
+            "Graft zone {} cells",
+            meta["mask_cells"].as_u64().unwrap()
+        )),
+        "{report}"
+    );
+    assert!(
+        report.contains(&format!(
+            "Overlap ring: {} cells.",
+            meta["overlap"].as_u64().unwrap()
+        )),
+        "{report}"
+    );
+    assert!(report.contains("After correction median 0."), "{report}");
+}
+
+#[test]
+fn surface_graft_averages_onto_a_coarse_grid() {
+    let mut host = Fake::default();
+    host.rasters.insert("fine".into(), data("graft_fine.tif"));
+    host.rasters
+        .insert("regional".into(), data("graft_regional.tif"));
+    let out = raster_cmd::surface_graft(
+        &mut host,
+        &json!({
+            "fine": "fine",
+            "regional": "regional",
+            "mask": "graft_mask",
+            "width_cells": 1.0,
+            "shift": "Median over the ring",
+            "extent_mode": "Regional surface",
+            "cell": 2.0,
+            "max_cells": 50.0,
+            "min_overlap": 10
+        }),
+        Lang::En,
+    )
+    .unwrap();
+    let g = geotiff::read(&host.added[0]).unwrap();
+    assert_eq!((g.width, g.height), (10, 10));
+    let want = f32s("graft_cell2.f32");
+    assert_eq!(g.z.len(), want.len());
+    for (i, (a, b)) in g.z.iter().zip(&want).enumerate() {
+        assert_eq!(a.to_bits(), f64::from(*b).to_bits(), "graft_cell2[{i}]");
+    }
+    let report = out["report"].as_str().unwrap();
+    assert!(report.contains("coarsened to the result cell by averaging"), "{report}");
+    assert!(report.contains("Graft zone 16 cells"), "{report}");
+}
+
+#[test]
+fn surface_graft_rejects_an_empty_mask() {
+    let mut host = Fake::default();
+    let e = raster_cmd::surface_graft(
+        &mut host,
+        &json!({
+            "fine": "fine",
+            "regional": "regional",
+            "mask": "",
+            "cell": 1.0
+        }),
+        Lang::En,
+    )
+    .unwrap_err();
+    assert_eq!(e, "The graft zone layer holds no polygons.");
 }
 
 #[test]

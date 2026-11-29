@@ -114,7 +114,7 @@ fn polyline_cells(
     out
 }
 
-fn polygon_mask(
+pub(crate) fn polygon_mask(
     rings: &[Vec<(f64, f64)>],
     x0: f64,
     y_top: f64,

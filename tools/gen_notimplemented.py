@@ -54,6 +54,9 @@ mapping = {
     'mba-grid': 'MbaGridAlgorithm',
     'raster-to-isolines': 'RasterToIsolinesAlgorithm',
     'variogram-map': 'VariogramMapAlgorithm',
+    'fractal-dimension': 'FractalDimensionAlgorithm',
+    'box-counting': 'BoxCountingAlgorithm',
+    'surface-graft': 'SurfaceGraftAlgorithm',
 }
 
 implemented = set(mapping.values())

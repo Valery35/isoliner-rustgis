@@ -37,13 +37,15 @@ fn t(lang: Lang, ru: &'static str, en: &'static str) -> &'static str {
 
 /// Своя папка прогона во временной папке расширения.
 fn run_dir(name: &str) -> Result<PathBuf, String> {
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis())
         .unwrap_or(0);
+    let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let dir = crate::product::home()
         .join("raster")
-        .join(format!("{name}-{stamp}-{}", std::process::id()));
+        .join(format!("{name}-{stamp}-{}-{seq}", std::process::id()));
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     Ok(dir)
 }
@@ -54,7 +56,17 @@ fn path_text(p: &Path) -> String {
 
 /// Выгрузить растровый слой RustGIS в GeoTIFF и прочитать его.
 fn export_raster(host: &mut dyn Call, layer: &str, dir: &Path) -> Result<geotiff::Grid, String> {
-    let path = dir.join("input.tif");
+    export_raster_as(host, layer, dir, "input")
+}
+
+/// То же с именем файла: у команд с двумя входами файлы не затираются.
+fn export_raster_as(
+    host: &mut dyn Call,
+    layer: &str,
+    dir: &Path,
+    name: &str,
+) -> Result<geotiff::Grid, String> {
+    let path = dir.join(format!("{name}.tif"));
     host.call(
         "share.exportRaster",
         json!({"layer": layer, "path": path_text(&path)}),
@@ -3156,6 +3168,457 @@ pub fn variogram_map_cmd(host: &mut dyn Call, params: &J, lang: Lang) -> Result<
             &[Arg::from(m.azimuth), Arg::from(m.anis), Arg::from(m.range_major)],
         ),
     ];
+    Ok(json!({"report": lines.join("\n"), "messages": lines}))
+}
+
+/// 7.01 Фрактальная размерность поверхности: команда `fractal-dimension`.
+/// Карта D вариограммным методом в скользящем окне, H - вторым растром.
+pub fn fractal_dimension(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, String> {
+    let layer = params["input"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| {
+            t(
+                lang,
+                "Не выбран растр поверхности.",
+                "No surface raster is chosen.",
+            )
+            .to_string()
+        })?;
+    let window = param_i64(params, "window", 8).clamp(2, 100) as usize;
+    let max_lag = param_i64(params, "max_lag", 4).clamp(2, 12) as usize;
+    let with_h = param_bool(params, "with_h", false);
+
+    let dir = run_dir("fractal-dimension")?;
+    let g = export_raster(host, layer, &dir)?;
+    let (w, h) = (g.width, g.height);
+    let small = w.min(h);
+    if max_lag >= small / 4 || 2 * window >= small {
+        return Err(t(
+            lang,
+            "Окно или шаги велики для этого грида.",
+            "The window or the lags are too large for this grid.",
+        )
+        .to_string());
+    }
+
+    let m = crate::fractal::fractal_dimension_map(&g.z, &g.mask, w, h, window, max_lag, 32);
+    let (d_global, h_global) = crate::fractal::fractal_dimension_global(&g.z, &g.mask, w, h, max_lag);
+
+    let nd = NODATA as f32;
+    let to32 = |v: &[f64]| -> Vec<f32> {
+        v.iter()
+            .map(|&x| if x.is_finite() { x as f32 } else { nd })
+            .collect()
+    };
+    let d32 = to32(&m.d);
+    let path = dir.join(format!(
+        "{}.tif",
+        t(lang, "Фрактальная размерность, D", "Fractal dimension, D")
+    ));
+    geotiff::write_like(&path, &g, &d32, NODATA)?;
+    add_raster(host, &path)?;
+
+    let mut lines = vec![
+        pyfmt::format(
+            t(
+                lang,
+                "Глобально по гриду: D = %.3f, H = %.3f.",
+                "Global over the grid: D = %.3f, H = %.3f.",
+            ),
+            &[Arg::from(d_global), Arg::from(h_global)],
+        ),
+        pyfmt::format(
+            t(
+                lang,
+                "Окно %d ячеек (полурадиус %d), шагов вариограммы %d.",
+                "Window %d cells (half-radius %d), variogram lags %d.",
+            ),
+            &[
+                Arg::from((2 * window + 1) as f64),
+                Arg::from(window as f64),
+                Arg::from(max_lag as f64),
+            ],
+        ),
+    ];
+    let mut ok: Vec<f32> = d32.iter().copied().filter(|&v| v != nd).collect();
+    if !ok.is_empty() {
+        let lo = ok.iter().copied().fold(f32::INFINITY, f32::min);
+        let hi = ok.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        let med = median_f32(&mut ok);
+        lines.push(pyfmt::format(
+            t(
+                lang,
+                "D по ячейкам: от %.3f до %.3f, медиана %.3f, ячеек %d.",
+                "D by cell: from %.3f to %.3f, median %.3f, cells %d.",
+            ),
+            &[
+                Arg::from(f64::from(lo)),
+                Arg::from(f64::from(hi)),
+                Arg::from(med),
+                Arg::from(ok.len() as f64),
+            ],
+        ));
+    }
+
+    if with_h {
+        let h32 = to32(&m.h);
+        let hp = dir.join(format!(
+            "{}.tif",
+            t(lang, "Показатель Хёрста, H", "Hurst exponent, H")
+        ));
+        geotiff::write_like(&hp, &g, &h32, NODATA)?;
+        add_raster(host, &hp)?;
+    }
+    lines.push(
+        t(
+            lang,
+            "Изолинии по карте D: «1.2 Изолинии из растра».",
+            "Isolines over the D map: \"1.04 Isolines from raster\".",
+        )
+        .to_string(),
+    );
+    Ok(json!({"report": lines.join("\n"), "messages": lines}))
+}
+
+/// 7.02 Box-counting маски: команда `box-counting`. Размерность D одной
+/// маски (значения выше порога) и таблица размеров со счётами.
+pub fn box_counting(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, String> {
+    let layer = params["input"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| {
+            t(lang, "Не выбран растр маски.", "No mask raster is chosen.").to_string()
+        })?;
+    let threshold = param_f64(params, "threshold", 0.5);
+    let dir = run_dir("box-counting")?;
+    let g = export_raster(host, layer, &dir)?;
+    let mask: Vec<bool> = (0..g.z.len())
+        .map(|i| !g.mask[i] && g.z[i].is_finite() && g.z[i] > threshold)
+        .collect();
+    let npx = mask.iter().filter(|&&m| m).count();
+    if npx == 0 {
+        return Err(t(
+            lang,
+            "Маска пуста: нет значений выше порога.",
+            "The mask is empty: no values above the threshold.",
+        )
+        .to_string());
+    }
+    let (d, sizes, counts) = crate::fractal::box_count_dimension(&mask, g.width, g.height);
+    let mut lines = vec![pyfmt::format(
+        t(lang, "Пикселей в маске: %d.", "Mask pixels: %d."),
+        &[Arg::from(npx as f64)],
+    )];
+    for (s, c) in sizes.iter().zip(&counts) {
+        lines.push(format!("  {s:4} px -> N = {c}"));
+    }
+    lines.push(pyfmt::format(
+        t(lang, "Box-counting: D = %.3f.", "Box-counting: D = %.3f."),
+        &[Arg::from(d)],
+    ));
+    Ok(json!({"report": lines.join("\n"), "messages": lines}))
+}
+
+/// Разобрать охват «xmin,ymin,xmax,ymax» из текстового поля.
+fn parse_extent(text: &str) -> Option<(f64, f64, f64, f64)> {
+    let v: Vec<f64> = text
+        .split([',', ';', ' '])
+        .filter(|s| !s.trim().is_empty())
+        .filter_map(|s| s.trim().parse().ok())
+        .collect();
+    if v.len() == 4 && v[2] > v[0] && v[3] > v[1] {
+        Some((v[0], v[1], v[2], v[3]))
+    } else {
+        None
+    }
+}
+
+/// 1.12 Врезка подробной поверхности в региональную: команда `surface-graft`.
+///
+/// Две поверхности одной величины и зона врезки. Систематическое
+/// расхождение снимается по кольцу перекрытия, поверхности смешиваются
+/// весом: внутри зоны единица, за буфером ноль, в кольце плавный переход.
+pub fn surface_graft(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, String> {
+    let fine_layer = params["fine"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| {
+            t(
+                lang,
+                "Не выбрана подробная поверхность.",
+                "No detailed surface is chosen.",
+            )
+            .to_string()
+        })?;
+    let reg_layer = params["regional"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| {
+            t(
+                lang,
+                "Не выбрана региональная поверхность.",
+                "No regional surface is chosen.",
+            )
+            .to_string()
+        })?;
+    let mask_layer = params["mask"].as_str().unwrap_or("");
+
+    let width_cells = param_f64(params, "width_cells", 4.0).max(0.0);
+    let shift = param_str(params, "shift");
+    let mode = if shift.contains("plane") || shift.contains("плоскост") {
+        crate::dem_merge::ShiftMode::Plane
+    } else if shift.contains("none") || shift.contains("не снимать") {
+        crate::dem_merge::ShiftMode::None
+    } else {
+        crate::dem_merge::ShiftMode::Median
+    };
+    let ext_mode = param_str(params, "extent_mode");
+    let cell_req = param_f64(params, "cell", 0.0);
+    let max_cells = param_f64(params, "max_cells", 50.0).max(1.0) * 1e6;
+    let min_overlap = param_i64(params, "min_overlap", 200).max(0) as usize;
+
+    let dir = run_dir("surface-graft")?;
+    let fine = export_raster_as(host, fine_layer, &dir, "fine")?;
+    let regional = export_raster_as(host, reg_layer, &dir, "regional")?;
+    let fine_cell = fine.cell.0.max(fine.cell.1);
+    let reg_cell = regional.cell.0.max(regional.cell.1);
+
+    // Охват и ячейка результата.
+    let bounds = |g: &geotiff::Grid| {
+        let (x0, y1) = g.origin();
+        (
+            x0,
+            y1 - g.height as f64 * g.cell.1,
+            x0 + g.width as f64 * g.cell.0,
+            y1,
+        )
+    };
+    let (xmin, ymin, xmax, ymax) =
+        if ext_mode.contains("fine") || ext_mode.contains("подробн") {
+            bounds(&fine)
+        } else if ext_mode.contains("manual") || ext_mode.contains("вручную") {
+            parse_extent(param_str(params, "extent")).ok_or_else(|| {
+                t(
+                    lang,
+                    "Охват задан вручную, но не указан или записан не как «xmin,ymin,xmax,ymax».",
+                    "The extent is set manually but missing or not written as \"xmin,ymin,xmax,ymax\".",
+                )
+                .to_string()
+            })?
+        } else {
+            bounds(&regional)
+        };
+    let cell = if cell_req > 0.0 { cell_req } else { fine_cell };
+    let need = crate::dem_merge::cells_for(xmin, ymin, xmax, ymax, cell)?;
+    if need > max_cells {
+        let fit = ((xmax - xmin) * (ymax - ymin) / max_cells).sqrt();
+        return Err(pyfmt::format(
+            t(
+                lang,
+                "При охвате %.6g на %.6g и ячейке %.4g вышло бы %.3g млн ячеек при пределе %.3g млн. Задайте ячейку крупнее (примерно от %.4g) либо сузьте охват.",
+                "With an extent of %.6g by %.6g and a cell of %.4g the result would be %.3g million cells against a limit of %.3g million. Set a coarser cell (about %.4g or more) or narrow the extent.",
+            ),
+            &[
+                Arg::from(xmax - xmin),
+                Arg::from(ymax - ymin),
+                Arg::from(cell),
+                Arg::from(need / 1e6),
+                Arg::from(max_cells / 1e6),
+                Arg::from(fit),
+            ],
+        ));
+    }
+    let (x0, y_top, nx, ny) =
+        crate::dem_merge::grid_from_extent(xmin, ymin, xmax, ymax, cell)?;
+    let out_grid = geotiff::Grid::from_geotransform(nx, ny, x0, y_top - ny as f64 * cell, cell);
+
+    // Обе поверхности на сетку результата.
+    let rule_fine = crate::dem_merge::resample_rule(fine_cell, cell);
+    let rule_reg = crate::dem_merge::resample_rule(reg_cell, cell);
+    let fine_arr = crate::warp::resample(&fine, &out_grid, rule_fine);
+    let reg_arr = crate::warp::resample(&regional, &out_grid, rule_reg);
+
+    // Зона врезки.
+    let lakes = read_polygons(host, Some(mask_layer))?;
+    if lakes.is_empty() {
+        return Err(t(
+            lang,
+            "В слое зоны врезки нет полигонов.",
+            "The graft zone layer holds no polygons.",
+        )
+        .to_string());
+    }
+    let rings: Vec<Vec<(f64, f64)>> = lakes.iter().flat_map(|l| l.rings.iter().cloned()).collect();
+    let mask = crate::topo_t2r::polygon_mask(&rings, x0, y_top, cell, ny, nx);
+    let n_mask = mask.iter().filter(|&&m| m).count();
+    if n_mask == 0 {
+        return Err(t(
+            lang,
+            "Зона врезки не попала на сетку результата.",
+            "The graft zone did not fall on the result grid.",
+        )
+        .to_string());
+    }
+
+    // Буфер задан в ячейках региональной, работаем в ячейках результата.
+    let width_px = width_cells * reg_cell / cell;
+    let (merged, rep) = crate::dem_merge::merge(&fine_arr, &reg_arr, &mask, ny, nx, width_px, mode);
+    let (seam, background) = crate::dem_merge::seam_step(&merged, &mask, ny, nx, width_px);
+
+    let total = (nx * ny) as f64;
+    let have = |a: &[f64]| a.iter().filter(|v| v.is_finite()).count() as f64;
+    let mut lines = vec![
+        pyfmt::format(
+            t(
+                lang,
+                "Сетка результата %d x %d, ячейка %.4g (подробная %.4g, региональная %.4g).",
+                "Result grid %d x %d, cell %.4g (detailed %.4g, regional %.4g).",
+            ),
+            &[
+                Arg::from(nx),
+                Arg::from(ny),
+                Arg::from(cell),
+                Arg::from(fine_cell),
+                Arg::from(reg_cell),
+            ],
+        ),
+        pyfmt::format(
+            t(
+                lang,
+                "Данные на сетке результата: подробная %.1f процента, региональная %.1f процента.",
+                "Data on the result grid: detailed %.1f percent, regional %.1f percent.",
+            ),
+            &[
+                Arg::from(100.0 * have(&fine_arr) / total),
+                Arg::from(100.0 * have(&reg_arr) / total),
+            ],
+        ),
+        pyfmt::format(
+            t(
+                lang,
+                "Зона врезки %d ячеек, переход %.4g ячеек региональной (%.4g ячеек рабочей сетки).",
+                "Graft zone %d cells, transition %.4g regional cells (%.4g working grid cells).",
+            ),
+            &[
+                Arg::from(n_mask),
+                Arg::from(width_cells),
+                Arg::from(width_px),
+            ],
+        ),
+    ];
+    if rule_fine == crate::dem_merge::ResampleRule::Average {
+        lines.push(
+            t(
+                lang,
+                "Подробная поверхность укрупняется до ячейки результата осреднением: выборка по узлам потеряла бы то, ради чего съёмку и делали.",
+                "The detailed surface is coarsened to the result cell by averaging: sampling at nodes would lose the very detail the survey was made for.",
+            )
+            .to_string(),
+        );
+    }
+    if rep.overlap == 0 {
+        lines.push(
+            t(
+                lang,
+                "Подробная поверхность не выходит за маску врезки: полосы перекрытия нет, поправка не снята. Расширьте маску внутрь участка или задайте буфер по данным съёмки.",
+                "The detailed surface does not extend beyond the graft mask: there is no overlap ring, so no correction was removed. Widen the mask into the site or set a buffer over the survey data.",
+            )
+            .to_string(),
+        );
+    } else {
+        lines.push(pyfmt::format(
+            t(
+                lang,
+                "Кольцо перекрытия: %d ячеек. Расхождение до поправки: медиана %.4g, разброс от %.4g до %.4g. После поправки медиана %.4g.",
+                "Overlap ring: %d cells. Mismatch before correction: median %.4g, range %.4g to %.4g. After correction median %.4g.",
+            ),
+            &[
+                Arg::from(rep.overlap),
+                Arg::from(rep.stats.median),
+                Arg::from(rep.stats.p05),
+                Arg::from(rep.stats.p95),
+                Arg::from(rep.after.median),
+            ],
+        ));
+        match mode {
+            crate::dem_merge::ShiftMode::Median => lines.push(pyfmt::format(
+                t(
+                    lang,
+                    "Поправка одним числом: %.4g. Наклонная плоскость на постоянном расхождении даёт то же самое - разница видна там, где невязка меняется по площади.",
+                    "Correction as one number: %.4g. A tilted plane on a constant mismatch gives the same - the difference shows where the residual changes across the area.",
+                ),
+                &[Arg::from(rep.correction_min)],
+            )),
+            crate::dem_merge::ShiftMode::None => lines.push(pyfmt::format(
+                t(
+                    lang,
+                    "Расхождение не снимается по вашему выбору. В шов оно войдёт как есть: медиана по кольцу %.4g.",
+                    "The mismatch is not removed by your choice. It enters the seam as is: median over the ring %.4g.",
+                ),
+                &[Arg::from(rep.stats.median)],
+            )),
+            crate::dem_merge::ShiftMode::Plane => lines.push(pyfmt::format(
+                t(
+                    lang,
+                    "Поправка плоскостью: от %.4g до %.4g по полю. Плоскость считается по кольцу, а применяется ко всему охвату - на большой рамке проверьте края.",
+                    "Plane correction: from %.4g to %.4g over the field. The plane is fitted on the ring but applied to the whole extent - check the edges on a large frame.",
+                ),
+                &[Arg::from(rep.correction_min), Arg::from(rep.correction_max)],
+            )),
+        }
+        if rep.overlap < min_overlap {
+            lines.push(pyfmt::format(
+                t(
+                    lang,
+                    "Перекрытие всего %d ячеек при пороге %d: поправка посчитана по горстке ячеек и может быть случайной. Расширьте зону врезки внутрь участка либо увеличьте ширину перехода.",
+                    "The overlap is only %d cells against a threshold of %d: the correction rests on a handful of cells and may be accidental. Extend the graft zone into the site or widen the transition.",
+                ),
+                &[Arg::from(rep.overlap), Arg::from(min_overlap)],
+            ));
+        }
+    }
+    let holes = merged.iter().filter(|v| !v.is_finite()).count();
+    if holes > 0 {
+        lines.push(pyfmt::format(
+            t(
+                lang,
+                "Пустых ячеек в результате: %d (%.1f процента). Пусто там, где нет ни одной из двух поверхностей.",
+                "Empty cells in the result: %d (%.1f percent). Empty where neither of the two surfaces has data.",
+            ),
+            &[Arg::from(holes), Arg::from(100.0 * holes as f64 / total)],
+        ));
+    }
+    lines.push(pyfmt::format(
+        t(
+            lang,
+            "Перепад между соседними ячейками: в шве %.4g, по остальному полю %.4g.",
+            "Step between neighbouring cells: at the seam %.4g, over the rest of the field %.4g.",
+        ),
+        &[Arg::from(seam), Arg::from(background)],
+    ));
+    if background > 0.0 && seam > background * 1.5 {
+        lines.push(
+            t(
+                lang,
+                "Шов заметнее самого поля. Обычно это значит, что расхождение снято неверно или переход слишком узкий.",
+                "The seam is more noticeable than the field itself. Usually the mismatch was removed wrongly or the transition is too narrow.",
+            )
+            .to_string(),
+        );
+    }
+
+    let data: Vec<f32> = merged
+        .iter()
+        .map(|&v| if v.is_finite() { v as f32 } else { NODATA as f32 })
+        .collect();
+    let path = dir.join(format!(
+        "{}.tif",
+        t(lang, "Сшитая поверхность", "Grafted surface")
+    ));
+    geotiff::write_like(&path, &out_grid, &data, NODATA)?;
+    add_raster(host, &path)?;
+
     Ok(json!({"report": lines.join("\n"), "messages": lines}))
 }
 

@@ -49,6 +49,7 @@ pub mod tools;
 pub mod topo_surface;
 pub mod validate;
 pub mod vgtable;
+pub mod warp;
 // константы NumPy как есть, со всеми знаками исходника
 #[allow(clippy::excessive_precision, clippy::unreadable_literal)]
 pub mod ziggurat;

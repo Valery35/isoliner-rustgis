@@ -220,9 +220,301 @@ pub fn minkowski_dimension(
     }
 }
 
+/// Сумма в квадратном окне `(2r+1)x(2r+1)` через интегральное изображение
+/// (`_boxsum` модуля). У краёв окно урезается, а не сдвигается внутрь.
+fn boxsum(a: &[f64], w: usize, h: usize, r: usize) -> Vec<f64> {
+    let stride = w + 1;
+    let mut p = vec![0.0f64; stride * (h + 1)];
+    // np.cumsum(a, axis=0): по столбцам
+    for j in 0..w {
+        let mut acc = 0.0;
+        for i in 0..h {
+            acc += a[i * w + j];
+            p[(i + 1) * stride + j + 1] = acc;
+        }
+    }
+    // np.cumsum(..., axis=1): по строкам
+    for i in 1..=h {
+        let mut acc = 0.0;
+        for j in 1..=w {
+            acc += p[i * stride + j];
+            p[i * stride + j] = acc;
+        }
+    }
+    let mut out = vec![0.0f64; w * h];
+    for i in 0..h {
+        let i0 = i.saturating_sub(r);
+        let i1 = (i + r + 1).min(h);
+        for j in 0..w {
+            let j0 = j.saturating_sub(r);
+            let j1 = (j + r + 1).min(w);
+            out[i * w + j] = p[i1 * stride + j1] - p[i0 * stride + j1]
+                - p[i1 * stride + j0]
+                + p[i0 * stride + j0];
+        }
+    }
+    out
+}
+
+/// Суммы квадратов разностей и счётчики пар для шага `lag` по X и Y,
+/// развёрнутые обратно к форме грида, пара пишется в обе ячейки
+/// (`_lag_stats`).
+fn lag_stats(z: &[f64], valid: &[bool], w: usize, h: usize, lag: usize) -> (Vec<f64>, Vec<f64>) {
+    let n = w * h;
+    let (mut s, mut c) = (vec![0.0f64; n], vec![0.0f64; n]);
+    let zz: Vec<f64> = z
+        .iter()
+        .zip(valid)
+        .map(|(&v, &ok)| if ok { v } else { 0.0 })
+        .collect();
+    // X-направление: сперва в правую ячейку, потом в левую - как две
+    // векторные операции модуля
+    if lag < w {
+        for i in 0..h {
+            let row = i * w;
+            for j in 0..(w - lag) {
+                let (hi, lo) = (row + j + lag, row + j);
+                if valid[hi] && valid[lo] {
+                    let d = zz[hi] - zz[lo];
+                    s[hi] += d * d;
+                    c[hi] += 1.0;
+                }
+            }
+            for j in 0..(w - lag) {
+                let (hi, lo) = (row + j + lag, row + j);
+                if valid[hi] && valid[lo] {
+                    let d = zz[hi] - zz[lo];
+                    s[lo] += d * d;
+                    c[lo] += 1.0;
+                }
+            }
+        }
+    }
+    // Y-направление
+    if lag < h {
+        for i in 0..(h - lag) {
+            for j in 0..w {
+                let (hi, lo) = ((i + lag) * w + j, i * w + j);
+                if valid[hi] && valid[lo] {
+                    let d = zz[hi] - zz[lo];
+                    s[hi] += d * d;
+                    c[hi] += 1.0;
+                }
+            }
+            for j in 0..w {
+                let (hi, lo) = ((i + lag) * w + j, i * w + j);
+                if valid[hi] && valid[lo] {
+                    let d = zz[hi] - zz[lo];
+                    s[lo] += d * d;
+                    c[lo] += 1.0;
+                }
+            }
+        }
+    }
+    (s, c)
+}
+
+/// Итог карты размерности: D и H по ячейкам (NaN, где расчёт невозможен).
+#[derive(Debug, Clone, PartialEq)]
+pub struct FractalMap {
+    pub d: Vec<f64>,
+    pub h: Vec<f64>,
+}
+
+/// Карта фрактальной размерности D в скользящем окне вариограммным
+/// методом (`fractal_dimension_map`): наклон лог-лог вариограммы даёт H,
+/// D = 3 - H. `mask` - ячейки без данных.
+pub fn fractal_dimension_map(
+    z: &[f64],
+    mask: &[bool],
+    w: usize,
+    h: usize,
+    window: usize,
+    max_lag: usize,
+    min_pairs: usize,
+) -> FractalMap {
+    let n = w * h;
+    let valid: Vec<bool> = (0..n).map(|i| !mask[i] && z[i].is_finite()).collect();
+    let lags: Vec<usize> = (1..=max_lag).collect();
+    let logs_h: Vec<f64> = lags.iter().map(|&l| (l as f64).ln()).collect();
+    let mean_log = logs_h.iter().sum::<f64>() / logs_h.len() as f64;
+    let hx: Vec<f64> = logs_h.iter().map(|v| v - mean_log).collect();
+    let denom: f64 = hx.iter().map(|v| v * v).sum();
+    let mut ok = vec![true; n];
+    let mut lg: Vec<Vec<f64>> = Vec::with_capacity(lags.len());
+    for &lag in &lags {
+        let (s, c) = lag_stats(z, &valid, w, h, lag);
+        let ss = boxsum(&s, w, h, window);
+        let nn = boxsum(&c, w, h, window);
+        let mut row = vec![0.0f64; n];
+        for i in 0..n {
+            let g = if nn[i] > 0.0 { 0.5 * ss[i] / nn[i] } else { f64::NAN };
+            let good = nn[i] >= min_pairs as f64 && g > 0.0;
+            ok[i] &= good;
+            if good {
+                row[i] = g.ln();
+            }
+        }
+        lg.push(row);
+    }
+    let mut map = FractalMap {
+        d: vec![f64::NAN; n],
+        h: vec![f64::NAN; n],
+    };
+    let nl = lags.len() as f64;
+    for i in 0..n {
+        let mean = lg.iter().map(|row| row[i]).sum::<f64>() / nl;
+        let num: f64 = (0..lags.len()).map(|k| hx[k] * (lg[k][i] - mean)).sum();
+        let slope = num / denom;
+        let hh = 0.5 * slope;
+        let mut d = 3.0 - hh;
+        if ok[i] && valid[i] {
+            d = d.clamp(2.0, 3.0);
+            map.d[i] = d;
+            map.h[i] = hh.clamp(0.0, 1.0);
+        }
+    }
+    map
+}
+
+/// Глобальные D и H по всему гриду тем же методом
+/// (`fractal_dimension_global`).
+pub fn fractal_dimension_global(
+    z: &[f64],
+    mask: &[bool],
+    w: usize,
+    h: usize,
+    max_lag: usize,
+) -> (f64, f64) {
+    let n = w * h;
+    let valid: Vec<bool> = (0..n).map(|i| !mask[i] && z[i].is_finite()).collect();
+    let lags: Vec<usize> = (1..=max_lag).collect();
+    let mut gs = Vec::with_capacity(lags.len());
+    for &lag in &lags {
+        let (s, c) = lag_stats(z, &valid, w, h, lag);
+        let tot_n: f64 = c.iter().sum();
+        if tot_n <= 0.0 {
+            return (f64::NAN, f64::NAN);
+        }
+        let g = 0.5 * s.iter().sum::<f64>() / tot_n;
+        if g <= 0.0 {
+            return (f64::NAN, f64::NAN);
+        }
+        gs.push(g.ln());
+    }
+    let x: Vec<f64> = lags
+        .iter()
+        .map(|&l| (l as f64).ln())
+        .collect::<Vec<f64>>();
+    let mx = x.iter().sum::<f64>() / x.len() as f64;
+    let my = gs.iter().sum::<f64>() / gs.len() as f64;
+    let num: f64 = x
+        .iter()
+        .zip(&gs)
+        .map(|(a, b)| (a - mx) * (b - my))
+        .sum();
+    let den: f64 = x.iter().map(|a| (a - mx) * (a - mx)).sum();
+    let hh = (0.5 * num / den).clamp(0.0, 1.0);
+    (3.0 - hh, hh)
+}
+
+/// Размерность бинарной маски методом box-counting (`box_count_dimension`):
+/// маска покрывается ячейками убывающего размера, наклон log N от
+/// log(1/размер) даёт D. Размеры по умолчанию - степени двойки от
+/// `min(сторона)//8` вниз до 2.
+pub fn box_count_dimension(mask: &[bool], w: usize, h: usize) -> (f64, Vec<usize>, Vec<usize>) {
+    let small = w.min(h);
+    let top = (small / 8).max(2);
+    let k = (top as f64).log2().floor() as u32;
+    let mut sizes: Vec<usize> = (1..=k).rev().map(|e| 1usize << e).collect();
+    sizes.retain(|&s| s > 1 && s <= small);
+    let mut counts = Vec::with_capacity(sizes.len());
+    for &s in &sizes {
+        let ny = (h / s) * s;
+        let nx = (w / s) * s;
+        let mut c = 0usize;
+        for by in 0..ny / s {
+            for bx in 0..nx / s {
+                let mut any = false;
+                for i in by * s..(by + 1) * s {
+                    for j in bx * s..(bx + 1) * s {
+                        if mask[i * w + j] {
+                            any = true;
+                            break;
+                        }
+                    }
+                    if any {
+                        break;
+                    }
+                }
+                if any {
+                    c += 1;
+                }
+            }
+        }
+        counts.push(c);
+    }
+    let ok: Vec<(usize, usize)> = sizes
+        .iter()
+        .zip(&counts)
+        .filter(|(_, c)| **c > 4)
+        .map(|(s, c)| (*s, *c))
+        .collect();
+    if ok.len() < 2 {
+        return (f64::NAN, sizes, counts);
+    }
+    let x: Vec<f64> = ok.iter().map(|(s, _)| (1.0 / *s as f64).ln()).collect();
+    let y: Vec<f64> = ok.iter().map(|(_, c)| (*c as f64).ln()).collect();
+    let mx = x.iter().sum::<f64>() / x.len() as f64;
+    let my = y.iter().sum::<f64>() / y.len() as f64;
+    let num: f64 = x.iter().zip(&y).map(|(a, b)| (a - mx) * (b - my)).sum();
+    let den: f64 = x.iter().map(|a| (a - mx) * (a - mx)).sum();
+    (num / den, sizes, counts)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Гладкая плоскость: наклон вариограммы 2, значит D около 2.
+    #[test]
+    fn surface_of_a_plane_is_two() {
+        let (w, h) = (40, 40);
+        let z: Vec<f64> = (0..w * h)
+            .map(|i| 3.0 * (i % w) as f64 + 7.0 * (i / w) as f64)
+            .collect();
+        let mask = vec![false; w * h];
+        let m = fractal_dimension_map(&z, &mask, w, h, 4, 4, 32);
+        let i = 20 * w + 20;
+        assert!((m.d[i] - 2.0).abs() < 0.05, "{}", m.d[i]);
+        assert!((m.h[i] - 1.0).abs() < 0.05, "{}", m.h[i]);
+        let (dg, hg) = fractal_dimension_global(&z, &mask, w, h, 4);
+        assert!((dg - 2.0).abs() < 0.05, "{dg}");
+        assert!((hg - 1.0).abs() < 0.05, "{hg}");
+    }
+
+    /// Линия из ячеек даёт размерность около 1.
+    #[test]
+    fn box_count_of_a_line_is_one() {
+        let (w, h) = (64, 64);
+        let mut mask = vec![false; w * h];
+        for j in 0..w {
+            mask[32 * w + j] = true;
+        }
+        let (d, sizes, counts) = box_count_dimension(&mask, w, h);
+        assert_eq!(sizes, [8, 4, 2]);
+        assert_eq!(counts, [8, 16, 32]);
+        assert!((d - 1.0).abs() < 0.01, "{d}");
+    }
+
+    /// Сплошное пятно даёт размерность около 2.
+    #[test]
+    fn box_count_of_a_spot_is_two() {
+        let (w, h) = (64, 64);
+        let mask = vec![true; w * h];
+        let (d, _, _) = box_count_dimension(&mask, w, h);
+        assert!((d - 2.0).abs() < 0.01, "{d}");
+    }
 
     /// Отрезок по Минковскому - около 1.
     #[test]
