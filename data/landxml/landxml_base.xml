@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" date="2026-09-17" time="09:00:00" version="1.2" language="English" readOnly="false">
+<Units><Metric linearUnit="meter" areaUnit="squareMeter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="milliBars" angularUnit="decimal degrees" directionUnit="decimal degrees"/></Units>
+<Project name="Isoliner example"/>
+<Application name="Isoliner demo" version="5.13" manufacturer="Informpp"/>
+<CoordinateSystem name="UTM zone 40N" epsgCode="32640"/>
+<CgPoints name="survey">
+<CgPoint name="1001" code="ROAD" desc="carriageway edge">6180000.0 420000.0 118.0</CgPoint>
+<CgPoint name="1002" code="ROAD" desc="carriageway edge">6180000.0 420025.0 118.4</CgPoint>
+<CgPoint name="1003" code="ROAD" desc="carriageway edge">6180000.0 420050.0 118.8</CgPoint>
+<CgPoint name="1004" code="ROAD" desc="carriageway edge">6180000.0 420075.0 119.2</CgPoint>
+<CgPoint name="1005" code="GRND" desc="ground surface">6180030.0 420010.0 119.1</CgPoint>
+<CgPoint name="1006" code="GRND" desc="ground surface">6180030.0 420035.0 119.5</CgPoint>
+<CgPoint name="1007" code="GRND" desc="ground surface">6180030.0 420060.0 119.9</CgPoint>
+<CgPoint name="1008" code="GRND" desc="ground surface">6180030.0 420085.0 120.3</CgPoint>
+<CgPoint name="1009" code="GRND" desc="ground surface">6180060.0 420020.0 120.2</CgPoint>
+<CgPoint name="1010" code="GRND" desc="ground surface">6180060.0 420045.0 120.6</CgPoint>
+<CgPoint name="1011" code="GRND" desc="ground surface">6180060.0 420070.0 121.0</CgPoint>
+<CgPoint name="1012" code="GRND" desc="ground surface">6180060.0 420095.0 121.4</CgPoint>
+</CgPoints>
+<PlanFeatures name="situation">
+<PlanFeature name="bank_left" desc="left edge"><CoordGeom><IrregularLine>
+<Start>6179980.0 419990.0 117.5</Start>
+<PntList3D>6179984.0 420002.0 117.7 6179988.0 420014.0 117.9 6179992.0 420026.0 118.1 6179996.0 420038.0 118.3</PntList3D>
+<End>6180000.0 420050.0 118.5</End>
+</IrregularLine></CoordGeom></PlanFeature>
+<PlanFeature name="ditch" desc="ditch"><CoordGeom><IrregularLine>
+<Start>6179955.0 420005.0 116.2</Start>
+<PntList3D>6179957.0 420020.0 116.35 6179959.0 420035.0 116.5 6179961.0 420050.0 116.65</PntList3D>
+<End>6179963.0 420065.0 116.8</End>
+</IrregularLine></CoordGeom></PlanFeature>
+</PlanFeatures>
+<Surfaces>
+<Surface name="existing" desc="ground surface">
+<Definition surfType="TIN">
+<Pnts>
+<P id="1">6180000.0 420000.0 115.0</P>
+<P id="2">6180000.0 420030.0 115.9</P>
+<P id="3">6180000.0 420060.0 116.8</P>
+<P id="4">6180000.0 420090.0 117.7</P>
+<P id="5">6180000.0 420120.0 118.6</P>
+<P id="6">6180025.0 420000.0 116.4</P>
+<P id="7">6180025.0 420030.0 117.3</P>
+<P id="8">6180025.0 420060.0 118.2</P>
+<P id="9">6180025.0 420090.0 119.1</P>
+<P id="10">6180025.0 420120.0 120.0</P>
+<P id="11">6180050.0 420000.0 117.8</P>
+<P id="12">6180050.0 420030.0 118.7</P>
+<P id="13">6180050.0 420060.0 119.6</P>
+<P id="14">6180050.0 420090.0 120.5</P>
+<P id="15">6180050.0 420120.0 121.4</P>
+<P id="16">6180075.0 420000.0 119.2</P>
+<P id="17">6180075.0 420030.0 120.1</P>
+<P id="18">6180075.0 420060.0 121.0</P>
+<P id="19">6180075.0 420090.0 121.9</P>
+<P id="20">6180075.0 420120.0 122.8</P>
+</Pnts>
+<Faces>
+<F i="1">1 2 6</F>
+<F>2 7 6</F>
+<F>2 3 7</F>
+<F>3 8 7</F>
+<F>3 4 8</F>
+<F>4 9 8</F>
+<F>4 5 9</F>
+<F>5 10 9</F>
+<F>6 7 11</F>
+<F>7 12 11</F>
+<F>7 8 12</F>
+<F>8 13 12</F>
+<F>8 9 13</F>
+<F>9 14 13</F>
+<F>9 10 14</F>
+<F>10 15 14</F>
+<F>11 12 16</F>
+<F>12 17 16</F>
+<F>12 13 17</F>
+<F>13 18 17</F>
+<F>13 14 18</F>
+<F>14 19 18</F>
+<F>14 15 19</F>
+<F>15 20 19</F>
+</Faces>
+</Definition></Surface></Surfaces>
+<Alignments>
+<Alignment name="axis" length="240.0" staStart="0.0" desc="alignment axis">
+<CoordGeom>
+<Line><Start>6179940.0 419960.0</Start><End>6179940.0 420020.0</End></Line>
+<Curve rot="ccw" radius="80.0">
+<Start>6179940.0 420020.0</Start>
+<Center>6180020.0 420020.0</Center>
+<End>6179963.432 420088.284</End>
+</Curve>
+<Line><Start>6179963.432 420088.284</Start><End>6180040.0 420160.0</End></Line>
+</CoordGeom>
+<Profile name="axis"><ProfAlign name="design">
+<PVI>0.0 117.0</PVI>
+<PVI>60.0 118.2</PVI>
+<PVI>140.0 119.6</PVI>
+<PVI>240.0 120.1</PVI>
+</ProfAlign></Profile>
+<CrossSects>
+<CrossSect sta="20.0" name="PK0">
+<CrossSectSurf name="existing">
+<CrossSectPnt>-12.0 119.0</CrossSectPnt>
+<CrossSectPnt>-4.0 117.4</CrossSectPnt>
+<CrossSectPnt>0.0 117.0</CrossSectPnt>
+<CrossSectPnt>4.0 117.4</CrossSectPnt>
+<CrossSectPnt>12.0 119.2</CrossSectPnt>
+</CrossSectSurf></CrossSect>
+<CrossSect sta="120.0" name="PK1">
+<CrossSectSurf name="existing">
+<CrossSectPnt>-12.0 119.3</CrossSectPnt>
+<CrossSectPnt>-4.0 117.7</CrossSectPnt>
+<CrossSectPnt>0.0 117.3</CrossSectPnt>
+<CrossSectPnt>4.0 117.7</CrossSectPnt>
+<CrossSectPnt>12.0 119.5</CrossSectPnt>
+</CrossSectSurf></CrossSect>
+<CrossSect sta="220.0" name="PK2">
+<CrossSectSurf name="existing">
+<CrossSectPnt>-12.0 119.6</CrossSectPnt>
+<CrossSectPnt>-4.0 118.0</CrossSectPnt>
+<CrossSectPnt>0.0 117.6</CrossSectPnt>
+<CrossSectPnt>4.0 118.0</CrossSectPnt>
+<CrossSectPnt>12.0 119.8</CrossSectPnt>
+</CrossSectSurf></CrossSect>
+</CrossSects>
+</Alignment></Alignments>
+</LandXML>

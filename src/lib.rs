@@ -38,6 +38,8 @@ pub mod kb2d;
 pub mod krige;
 pub mod mincurv;
 pub mod npy_rng;
+pub mod fold;
+pub mod landxml;
 pub mod numpy;
 pub mod points;
 pub mod product;

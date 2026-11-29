@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" date="2026-09-17" time="09:00:00" version="1.2" language="English" readOnly="false">
+<Units><Imperial linearUnit="USSurveyFoot" areaUnit="squareFoot" volumeUnit="cubicFeet" temperatureUnit="fahrenheit" pressureUnit="inHG" angularUnit="degrees dd.mm.ss" directionUnit="degrees dd.mm.ss"/></Units>
+<Project name="Isoliner example"/>
+<Application name="Isoliner demo" version="5.13" manufacturer="Informpp"/>
+<CoordinateSystem name="UTM zone 40N" epsgCode="32640"/>
+<CgPoints name="survey">
+<CgPoint name="1001" code="ROAD" desc="carriageway edge">20275550.0 1377950.0 387.138333</CgPoint>
+<CgPoint name="1002" code="ROAD" desc="carriageway edge">20275550.0 1378032.020833 388.450667</CgPoint>
+<CgPoint name="1003" code="ROAD" desc="carriageway edge">20275550.0 1378114.041667 389.763</CgPoint>
+<CgPoint name="1004" code="ROAD" desc="carriageway edge">20275550.0 1378196.0625 391.075333</CgPoint>
+<CgPoint name="1005" code="GRND" desc="ground surface">20275648.425 1377982.808333 390.74725</CgPoint>
+<CgPoint name="1006" code="GRND" desc="ground surface">20275648.425 1378064.829167 392.059583</CgPoint>
+<CgPoint name="1007" code="GRND" desc="ground surface">20275648.425 1378146.85 393.371917</CgPoint>
+<CgPoint name="1008" code="GRND" desc="ground surface">20275648.425 1378228.870833 394.68425</CgPoint>
+<CgPoint name="1009" code="GRND" desc="ground surface">20275746.85 1378015.616667 394.356167</CgPoint>
+<CgPoint name="1010" code="GRND" desc="ground surface">20275746.85 1378097.6375 395.6685</CgPoint>
+<CgPoint name="1011" code="GRND" desc="ground surface">20275746.85 1378179.658333 396.980833</CgPoint>
+<CgPoint name="1012" code="GRND" desc="ground surface">20275746.85 1378261.679167 398.293167</CgPoint>
+</CgPoints>
+<PlanFeatures name="situation">
+<PlanFeature name="bank_left" desc="left edge"><CoordGeom><IrregularLine>
+<Start>20275484.383333 1377917.191667 385.497917</Start>
+<PntList3D>20275497.506667 1377956.561667 386.154083 20275510.63 1377995.931667 386.81025 20275523.753333 1378035.301667 387.466417 20275536.876667 1378074.671667 388.122583</PntList3D>
+<End>20275550.0 1378114.041667 388.77875</End>
+</IrregularLine></CoordGeom></PlanFeature>
+<PlanFeature name="ditch" desc="ditch"><CoordGeom><IrregularLine>
+<Start>20275402.3625 1377966.404167 381.232833</Start>
+<PntList3D>20275408.924167 1378015.616667 381.724958 20275415.485833 1378064.829167 382.217083 20275422.0475 1378114.041667 382.709208</PntList3D>
+<End>20275428.609167 1378163.254167 383.201333</End>
+</IrregularLine></CoordGeom></PlanFeature>
+</PlanFeatures>
+<Surfaces>
+<Surface name="existing" desc="ground surface">
+<Definition surfType="TIN">
+<Pnts>
+<P id="1">20275550.0 1377950.0 377.295833</P>
+<P id="2">20275550.0 1378048.425 380.248583</P>
+<P id="3">20275550.0 1378146.85 383.201333</P>
+<P id="4">20275550.0 1378245.275 386.154083</P>
+<P id="5">20275550.0 1378343.7 389.106833</P>
+<P id="6">20275632.020833 1377950.0 381.889</P>
+<P id="7">20275632.020833 1378048.425 384.84175</P>
+<P id="8">20275632.020833 1378146.85 387.7945</P>
+<P id="9">20275632.020833 1378245.275 390.74725</P>
+<P id="10">20275632.020833 1378343.7 393.7</P>
+<P id="11">20275714.041667 1377950.0 386.482167</P>
+<P id="12">20275714.041667 1378048.425 389.434917</P>
+<P id="13">20275714.041667 1378146.85 392.387667</P>
+<P id="14">20275714.041667 1378245.275 395.340417</P>
+<P id="15">20275714.041667 1378343.7 398.293167</P>
+<P id="16">20275796.0625 1377950.0 391.075333</P>
+<P id="17">20275796.0625 1378048.425 394.028083</P>
+<P id="18">20275796.0625 1378146.85 396.980833</P>
+<P id="19">20275796.0625 1378245.275 399.933583</P>
+<P id="20">20275796.0625 1378343.7 402.886333</P>
+</Pnts>
+<Faces>
+<F i="1">1 2 6</F>
+<F>2 7 6</F>
+<F>2 3 7</F>
+<F>3 8 7</F>
+<F>3 4 8</F>
+<F>4 9 8</F>
+<F>4 5 9</F>
+<F>5 10 9</F>
+<F>6 7 11</F>
+<F>7 12 11</F>
+<F>7 8 12</F>
+<F>8 13 12</F>
+<F>8 9 13</F>
+<F>9 14 13</F>
+<F>9 10 14</F>
+<F>10 15 14</F>
+<F>11 12 16</F>
+<F>12 17 16</F>
+<F>12 13 17</F>
+<F>13 18 17</F>
+<F>13 14 18</F>
+<F>14 19 18</F>
+<F>14 15 19</F>
+<F>15 20 19</F>
+</Faces>
+</Definition></Surface></Surfaces>
+<Alignments>
+<Alignment name="axis" length="787.4" staStart="0.0" desc="alignment axis">
+<CoordGeom>
+<Line><Start>20275353.15 1377818.766667</Start><End>20275353.15 1378015.616667</End></Line>
+<Curve rot="ccw" radius="262.466667">
+<Start>20275353.15 1378015.616667</Start>
+<Center>20275615.616667 1378015.616667</Center>
+<End>20275430.026487 1378239.64509</End>
+</Curve>
+<Line><Start>20275430.026487 1378239.64509</Start><End>20275681.233333 1378474.933333</End></Line>
+</CoordGeom>
+<Profile name="axis"><ProfAlign name="design">
+<PVI>0.0 383.8575</PVI>
+<PVI>196.85 387.7945</PVI>
+<PVI>459.316667 392.387667</PVI>
+<PVI>787.4 394.028083</PVI>
+</ProfAlign></Profile>
+<CrossSects>
+<CrossSect sta="65.616667" name="PK0">
+<CrossSectSurf name="existing">
+<CrossSectPnt>-39.37 390.419167</CrossSectPnt>
+<CrossSectPnt>-13.123333 385.169833</CrossSectPnt>
+<CrossSectPnt>0.0 383.8575</CrossSectPnt>
+<CrossSectPnt>13.123333 385.169833</CrossSectPnt>
+<CrossSectPnt>39.37 391.075333</CrossSectPnt>
+</CrossSectSurf></CrossSect>
+<CrossSect sta="393.7" name="PK1">
+<CrossSectSurf name="existing">
+<CrossSectPnt>-39.37 391.403417</CrossSectPnt>
+<CrossSectPnt>-13.123333 386.154083</CrossSectPnt>
+<CrossSectPnt>0.0 384.84175</CrossSectPnt>
+<CrossSectPnt>13.123333 386.154083</CrossSectPnt>
+<CrossSectPnt>39.37 392.059583</CrossSectPnt>
+</CrossSectSurf></CrossSect>
+<CrossSect sta="721.783333" name="PK2">
+<CrossSectSurf name="existing">
+<CrossSectPnt>-39.37 392.387667</CrossSectPnt>
+<CrossSectPnt>-13.123333 387.138333</CrossSectPnt>
+<CrossSectPnt>0.0 385.826</CrossSectPnt>
+<CrossSectPnt>13.123333 387.138333</CrossSectPnt>
+<CrossSectPnt>39.37 393.043833</CrossSectPnt>
+</CrossSectSurf></CrossSect>
+</CrossSects>
+</Alignment></Alignments>
+</LandXML>

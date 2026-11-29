@@ -1108,3 +1108,15 @@ fn slope_aspect_needs_a_layer() {
     assert_eq!(e, "Не выбрана входная ЦМР.");
     assert!(host.exported.is_empty());
 }
+
+#[test]
+fn fold_map_adds_variance_slope_and_residual() {
+    let mut host = Fake::default();
+    let params = json!({"input":"dem","window":3,"scales":"30,300,3000","residual":true});
+    raster_cmd::fold_map(&mut host, &params, Lang::En).unwrap();
+    assert_eq!(host.exported, ["dem"]);
+    assert_eq!(host.added.len(), 3);
+    for file in &host.added {
+        assert!(geotiff::read(file).unwrap().z.iter().any(|v| v.is_finite() && *v != -9999.0));
+    }
+}

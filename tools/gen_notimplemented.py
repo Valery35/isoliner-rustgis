@@ -24,6 +24,8 @@ mapping = {
     'line-dimension': 'LineDimensionAlgorithm',
     'minkowski-dimension': 'MinkowskiDimensionAlgorithm',
     'fractal-demo': 'FractalDemoAlgorithm',
+    'fold-map': 'FoldMapAlgorithm',
+    'landxml-demo': 'LandXmlDemoAlgorithm',
     # commands
     'slope-aspect': 'SlopeAspectAlgorithm',
     'minimum-curvature': 'MinCurvatureAlgorithm',
@@ -80,7 +82,7 @@ order = [
     '9. Сдвижения',
 ]
 
-implemented_count = len([c for c in commands if c != 'about']) + len(tools)
+implemented_count = len([c for c in commands if c not in ('about', 'landxml-read', 'landxml-write')]) + len(tools)
 total = len(qgis)
 
 lines = []
@@ -103,6 +105,8 @@ if 'Без группы' in by_group:
     for n in sorted(by_group['Без группы']):
         lines.append(f'- {n}')
     lines.append('')
+lines.append('8.01 и 8.02 реализованы частично. Поддерживаемые объекты перечислены в README.')
+lines.append('')
 lines.append('## Примечания')
 lines.append('')
 lines.append('- Растровые инструменты реализуются как команды RustGIS, потому что в версии 0.8.0 инструмент расширения не принимает и не возвращает растры.')

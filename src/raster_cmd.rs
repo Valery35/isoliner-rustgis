@@ -36,7 +36,7 @@ fn t(lang: Lang, ru: &'static str, en: &'static str) -> &'static str {
 }
 
 /// Своя папка прогона во временной папке расширения.
-fn run_dir(name: &str) -> Result<PathBuf, String> {
+pub(crate) fn run_dir(name: &str) -> Result<PathBuf, String> {
     static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -3638,4 +3638,50 @@ mod tests {
         assert!((normal_cdf(1.96) - 0.975).abs() < 1e-3);
         assert!((normal_cdf(-1.96) - 0.025).abs() < 1e-3);
     }
+}
+
+pub fn fold_map(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J,String> {
+    let dir=run_dir("fold-map")?;
+    let layer=params["input"].as_str().ok_or_else(|| t(lang,"Выберите поверхность.","Select a surface.").to_owned())?;
+    let g=export_raster(host,layer,&dir)?;
+    let z=g.z.iter().map(|&v| if Some(v)==g.nodata {f64::NAN} else {v}).collect::<Vec<_>>();
+    let cells=|m:f64| -> Result<usize,String> {
+        let w=(m/g.cell.0.abs()).round_ties_even();
+        if !w.is_finite() || m<=0. || w>=usize::MAX as f64 {return Err(t(lang,"Недопустимое окно.","Invalid window size.").into());}
+        Ok(((w as usize)|1).max(3))
+    };
+    let window=cells(params["window"].as_f64().unwrap_or(300.))?;
+    let (var,res)=crate::fold::surface(&z,g.width,window);
+    let mut results=vec![(t(lang,"Складчатость (дисперсия)","Folding variance"),var)];
+    let mut scales=Vec::new();
+    for part in params["scales"].as_str().unwrap_or("150,300,600,1200").split([',',';']) {
+        if let Ok(m)=part.trim().parse::<f64>() {scales.push(cells(m)?);}
+    }
+    scales.sort_unstable();
+    scales.dedup();
+    if scales.len()>=2 {
+        let mean=scales.iter().map(|&w|(w as f64).ln()).sum::<f64>()/scales.len() as f64;
+        let mut slope=vec![0.;z.len()];
+        let mut den=0.;
+        for w in scales {
+            let dx=(w as f64).ln()-mean;
+            den+=dx*dx;
+            let v=crate::fold::surface(&z,g.width,w).0;
+            for (s,value) in slope.iter_mut().zip(v) {
+                *s+=if value.is_finite(){dx*value.max(1e-12).ln()}else{f64::NAN};
+            }
+        }
+        slope.iter_mut().for_each(|v| *v/=den);
+        results.push((t(lang,"Наклон по масштабу","Scale slope"),slope));
+    }
+    if params["residual"].as_bool().unwrap_or(false) {results.push((t(lang,"Остаток поверхности","Surface residual"),res));}
+    let mut names=Vec::new();
+    for (name,values) in results {
+        let path=dir.join(format!("{name}.tif"));
+        let pixels=values.into_iter().map(|v| if v.is_finite(){v as f32}else{NODATA as f32}).collect::<Vec<_>>();
+        geotiff::write_like(&path,&g,&pixels,NODATA)?;
+        add_raster(host,&path)?;
+        names.push(name);
+    }
+    Ok(json!({"report":names.join("\n"),"messages":names}))
 }

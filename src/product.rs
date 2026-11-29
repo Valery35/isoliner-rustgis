@@ -102,7 +102,7 @@ pub mod tab {
         icon: Some("chart"),
         help: Some(l("Probability and gradient", "Вероятность и градиент")),
         layout: None,
-        items: &[Item::Command("probability-threshold"), Item::Command("flow-gradient")],
+        items: &[Item::Command("probability-threshold"), Item::Command("flow-gradient"), Item::Command("fold-map")],
     };
 
     static SUBS: Menu = Menu {
@@ -169,9 +169,9 @@ pub mod tab {
                 items: &[Item::Menu(&SUBS)],
             },
             Group {
-                label: l("Help", "Справка"),
+                label: l("8. Data exchange and help", "8. Обмен данными и справка"),
                 layout: Layout::Large,
-                items: &[Item::Command("about")],
+                items: &[Item::Command("landxml-read"),Item::Command("landxml-write"),Item::Command("landxml-demo"),Item::Command("about")],
             },
         ],
     };
@@ -275,6 +275,8 @@ impl Product for Isoliner {
                     Err(e) => json!({"error": e}),
                 }
             }
+            id @ ("landxml-read" | "landxml-write" | "landxml-demo") => match crate::landxml::run(host,id,&req["params"],lang) { Ok(v)=>json!({"ok":v}), Err(e)=>json!({"error":e}) },
+            "fold-map" => match crate::raster_cmd::fold_map(host, &req["params"], lang) { Ok(v) => json!({"ok":v}), Err(e) => json!({"error":e}) },
             "flow-gradient" => match crate::raster_cmd::flow_gradient(host, &req["params"], lang) {
                 Ok(v) => json!({"ok": v}),
                 Err(e) => json!({"error": e}),
