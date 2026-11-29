@@ -73,6 +73,12 @@ impl Grid {
         }
     }
 
+    pub(crate) fn is_north_up(&self) -> bool {
+        self.cell.0.is_finite() && self.cell.1.is_finite()
+            && self.cell.0 > 0. && self.cell.1 > 0.
+            && !self.geo_f64.iter().any(|(tag, _)| *tag == Tag::ModelTransformationTag)
+    }
+
     pub fn same_grid(&self, other: &Self) -> bool {
         self.width == other.width && self.height == other.height && self.geo_f64 == other.geo_f64
     }

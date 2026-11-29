@@ -56,9 +56,6 @@ pub mod tab {
         help: Some(l("Relief from a DEM", "Рельеф по ЦМР")),
         layout: None,
         items: &[
-            Item::Command("dem-download"),
-            Item::Command("topobase-download"),
-            Item::Command("topo-demo-relief"),
             Item::Command("topo2raster"),
             Item::Command("fill-depressions"),
             Item::Command("slope-aspect"),
@@ -80,9 +77,6 @@ pub mod tab {
             Item::Command("ditch-catchment"),
             Item::Command("catchment-stats"),
             Item::Command("downhill-trace"),
-            Item::Command("rating-curve"),
-            Item::Command("flood-extent"),
-            Item::Command("demo-river"),
         ],
     };
 
@@ -107,14 +101,9 @@ pub mod tab {
     static EXTRA: Menu = Menu {
         label: l("Additional analysis", "Дополнительные"),
         icon: Some("chart"),
-        help: Some(l("Probability and gradient", "Вероятность и градиент")),
+        help: Some(l("Probability and groundwater flow", "Вероятность и подземный поток")),
         layout: None,
         items: &[Item::Command("probability-threshold"), Item::Command("flow-gradient"), Item::Command("darcy-flux"),
-            Item::Command("categorical-indicator"),
-            Item::Command("kriging-external-drift"),
-            Item::Command("sgsim"),
-            Item::Command("vardensity"),
-            Item::Command("ikedkdemo"),
         ],
     };
 
@@ -125,14 +114,6 @@ pub mod tab {
         layout: None,
         items: &[
             Item::Command("section-along-line"),
-            Item::Command("drillholes-on-section"),
-            Item::Command("composition-on-section"),
-            Item::Command("section-intersect-grids"),
-            Item::Command("section-intersect-vectors"),
-            Item::Command("section-intersect-tin"),
-            Item::Command("section-project-objects"),
-            Item::Command("section-unproject"),
-            Item::Command("shaft-unwrap"),
             Item::Command("section-demo"),
             Item::Command("trace-attitude"),
         ],
@@ -145,9 +126,6 @@ pub mod tab {
         layout: None,
         items: &[
             Item::Command("stack-check"),
-            Item::Command("stack-demo"),
-            Item::Command("stack-build"),
-            Item::Command("stack-fix"),
             Item::Command("model-manifest"),
             Item::Command("fold-map"),
         ],
@@ -176,6 +154,50 @@ pub mod tab {
         items: &[
             Item::Command("fractal-dimension"),
             Item::Command("box-counting"),
+        ],
+    };
+
+    static EXCHANGE: Menu = Menu {
+        label: l("LandXML", "LandXML"),
+        icon: Some("table"),
+        help: None,
+        layout: None,
+        items: &[Item::Command("landxml-read"), Item::Command("landxml-write"), Item::Command("landxml-demo")],
+    };
+
+    static QGIS_COMPAT: Menu = Menu {
+        label: l("QGIS Processing", "QGIS Processing"),
+        icon: Some("table"),
+        help: Some(l("Commands that use the installed QGIS Isoliner", "Команды, использующие установленный Isoliner для QGIS")),
+        layout: None,
+        items: &[
+            Item::Command("dem-download"),
+            Item::Command("topobase-download"),
+            Item::Command("topo-demo-relief"),
+            Item::Command("categorical-indicator"),
+            Item::Command("kriging-external-drift"),
+            Item::Command("sgsim"),
+            Item::Command("vardensity"),
+            Item::Command("ikedkdemo"),
+            Item::Command("section-along-line-qgis"),
+            Item::Command("drillholes-on-section"),
+            Item::Command("composition-on-section"),
+            Item::Command("section-intersect-grids"),
+            Item::Command("section-intersect-vectors"),
+            Item::Command("section-intersect-tin"),
+            Item::Command("section-project-objects"),
+            Item::Command("section-unproject"),
+            Item::Command("shaft-unwrap"),
+            Item::Command("section-demo-qgis"),
+            Item::Command("stack-demo"),
+            Item::Command("stack-build"),
+            Item::Command("stack-fix"),
+            Item::Command("model-manifest-qgis"),
+            Item::Command("rating-curve"),
+            Item::Command("flood-extent"),
+            Item::Command("demo-river"),
+            Item::Command("landxml-read-qgis"),
+            Item::Command("landxml-write-qgis"),
         ],
     };
 
@@ -213,14 +235,14 @@ pub mod tab {
                 items: &[Item::Menu(&FRACTAL)],
             },
             Group {
+                label: l("8. Exchange and compatibility", "8. Обмен и совместимость"),
+                layout: Layout::Large,
+                items: &[Item::Menu(&EXCHANGE), Item::Menu(&QGIS_COMPAT), Item::Command("about")],
+            },
+            Group {
                 label: l("9. Subsidence", "9. Оседания"),
                 layout: Layout::Large,
                 items: &[Item::Menu(&SUBS)],
-            },
-            Group {
-                label: l("8. Data exchange and help", "8. Обмен данными и справка"),
-                layout: Layout::Large,
-                items: &[Item::Command("landxml-read"),Item::Command("landxml-write"),Item::Command("landxml-demo"),Item::Command("landxml-read-qgis"),Item::Command("landxml-write-qgis"),Item::Command("about")],
             },
         ],
     };
@@ -342,6 +364,23 @@ impl Product for Isoliner {
                 Err(e) => json!({"error": e}),
             },
             "import-section-table" => match crate::survey_sections::run(host, &req["params"], lang) {
+                Ok(v) => json!({"ok": v}),
+                Err(e) => json!({"error": e}),
+            },
+            id @ ("section-along-line" | "section-demo" | "model-manifest") if !req["params"]["parameters"].is_null() =>
+                match crate::qgis_bridge::run(host, id, &req["params"], lang) {
+                    Ok(v) => json!({"ok": v}),
+                    Err(e) => json!({"error": e}),
+                },
+            "section-along-line" => match crate::raster_cmd::profiles::profile(host, &req["params"], lang) {
+                Ok(v) => json!({"ok": v}),
+                Err(e) => json!({"error": e}),
+            },
+            "section-demo" => match crate::raster_cmd::profiles::demo(host, &req["params"], lang) {
+                Ok(v) => json!({"ok": v}),
+                Err(e) => json!({"error": e}),
+            },
+            "model-manifest" => match crate::model_manifest::run(host, &req["params"], lang) {
                 Ok(v) => json!({"ok": v}),
                 Err(e) => json!({"error": e}),
             },

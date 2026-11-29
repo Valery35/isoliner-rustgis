@@ -11,6 +11,7 @@
 //! в `plugin.json`.
 
 pub(crate) mod flows;
+pub(crate) mod profiles;
 pub(crate) mod stack;
 
 use std::path::{Path, PathBuf};
