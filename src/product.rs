@@ -179,7 +179,6 @@ pub mod tab {
             Item::Command("sgsim"),
             Item::Command("vardensity"),
             Item::Command("ikedkdemo"),
-            Item::Command("section-along-line-qgis"),
             Item::Command("drillholes-on-section"),
             Item::Command("composition-on-section"),
             Item::Command("section-intersect-grids"),
@@ -188,16 +187,12 @@ pub mod tab {
             Item::Command("section-project-objects"),
             Item::Command("section-unproject"),
             Item::Command("shaft-unwrap"),
-            Item::Command("section-demo-qgis"),
             Item::Command("stack-demo"),
             Item::Command("stack-build"),
             Item::Command("stack-fix"),
-            Item::Command("model-manifest-qgis"),
             Item::Command("rating-curve"),
             Item::Command("flood-extent"),
             Item::Command("demo-river"),
-            Item::Command("landxml-read-qgis"),
-            Item::Command("landxml-write-qgis"),
         ],
     };
 
@@ -237,7 +232,7 @@ pub mod tab {
             Group {
                 label: l("8. Exchange and compatibility", "8. Обмен и совместимость"),
                 layout: Layout::Large,
-                items: &[Item::Menu(&EXCHANGE), Item::Menu(&QGIS_COMPAT), Item::Command("about")],
+                items: &[Item::Menu(&EXCHANGE), Item::Menu(&QGIS_COMPAT), Item::Panel],
             },
             Group {
                 label: l("9. Subsidence", "9. Оседания"),
@@ -247,34 +242,7 @@ pub mod tab {
         ],
     };
 
-    /// Число команд на вкладке (без учёта инструментов панели).
-    pub fn command_count() -> usize {
-        use std::collections::HashSet;
-        let mut ids = HashSet::new();
-        let mut walk = |items: &[Item]| {
-            for it in items {
-                match it {
-                    Item::Command(id) if *id != "about" => {
-                        ids.insert(*id);
-                    }
-                    Item::Menu(menu) => {
-                        for m in menu.items {
-                            if let Item::Command(id) = m
-                                && *id != "about"
-                            {
-                                ids.insert(*id);
-                            }
-                        }
-                    }
-                    _ => {}
-                }
-            }
-        };
-        for g in TAB.groups {
-            walk(g.items);
-        }
-        ids.len()
-    }
+
 }
 
 /// Папка данных расширения во временной папке системы.
@@ -552,16 +520,9 @@ impl Product for Isoliner {
                     Err(e) => json!({"error": e}),
                 }
             }
-            "about" => {
-                let total = tools::OFFERED.iter().filter(|name| tools::file_runs::definition(name).is_none()).count() + tab::command_count();
-                let text = format!(
-                    "Isoliner {} (module {}), {} tools/commands",
-                    env!("CARGO_PKG_VERSION"),
-                    self.catalog.version,
-                    total
-                );
-                let _ = host.call("host.notify", json!({"text": &text})).ok();
-                json!({"ok": {"text": text}})
+            id @ ("about" | "about-website" | "about-source" | "about-issues" | "about-support"
+                | "about-manual" | "about-history" | "about-releases" | "about-journal") => {
+                crate::about::run(host, id, lang, &self.catalog.version, OPTIONS.offered.len())
             }
             id => no_command(id, lang),
         }
@@ -570,54 +531,19 @@ impl Product for Isoliner {
 
 /// Группа инструмента по его коду, как в дереве инструментов QGIS.
 fn qgis_group(code: &str) -> Option<(&'static str, &'static str)> {
-    let mut parts = code.split('.');
-    let major = parts.next()?.parse::<u32>().ok()?;
-    let minor = parts.next().unwrap_or("0").parse::<u32>().unwrap_or(0);
-    Some(match (major, minor) {
-        (1, _) => ("1. Grids and kriging", "1. Гриды и кригинг"),
-        (2, n) if (8..=99).contains(&n) => (
-            "2. Topography: diagnostics",
-            "2. Топография: диагностика",
-        ),
-        (2, _) => ("2. Topography", "2. Топография"),
-        (3, _) => ("3. Additional tools", "3. Дополнительные инструменты"),
-        (4, _) => ("4. Section", "4. Разрез"),
-        (5, _) => ("5. Geological model", "5. Геологическая модель"),
-        (6, _) => ("6. Hydrology", "6. Гидрология"),
-        (7, _) => ("7. Fractal analysis", "7. Фрактальный анализ"),
-        (8, _) => ("8. Data exchange", "8. Обмен данными"),
-        (9, _) => ("9. Subsidence", "9. Оседания"),
+    let major = code.split('.').next()?.parse::<u32>().ok()?;
+    Some(match major {
+        1 => ("1. Grids and kriging", "1. Гриды и кригинг"),
+        2 => ("2. Topography", "2. Топография"),
+        3 => ("3. Additional tools", "3. Дополнительные инструменты"),
+        4 => ("4. Section", "4. Разрез"),
+        5 => ("5. Geological model", "5. Геологическая модель"),
+        6 => ("6. Hydrology", "6. Гидрология"),
+        7 => ("7. Fractal analysis", "7. Фрактальный анализ"),
+        8 => ("8. Data exchange", "8. Обмен данными"),
+        9 => ("9. Subsidence", "9. Оседания"),
         _ => return None,
     })
-}
-
-/// The first level keeps section order. Leaf names still make sense in the
-/// flat Tools pane in RustGIS 0.8.0.
-fn toolbox_leaf(code: &str) -> (&'static str, &'static str) {
-    match code {
-        "1.06" | "1.07" | "1.08" | "1.09" => ("Variograms and validation", "Вариограммы и проверка"),
-        "1.10" | "1.11" => ("Sampling examples", "Примеры замеров"),
-        "1.05" => ("Sampling weights", "Веса замеров"),
-        "1.04" => ("Contours from rasters", "Изолинии из растров"),
-        "2.04" | "2.05" | "2.06" => ("Relief analysis", "Анализ рельефа"),
-        "2.08" | "2.09" | "2.10" | "2.11" | "2.13" | "2.17" => ("DEM diagnostics and repair", "Диагностика и правка ЦМР"),
-        "2.12" => ("Earthwork volumes", "Объёмы земляных работ"),
-        "2.15" => ("Terrain examples", "Примеры рельефа"),
-        "3.08" => ("Density examples", "Примеры для плотности"),
-        "3.03" => ("Exceedance probability", "Вероятность превышения"),
-        "3.04" | "3.05" => ("Groundwater flow", "Подземный поток"),
-        "4.11" | "4.13" => ("Boreholes and bed grades", "Скважины и содержания"),
-        "5.06" => ("Surface folding", "Складчатость поверхности"),
-        "6.10" => ("Cross-section surveys", "Промеры створов"),
-        "6.01" | "6.02" | "6.03" | "6.06" => ("Drainage networks", "Сток и речная сеть"),
-        "7.05" => ("Fractal examples", "Примеры фракталов"),
-        "7.01" | "7.02" => ("Raster fractal measures", "Фрактальный анализ растров"),
-        "7.03" | "7.04" => ("Vector fractal measures", "Фрактальный анализ векторов"),
-        "8.01" | "8.03" => ("LandXML files", "Файлы LandXML"),
-        "9.03" => ("Subsidence examples", "Примеры сдвижений"),
-        "9.01" | "9.02" => ("Deformation measures", "Расчёт деформаций"),
-        _ => ("Analysis", "Расчёты"),
-    }
 }
 
 pub fn apply_toolbox_groups(tools: &mut [J], ru: &mut Map<String, J>) {
@@ -628,13 +554,8 @@ pub fn apply_toolbox_groups(tools: &mut [J], ru: &mut Map<String, J>) {
         if let Some(code) = tool["id"].as_str().and_then(|id| codes.get(id))
             && let Some((section_en, section_ru)) = qgis_group(code)
         {
-            let (sub_en, sub_ru) = toolbox_leaf(code);
-            let en = format!("{section_en} › {sub_en}");
-            let rus = format!("{section_ru} › {sub_ru}");
-            tool["toolbox"] = json!(en);
-            ru.insert(en, json!(rus));
+            tool["toolbox"] = json!(section_en);
             ru.insert(section_en.to_owned(), json!(section_ru));
-            ru.insert(sub_en.to_owned(), json!(sub_ru));
         }
     }
     tools.sort_by(|a, b| {

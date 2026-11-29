@@ -83,6 +83,18 @@ fn manifest_tools_follow_tools_json() {
             }
         }
     }
+    let mut group_by_number = std::collections::BTreeMap::new();
+    for entry in &tools {
+        let t = kit.by_rg_id(entry["id"].as_str().unwrap()).unwrap();
+        let section = t.code.split('.').next().unwrap();
+        let toolbox = entry["toolbox"].as_str().unwrap();
+        assert!(toolbox.starts_with(&format!("{section}. ")));
+        assert!(!toolbox.contains('›'));
+        if let Some(previous) = group_by_number.insert(section, toolbox) {
+            assert_eq!(previous, toolbox, "повтор раздела {section}");
+        }
+    }
+    assert_eq!(group_by_number.len(), 9);
     check_tab(&m);
     // версия манифеста - версия крейта
     assert_eq!(m["version"], env!("CARGO_PKG_VERSION"));
@@ -141,6 +153,7 @@ fn check_tab(m: &J) {
         assert!((1..=max).contains(&items.len()), "group {gl}: {} items", items.len());
         entries(gl, items, &mut all, 1);
     }
+    let mut seen = std::collections::HashSet::new();
     for (_, it) in &all {
         if let Some(menu) = it["menu"].as_str() {
             assert!(ru[menu].is_string(), "нет перевода меню {menu}");
@@ -152,7 +165,12 @@ fn check_tab(m: &J) {
             continue;
         }
         let id = it.as_str().unwrap();
-        assert!(commands.contains(&id), "нет команды {id}");
+        assert!(seen.insert(id), "повтор на вкладке: {id}");
+        if id == "panel" {
+            assert!(m["panel"]["title"].is_string(), "панель объявлена на вкладке");
+        } else {
+            assert!(commands.contains(&id), "нет команды {id}");
+        }
     }
     for c in m["commands"].as_array().unwrap() {
         let icon = c["icon"].as_str().unwrap_or("");
