@@ -1,3 +1,5 @@
+mod alignments;
+mod writer;
 use roxmltree::Document;
 use rustgis_kit::{Call, Lang};
 use serde_json::{Value, json};
@@ -23,13 +25,34 @@ fn coord(nums: &[f64], north_first: bool, k: f64) -> Result<Vec<f64>, String> {
     }
     Ok(p)
 }
-fn feature(kind: &str, c: Value, properties: Value) -> Value {
+fn feature(kind: &str, c: Value, mut properties: Value) -> Value {
+    let coords = match kind {
+        "LineString" => c.as_array(),
+        "Polygon" => c.get(0).and_then(Value::as_array),
+        _ => None,
+    };
+    if let Some(coords) = coords {
+        let zs = coords
+            .iter()
+            .map(|p| p.get(2).and_then(Value::as_f64))
+            .collect::<Vec<_>>();
+        if zs.iter().any(Option::is_some) {
+            properties["landxml_z"] = json!(json!(zs).to_string());
+        }
+    }
+    for key in ["stations", "offsets"] {
+        if properties[key].is_array() {
+            properties[key] = json!(properties[key].to_string());
+        }
+    }
+
     json!({"type":"Feature","geometry":{"type":kind,"coordinates":c},"properties":properties})
 }
 fn parse(
     text: &str,
     north_first: bool,
     fallback: &str,
+    sag: f64,
 ) -> Result<(Vec<(&'static str, Vec<Value>)>, String, Vec<String>), String> {
     let xml = Document::parse(text).map_err(|e| e.to_string())?;
     if !xml.root_element().has_tag_name("LandXML") {
@@ -56,6 +79,10 @@ fn parse(
     if crs.trim().is_empty() {
         return Err("Specify the source EPSG code".into());
     }
+    if !sag.is_finite() || sag <= 0. {
+        return Err("Sagitta must be positive".into());
+    }
+    let mut warnings = Vec::new();
     let mut points = Vec::new();
     let mut faces = Vec::new();
     for n in nodes().filter(|n| {
@@ -69,11 +96,12 @@ fn parse(
     let mut lines = Vec::new();
     let mut tin_points = Vec::new();
     for line in nodes().filter(|n| n.has_tag_name("PlanFeature") || n.has_tag_name("Breakline")) {
-        if line
-            .descendants()
-            .any(|n| n.has_tag_name("Curve") || n.has_tag_name("Spiral"))
-        {
-            return Err("Curved plan features require tessellation".into());
+        if let Some(geom) = line.children().find(|n| n.has_tag_name("CoordGeom")) {
+            let coords = alignments::geometry(geom, north_first, k, sag, &mut warnings)?;
+            if coords.len() >= 2 {
+                lines.push(feature("LineString",json!(coords),json!({"name":line.attribute("name"),"desc":line.attribute("desc"),"kind":line.tag_name().name()})));
+            }
+            continue;
         }
         let mut coordinates = Vec::new();
         for el in line.descendants().filter(|n| n.is_element()) {
@@ -143,21 +171,26 @@ fn parse(
             ));
         }
     }
-    let skipped = ["Alignments", "Parcels", "PipeNetworks"]
+    let skipped = ["Parcels", "PipeNetworks"]
         .iter()
         .filter(|tag| nodes().any(|n| n.has_tag_name(**tag)))
         .map(|s| s.to_string())
-        .collect();
-    Ok((
-        vec![
-            ("CgPoints", points),
-            ("TIN", faces),
-            ("TIN vertices", tin_points),
-            ("Plan features and breaklines", lines),
-        ],
-        crs,
-        skipped,
-    ))
+        .collect::<Vec<String>>();
+    let mut layers = vec![
+        ("CgPoints", points),
+        ("TIN", faces),
+        ("TIN vertices", tin_points),
+        ("Plan features and breaklines", lines),
+    ];
+    layers.extend(alignments::read(
+        xml.root_element(),
+        north_first,
+        k,
+        sag,
+        &mut warnings,
+    )?);
+    warnings.extend(skipped);
+    Ok((layers, crs, warnings))
 }
 fn escape(s: &str) -> String {
     s.replace('&', "&amp;")
@@ -169,9 +202,7 @@ fn point_xml(fc: &Value) -> Result<String, String> {
     let features = fc["features"]
         .as_array()
         .ok_or("Invalid feature collection")?;
-    if features.is_empty() {
-        return Err("Empty survey layer".into());
-    }
+
     let crs = fc
         .pointer("/crs/properties/name")
         .and_then(Value::as_str)
@@ -270,6 +301,7 @@ pub fn run(host: &mut dyn Call, id: &str, p: &Value, lang: Lang) -> Result<Value
                 &text,
                 p["north_first"].as_bool().unwrap_or(true),
                 p["crs"].as_str().unwrap_or(""),
+                p["sagitta"].as_f64().unwrap_or(0.05),
             )?;
             if layers.iter().all(|(_, fs)| fs.is_empty()) {
                 return Err(format!(
@@ -285,22 +317,47 @@ pub fn run(host: &mut dyn Call, id: &str, p: &Value, lang: Lang) -> Result<Value
                 messages.push(format!(
                     "{}: {}",
                     if matches!(lang, Lang::Ru) {
-                        "Пропущены разделы"
+                        "Примечания импорта"
                     } else {
-                        "Skipped sections"
+                        "Import notes"
                     },
                     skipped.join(", ")
                 ))
             }
         }
         "landxml-write" => {
-            let layer = p["input"].as_str().ok_or("Choose a survey point layer")?;
             let crs = p["crs"]
                 .as_str()
                 .filter(|s| !s.trim().is_empty())
                 .ok_or("Specify projected metric EPSG code")?;
-            let fc = host.call("host.features", json!({"layer":layer,"crs":crs}))?;
-            let xml = point_xml(&fc)?;
+            let mut layers = Vec::new();
+            for key in ["input", "lines", "faces", "axes", "profiles", "cross"] {
+                let features = if let Some(layer) = p[key].as_str().filter(|s| !s.trim().is_empty())
+                {
+                    let mut fc = host.call("host.features", json!({"layer":layer,"crs":crs}))?;
+                    fc["features"]
+                        .take()
+                        .as_array()
+                        .ok_or("Invalid feature collection")?
+                        .clone()
+                } else {
+                    vec![]
+                };
+                layers.push(features);
+            }
+            if layers.iter().all(Vec::is_empty) {
+                return Err("Select at least one nonempty layer".into());
+            }
+            let fc = json!({"features":layers[0],"crs":{"properties":{"name":crs}}});
+            let mut xml = point_xml(&fc)?;
+            xml.truncate(xml.rfind("</LandXML>").ok_or("Invalid LandXML output")?);
+            if layers[0].is_empty() {
+                xml = xml.replace("<CgPoints>\n</CgPoints>", "");
+            }
+            xml.push_str(&writer::sections(
+                &layers[1], &layers[2], &layers[3], &layers[4], &layers[5],
+            )?);
+            xml.push_str("</LandXML>\n");
             let dir = crate::raster_cmd::run_dir(id)?;
             let file = dir.join("survey.xml");
             fs::write(&file, xml).map_err(|e| e.to_string())?;
@@ -331,14 +388,33 @@ mod tests {
     #[test]
     fn reference_variants_and_point_roundtrip() {
         for (name, text) in DEMOS {
-            let (layers, crs, _) = parse(text, !name.contains("east_first"), "EPSG:32640").unwrap();
+            let (layers, crs, _) =
+                parse(text, !name.contains("east_first"), "EPSG:32640", 0.05).unwrap();
             let pts = &layers[0].1;
             if pts.is_empty() {
                 continue;
             }
             let fc = json!({"features":pts,"crs":{"properties":{"name":crs}}});
-            let xml = point_xml(&fc).unwrap();
-            let (back, _, _) = parse(&xml, true, "").unwrap();
+            let mut xml = point_xml(&fc).unwrap();
+            xml.truncate(xml.find("</LandXML>").unwrap());
+            xml.push_str(
+                &writer::sections(
+                    &layers[3].1,
+                    &layers[1].1,
+                    &layers[4].1,
+                    &layers[5].1,
+                    &layers[6].1,
+                )
+                .unwrap(),
+            );
+            xml.push_str("</LandXML>");
+            let (back, _, _) = parse(&xml, true, "", 0.05).unwrap();
+            for idx in [1, 3, 4, 5, 6] {
+                assert_eq!(layers[idx].1.len(), back[idx].1.len(), "{name} layer {idx}");
+                for (a, b) in layers[idx].1.iter().zip(&back[idx].1) {
+                    assert_eq!(a["geometry"], b["geometry"], "{name} layer {idx}");
+                }
+            }
             assert_eq!(pts.len(), back[0].1.len());
             assert_eq!(pts[0]["geometry"], back[0].1[0]["geometry"]);
         }
