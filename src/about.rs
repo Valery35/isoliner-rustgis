@@ -1,5 +1,6 @@
 use rustgis_kit::{Call, Lang};
 use serde_json::{Value as J, json};
+use std::ffi::OsStr;
 use std::process::Command;
 
 const SITE: &str = "https://www.informpp.ru/";
@@ -16,7 +17,7 @@ const MANUAL_RU: &str =
 const MANUAL_EN: &str =
     "https://github.com/Valery35/qgis-isoliner/blob/main/grid_isolines/doc/Isoliner_en.pdf";
 
-fn open_url(url: &str) -> Result<(), String> {
+pub(crate) fn open(target: impl AsRef<OsStr>) -> Result<(), String> {
     let executable = if cfg!(target_os = "windows") {
         "explorer.exe"
     } else if cfg!(target_os = "macos") {
@@ -25,13 +26,13 @@ fn open_url(url: &str) -> Result<(), String> {
         "xdg-open"
     };
     Command::new(executable)
-        .arg(url)
+        .arg(target.as_ref())
         .spawn()
         .map(|_| ())
-        .map_err(|error| format!("{url}\n{error}"))
+        .map_err(|error| format!("{}\n{error}", target.as_ref().to_string_lossy()))
 }
 
-fn tr(lang: Lang, ru: &'static str, en: &'static str) -> &'static str {
+pub(crate) fn tr(lang: Lang, ru: &'static str, en: &'static str) -> &'static str {
     match lang {
         Lang::Ru => ru,
         Lang::En => en,
@@ -55,7 +56,7 @@ pub(crate) fn run(
         _ => None,
     };
     if let Some(url) = url {
-        return match open_url(url) {
+        return match open(url) {
             Ok(()) => json!({"ok": {"url": url}}),
             Err(error) => json!({"error": error}),
         };
@@ -104,8 +105,8 @@ pub(crate) fn run(
         "panel":{"items":{
             "build":{"text":build}, "summary":{"text":summary},
             "details":{"label":tr(lang,"Руководство","Manual"),
-                "text":tr(lang,"Кнопка «Руководство (PDF)» открывает руководство по методам Isoliner. Часть примеров показывает интерфейс QGIS.",
-                    "PDF manual opens the Isoliner methods guide. Some examples show the QGIS interface.")},
+                "text":tr(lang,"«Справка Isoliner» открывает руководство по RustGIS и указатель инструментов без интернета. PDF содержит описание методов Isoliner и примеры из QGIS.",
+                    "Isoliner Help opens the RustGIS guide and tool reference offline. The PDF describes Isoliner methods and includes QGIS examples.")},
         }}
     }})
 }

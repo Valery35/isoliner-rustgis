@@ -196,6 +196,14 @@ pub mod tab {
         ],
     };
 
+    static HELP: Menu = Menu {
+        label: l("Help", "Справка"),
+        icon: Some("about"),
+        help: None,
+        layout: None,
+        items: &[Item::Command("help-guide"), Item::Panel],
+    };
+
     pub static TAB: Tab = Tab {
         label: l("Isoliner", "Isoliner"),
         groups: &[
@@ -232,7 +240,11 @@ pub mod tab {
             Group {
                 label: l("8. Exchange and compatibility", "8. Обмен и совместимость"),
                 layout: Layout::Large,
-                items: &[Item::Menu(&EXCHANGE), Item::Menu(&QGIS_COMPAT), Item::Panel],
+                items: &[
+                    Item::Menu(&EXCHANGE),
+                    Item::Menu(&QGIS_COMPAT),
+                    Item::Menu(&HELP),
+                ],
             },
             Group {
                 label: l("9. Subsidence", "9. Оседания"),
@@ -520,6 +532,7 @@ impl Product for Isoliner {
                     Err(e) => json!({"error": e}),
                 }
             }
+            "help-guide" => crate::guide::run(lang, &req["params"]),
             id @ ("about" | "about-website" | "about-source" | "about-issues" | "about-support"
                 | "about-manual" | "about-history" | "about-releases" | "about-journal") => {
                 crate::about::run(host, id, lang, &self.catalog.version, OPTIONS.offered.len())
@@ -530,7 +543,7 @@ impl Product for Isoliner {
 }
 
 /// Группа инструмента по его коду, как в дереве инструментов QGIS.
-fn qgis_group(code: &str) -> Option<(&'static str, &'static str)> {
+pub(crate) fn qgis_group(code: &str) -> Option<(&'static str, &'static str)> {
     let major = code.split('.').next()?.parse::<u32>().ok()?;
     Some(match major {
         1 => ("1. Grids and kriging", "1. Гриды и кригинг"),
@@ -546,10 +559,10 @@ fn qgis_group(code: &str) -> Option<(&'static str, &'static str)> {
     })
 }
 
-pub fn apply_toolbox_groups(tools: &mut [J], ru: &mut Map<String, J>) {
-    let codes = catalog().map(|cat| {
-        cat.tools.into_iter().map(|t| (t.rg_id(), t.code)).collect::<std::collections::HashMap<_,_>>()
-    }).unwrap_or_default();
+pub fn tool_declarations(catalog: &Catalog) -> (Vec<J>, Map<String, J>) {
+    let (mut tools, mut ru) = rustgis_kit::manifest::tools_section(catalog, &OPTIONS);
+    let codes: std::collections::HashMap<_, _> = catalog
+        .tools.iter().map(|tool| (tool.rg_id(), tool.code.as_str())).collect();
     for tool in tools.iter_mut() {
         if let Some(code) = tool["id"].as_str().and_then(|id| codes.get(id))
             && let Some((section_en, section_ru)) = qgis_group(code)
@@ -557,18 +570,29 @@ pub fn apply_toolbox_groups(tools: &mut [J], ru: &mut Map<String, J>) {
             tool["toolbox"] = json!(section_en);
             ru.insert(section_en.to_owned(), json!(section_ru));
         }
+        if tool["id"].as_str().is_some_and(|id| id.ends_with("-file"))
+            && let Some(summary) = tool["summary"].as_str()
+        {
+            let summary_ru = ru.get(summary).and_then(J::as_str).unwrap_or(summary);
+            let en = format!("{summary}\nUse Add Data to open the files listed in the result table.");
+            let translated = format!(
+                "{summary_ru}\nОткройте файлы из таблицы результатов через «Добавить данные»."
+            );
+            ru.insert(en.clone(), json!(translated));
+            tool["summary"] = json!(en);
+        }
     }
     tools.sort_by(|a, b| {
         let section = |t: &J| t["toolbox"].as_str().unwrap_or("").to_owned();
-        let code = |t: &J| t["id"].as_str().and_then(|id|codes.get(id)).cloned().unwrap_or_default();
-        section(a).cmp(&section(b)).then_with(||code(a).cmp(&code(b)))
+        let code = |t: &J| t["id"].as_str().and_then(|id| codes.get(id)).copied().unwrap_or("");
+        section(a).cmp(&section(b)).then_with(|| code(a).cmp(code(b)))
     });
+    (tools, ru)
 }
 
 /// `plugin.json` с разделами `tools` и `tab` и переводами их строк.
 pub fn manifest(catalog: &Catalog, base: &str) -> Result<String, String> {
-    let (mut tools, mut ru) = rustgis_kit::manifest::tools_section(catalog, &OPTIONS);
-    apply_toolbox_groups(&mut tools, &mut ru);
+    let (tools, mut ru) = tool_declarations(catalog);
     let base_val: J = serde_json::from_str(base).map_err(|e| e.to_string())?;
     let empty = Vec::new();
     let commands: Vec<&str> = base_val["commands"]

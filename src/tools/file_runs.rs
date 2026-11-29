@@ -115,8 +115,16 @@ pub fn extend(tools: &mut Vec<Tool>) -> Result<(), String> {
             } else {
                 p["default"].clone()
             };
+            let (hint_en, hint_ru) = match (kind, p["help"].as_str()) {
+                (_, Some(help)) if !help.is_empty() => (help.to_owned(), translated(help)),
+                ("file", _) => (
+                    format!("Select an existing {} file.", extensions.join(" / ")),
+                    format!("Выберите существующий файл {}.", extensions.join(" / ")),
+                ),
+                _ => (String::new(), String::new()),
+            };
             params.push(json!({"key":name,"kind":kind,"optional":!required,"label":{"en":label_en,"ru":label_ru},
-                "default":default,"extensions":extensions,"options":options}));
+                "hint":{"en":hint_en,"ru":hint_ru},"default":default,"extensions":extensions,"options":options}));
         }
         let help_en = format!(
             "{help}\nOutputs are listed in the result table and can be opened with Add Data."

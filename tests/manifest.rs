@@ -18,8 +18,7 @@ fn path() -> String {
 #[test]
 fn manifest_tools_follow_tools_json() {
     let kit = isoliner_rustgis::product::catalog().unwrap();
-    let (mut tools, mut ru) = rustgis_kit::manifest::tools_section(&kit, &OPTIONS);
-    isoliner_rustgis::product::apply_toolbox_groups(&mut tools, &mut ru);
+    let (tools, mut ru) = isoliner_rustgis::product::tool_declarations(&kit);
     // вкладка ленты собирается крейтом из product::tab::TAB
     let base: J = serde_json::from_slice(&std::fs::read(path()).unwrap()).unwrap();
     let commands: Vec<&str> = base["commands"]
@@ -93,9 +92,26 @@ fn manifest_tools_follow_tools_json() {
         if let Some(previous) = group_by_number.insert(section, toolbox) {
             assert_eq!(previous, toolbox, "повтор раздела {section}");
         }
+        let summary = entry["summary"].as_str().unwrap();
+        assert!(!summary.is_empty(), "нет справки {}", t.code);
+        assert!(
+            m["i18n"]["ru"][summary].is_string(),
+            "нет перевода справки {}",
+            t.code
+        );
+        if t.rg_id().ends_with("-file") {
+            assert!(summary.contains("result table"));
+        }
     }
     assert_eq!(group_by_number.len(), 9);
     check_tab(&m);
+    assert!(
+        m["panel"]["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|item| item["command"] == "help-guide")
+    );
     // версия манифеста - версия крейта
     assert_eq!(m["version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(m["id"], "isoliner");
@@ -149,8 +165,16 @@ fn check_tab(m: &J) {
         assert!(gl.chars().count() <= 32);
         assert!(ru[gl].is_string(), "нет перевода группы {gl}");
         let items = g["items"].as_array().unwrap();
-        let max = if g["layout"].as_str() == Some("small") { 48 } else { 16 };
-        assert!((1..=max).contains(&items.len()), "group {gl}: {} items", items.len());
+        let max = if g["layout"].as_str() == Some("small") {
+            48
+        } else {
+            16
+        };
+        assert!(
+            (1..=max).contains(&items.len()),
+            "group {gl}: {} items",
+            items.len()
+        );
         entries(gl, items, &mut all, 1);
     }
     let mut seen = std::collections::HashSet::new();
@@ -167,7 +191,10 @@ fn check_tab(m: &J) {
         let id = it.as_str().unwrap();
         assert!(seen.insert(id), "повтор на вкладке: {id}");
         if id == "panel" {
-            assert!(m["panel"]["title"].is_string(), "панель объявлена на вкладке");
+            assert!(
+                m["panel"]["title"].is_string(),
+                "панель объявлена на вкладке"
+            );
         } else {
             assert!(commands.contains(&id), "нет команды {id}");
         }

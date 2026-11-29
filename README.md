@@ -31,6 +31,12 @@ RustGIS, окно инструмента, перевод градусов в м�
 
 Инструменты распределены по девяти разделам с номерами 1–9. В каждом разделе один заголовок, инструменты идут по номеру.
 
+## Справка Isoliner / Isoliner Help
+
+Откройте «Isoliner → Справка → Справка Isoliner» или одноимённую кнопку в панели «О модуле». Руководство по RustGIS открывается в браузере без интернета. В нём есть примеры работы, указатель по номерам, параметры и значения по умолчанию. Карточки QGIS Processing указывают требования к запуску. Вверху страницы можно переключить язык. Отдельная кнопка PDF в панели «О модуле» открывает руководство по методам с примерами из QGIS.
+
+In RustGIS, choose “Isoliner → Help → Isoliner Help” or the button in the About panel. The RustGIS guide opens in your browser and works offline. It includes example workflows, a numbered tool index, parameters and defaults. QGIS Processing entries list their prerequisites. Switch languages at the top of either page. The separate PDF button opens the methods guide with QGIS examples.
+
 ## Команды через QGIS Processing
 
 В Windows команды 2.01, 2.02, 2.07, 3.01, 3.02, 3.06, 3.07, 3.09, 4.01–4.10, 5.02–5.05, 6.08, 6.09, 6.11, а также варианты 8.01 и 8.02 с пометкой QGIS выполняет Isoliner для QGIS. Нужны QGIS с PyQGIS и Isoliner 5.13.61 или совместимая версия. QGIS запускается без окна и в отдельном временном профиле.

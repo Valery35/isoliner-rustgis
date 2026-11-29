@@ -39,6 +39,7 @@ pub mod krige;
 pub mod mincurv;
 pub mod npy_rng;
 mod about;
+mod guide;
 mod attitude;
 mod qgis_bridge;
 mod model_manifest;

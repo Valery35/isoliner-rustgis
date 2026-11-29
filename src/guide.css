@@ -1,0 +1,13 @@
+body { margin: 0; background: #f5f7f8; color: #20282b; font: 1rem/1.55 system-ui, sans-serif; }
+main { max-width: 54rem; margin: auto; padding: 1.5rem; }
+h1, h2, h3 { line-height: 1.25; }
+h2 { margin-top: 2rem; }
+h3 { margin: 0; }
+a { color: #15589d; }
+nav details { margin-bottom: .5rem; }
+nav ul { display: flex; gap: .4rem 1rem; flex-wrap: wrap; list-style: none; padding-left: 0; }
+.tool { margin-block: .9rem; }
+article { background: #fff; border: 1px solid #d9e0e3; padding: .9rem 1.1rem; }
+article + article { border-top: 0; }
+.mode { color: #465c64; margin-top: .3rem; font-size: .9rem; }
+summary { cursor: pointer; }
