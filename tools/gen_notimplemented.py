@@ -66,8 +66,10 @@ mapping = {
     'surface-graft': 'SurfaceGraftAlgorithm',
 }
 
+qgis_codes = {'2.01', '2.02', '2.07', '3.01', '3.02', '3.06', '3.07', '3.09'}
+qgis_codes.update(f'4.{i:02}' for i in range(1, 11))
 implemented = set(mapping.values())
-not_implemented = [a for a in qgis if a['name'] and a['class'] not in implemented]
+not_implemented = [a for a in qgis if a['name'] and a['class'] not in implemented and a['name'].split()[0] not in qgis_codes]
 
 by_group = {}
 for a in not_implemented:
@@ -87,13 +89,15 @@ order = [
     '9. Сдвижения',
 ]
 
-implemented_count = len([c for c in commands if c not in ('about', 'landxml-read', 'landxml-write')]) + len(tools)
+implemented_count = len(implemented)
 total = len(qgis)
 
 lines = []
 lines.append('# Isoliner для RustGIS — нереализованные инструменты модуля QGIS')
 lines.append('')
 lines.append(f'Состояние на версию {plugin["version"]}. Реализовано {implemented_count} инструментов/команд из {total} в модуле QGIS.')
+lines.append('')
+lines.append('В разделах 2, 3 и 4 ещё 18 команд доступны через QGIS Processing. Они используют установленный модуль Isoliner для QGIS. Порядок запуска описан в README.')
 lines.append('')
 lines.append('## Нереализованные инструменты по группам')
 lines.append('')

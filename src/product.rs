@@ -56,6 +56,9 @@ pub mod tab {
         help: Some(l("Relief from a DEM", "Рельеф по ЦМР")),
         layout: None,
         items: &[
+            Item::Command("dem-download"),
+            Item::Command("topobase-download"),
+            Item::Command("topo-demo-relief"),
             Item::Command("topo2raster"),
             Item::Command("fill-depressions"),
             Item::Command("slope-aspect"),
@@ -103,7 +106,32 @@ pub mod tab {
         icon: Some("chart"),
         help: Some(l("Probability and gradient", "Вероятность и градиент")),
         layout: None,
-        items: &[Item::Command("probability-threshold"), Item::Command("flow-gradient"), Item::Command("darcy-flux"), Item::Command("fold-map"), Item::Command("stack-check"), Item::Command("trace-attitude")],
+        items: &[Item::Command("probability-threshold"), Item::Command("flow-gradient"), Item::Command("darcy-flux"), Item::Command("fold-map"), Item::Command("stack-check"), Item::Command("trace-attitude"),
+            Item::Command("categorical-indicator"),
+            Item::Command("kriging-external-drift"),
+            Item::Command("sgsim"),
+            Item::Command("vardensity"),
+            Item::Command("ikedkdemo"),
+        ],
+    };
+
+    static SECTION: Menu = Menu {
+        label: l("Sections", "Разрез"),
+        icon: Some("table"),
+        help: None,
+        layout: None,
+        items: &[
+            Item::Command("section-along-line"),
+            Item::Command("drillholes-on-section"),
+            Item::Command("composition-on-section"),
+            Item::Command("section-intersect-grids"),
+            Item::Command("section-intersect-vectors"),
+            Item::Command("section-intersect-tin"),
+            Item::Command("section-project-objects"),
+            Item::Command("section-unproject"),
+            Item::Command("shaft-unwrap"),
+            Item::Command("section-demo"),
+        ],
     };
 
     static SUBS: Menu = Menu {
@@ -143,17 +171,17 @@ pub mod tab {
             Group {
                 label: l("2. Topography", "2. Топография"),
                 layout: Layout::Large,
-                items: &[Item::Menu(&TERRAIN)],
-            },
-            Group {
-                label: l("2. Topography: diagnostics", "2. Топография: диагностика"),
-                layout: Layout::Large,
-                items: &[Item::Menu(&PREP)],
+                items: &[Item::Menu(&TERRAIN), Item::Menu(&PREP)],
             },
             Group {
                 label: l("3. Additional tools", "3. Дополнительные инструменты"),
                 layout: Layout::Large,
                 items: &[Item::Menu(&EXTRA)],
+            },
+            Group {
+                label: l("4. Cross sections", "4. Разрез"),
+                layout: Layout::Large,
+                items: &[Item::Menu(&SECTION)],
             },
             Group {
                 label: l("6. Hydrology", "6. Гидрология"),
@@ -298,6 +326,12 @@ impl Product for Isoliner {
                 Ok(v) => json!({"ok": v}),
                 Err(e) => json!({"error": e}),
             },
+            id if crate::qgis_bridge::ALGORITHMS.contains(&id) => {
+                match crate::qgis_bridge::run(host, id, &req["params"], lang) {
+                    Ok(v) => json!({"ok": v}),
+                    Err(e) => json!({"error": e}),
+                }
+            }
             "fold-map" => match crate::raster_cmd::fold_map(host, &req["params"], lang) { Ok(v) => json!({"ok":v}), Err(e) => json!({"error":e}) },
             "flow-gradient" => match crate::raster_cmd::flow_gradient(host, &req["params"], lang) {
                 Ok(v) => json!({"ok": v}),

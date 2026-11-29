@@ -39,6 +39,7 @@ pub mod krige;
 pub mod mincurv;
 pub mod npy_rng;
 mod attitude;
+mod qgis_bridge;
 mod survey_sections;
 pub mod fold;
 pub mod landxml;

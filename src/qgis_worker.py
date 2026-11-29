@@ -1,0 +1,150 @@
+"""Run an installed Isoliner Processing algorithm with a private QGIS project."""
+import contextlib
+import json
+import os
+from pathlib import Path
+import sys
+import traceback
+
+from qgis.core import (
+    Qgis, QgsApplication, QgsMapLayer, QgsProcessingContext, QgsProcessingFeedback,
+    QgsProcessingParameterFolderDestination, QgsProject, QgsRasterLayer, QgsVectorLayer, QgsWkbTypes,
+)
+
+class Feedback(QgsProcessingFeedback):
+    def __init__(self):
+        super().__init__()
+        self.messages = []
+
+    def pushInfo(self, info):
+        self.messages.append(str(info))
+
+    def pushWarning(self, warning):
+        self.messages.append(str(warning))
+
+    def reportError(self, error, fatalError=False):
+        self.messages.append(str(error))
+
+
+def describe(algorithm):
+    return [
+        dict(key=p.name(), label=p.description(), type=p.type(),
+             optional=bool(p.flags() & Qgis.ProcessingParameterFlag.Optional),
+             output=p.isDestination(), default=p.defaultValue())
+        for p in algorithm.parameterDefinitions()
+    ]
+
+
+def run(request):
+    import processing
+    from processing.core.Processing import Processing
+    from grid_isolines.provider import GridIsolinesProvider
+
+    Processing.initialize()
+    registry = QgsApplication.processingRegistry()
+    if registry.providerById("isoliner") is None:
+        registry.addProvider(GridIsolinesProvider())
+    algorithm = registry.algorithmById("isoliner:" + request["algorithm"])
+    if algorithm is None:
+        raise ValueError("Algorithm is absent in the installed Isoliner version")
+    schema = describe(algorithm)
+    if request["params"] is None:
+        return {"schema": schema}
+    directory = Path(request["directory"])
+    params = request["params"]
+    definitions = {p.name(): p for p in algorithm.parameterDefinitions()}
+    unknown = sorted(params.keys() - definitions.keys())
+    if unknown:
+        raise ValueError("Unknown parameters: " + ", ".join(unknown))
+    project = QgsProject.instance()
+    context = QgsProcessingContext()
+    context.setProject(project)
+    context.setTemporaryFolder(str(directory))
+    feedback = Feedback()
+    for key, parameter in definitions.items():
+        if not parameter.isDestination():
+            continue
+        requested = params.get(key, True)
+        if requested is False or requested is None:
+            if not parameter.flags() & Qgis.ProcessingParameterFlag.Optional:
+                raise ValueError("Required output: " + key)
+            params.pop(key, None)
+            continue
+        if requested is not True:
+            raise ValueError("Use true or false for output " + key)
+        if isinstance(parameter, QgsProcessingParameterFolderDestination):
+            folder = directory / key
+            folder.mkdir(exist_ok=True)
+            params[key] = str(folder)
+        else:
+            generated = parameter.generateTemporaryDestination(context)
+            suffix = Path(generated).suffix
+            if not suffix:
+                suffix = ".gpkg" if parameter.type() in ("sink", "vectorDestination") else ".tif"
+            params[key] = str(directory / (key + suffix))
+    result = processing.run(algorithm, params, context=context, feedback=feedback)
+    outputs = []
+    for key, value in result.items():
+        if not isinstance(value, (str, QgsMapLayer)):
+            continue
+        candidates = []
+        if isinstance(value, str) and not Path(value.split("|", 1)[0]).exists():
+            layer = context.getMapLayer(value)
+            if layer is not None:
+                value = layer
+        if isinstance(value, QgsMapLayer):
+            candidates.append(Path(value.source().split("|", 1)[0]))
+        else:
+            path = Path(value.split("|", 1)[0])
+            if path.is_dir():
+                candidates.extend(sorted(p for p in path.iterdir() if p.is_file()))
+            else:
+                candidates.append(path)
+        for path in candidates:
+            if not path.is_file():
+                continue
+            path = path.resolve()
+            if not path.is_relative_to(directory.resolve()):
+                continue
+            importable = False
+            reason = "file output"
+            if path.suffix.lower() in (".tif", ".tiff", ".gpkg", ".geojson", ".shp"):
+                layer = (QgsRasterLayer(str(path), key) if path.suffix.lower() in (".tif", ".tiff")
+                         else QgsVectorLayer(str(path), key, "ogr"))
+                crs = layer.crs()
+                # Drawings with engineering coordinates are kept as files.
+                if not layer.isValid():
+                    reason = "file could not be opened as a map layer"
+                elif not crs.isValid() or not crs.authid().startswith("EPSG:"):
+                    reason = "layer has no EPSG coordinate system"
+                elif isinstance(layer, QgsVectorLayer) and (QgsWkbTypes.hasZ(layer.wkbType()) or QgsWkbTypes.hasM(layer.wkbType())):
+                    reason = "source file retains Z/M coordinates"
+                else:
+                    reason = None
+                    importable = True
+            outputs.append(dict(key=key, path=str(path), importable=importable, reason=reason))
+    return dict(outputs=outputs, messages=feedback.messages)
+
+
+def main():
+    req_path, response = map(Path, sys.argv[1:3])
+    request = json.loads(req_path.read_text(encoding="utf-8"))
+    sys.path.insert(0, os.path.join(os.environ["QGIS_PREFIX_PATH"], "python", "plugins"))
+    sys.path.insert(0, request["plugin_parent"])
+    app = QgsApplication([], False, str(Path(request["directory"]) / "profile"))
+    app.initQgis()
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            result = run(request)
+    except Exception as error:
+        traceback.print_exc()
+        result = {"error": str(error)}
+    response.write_text(json.dumps(result, ensure_ascii=False, default=str), encoding="utf-8")
+    # Flush the handoff before the headless QGIS process releases its providers.
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0)
+
+
+if __name__ == "__main__":
+    main()

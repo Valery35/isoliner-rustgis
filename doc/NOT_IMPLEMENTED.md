@@ -1,35 +1,10 @@
 # Isoliner для RustGIS — нереализованные инструменты модуля QGIS
 
-Состояние на версию 0.1.28. Реализовано 52 инструментов/команд из 79 в модуле QGIS.
+Состояние на версию 0.1.29. Реализовано 52 инструментов/команд из 79 в модуле QGIS.
+
+В разделах 2, 3 и 4 ещё 18 команд доступны через QGIS Processing. Они используют установленный модуль Isoliner для QGIS. Порядок запуска описан в README.
 
 ## Нереализованные инструменты по группам
-
-### 2. Топография
-
-- 2.01 Загрузка ЦМР по рамке (DemDownloadAlgorithm)
-- 2.02 Загрузка топоосновы по рамке (TopobaseDownloadAlgorithm)
-- 2.07 Демо-рельеф (TopoDemoReliefAlgorithm)
-
-### 3. Дополнительные инструменты анализа
-
-- 3.01 Категориальный индикаторный кригинг (CategoricalIndicatorAlgorithm)
-- 3.02 Кригинг с внешним дрейфом (External Drift) (ExternalDriftKrigingAlgorithm)
-- 3.06 Гауссова симуляция (SGS) (SequentialGaussianSimAlgorithm)
-- 3.07 Плотность по замерам (переменная опора) (VariableSupportDensityAlgorithm)
-- 3.09 Пример для 3.01 и 3.02 (демо) (IndicatorDriftDemoAlgorithm)
-
-### 4. Разрез
-
-- 4.01 Разрез по линии (SectionAlgorithm)
-- 4.02 Скважины на разрезе (модель бурения) (DrillholesOnSectionAlgorithm)
-- 4.03 Состав пласта на разрезе (CompositionOnSectionAlgorithm)
-- 4.04 Пересечение поверхностей с разрезом (SectionGridIntersectAlgorithm)
-- 4.05 Пересечение векторов с разрезом (SectionVectorIntersectAlgorithm)
-- 4.06 Пересечение TIN с разрезом (SectionTinIntersectAlgorithm)
-- 4.07 Проекция объектов на разрез (SectionProjectAlgorithm)
-- 4.08 Спроецировать с разреза (SectionUnprojectAlgorithm)
-- 4.09 Развёртка стенки ствола (бета) (ShaftUnwrapAlgorithm)
-- 4.10 Пример для разреза (демо) (SectionDemoAlgorithm)
 
 ### 5. Геологическая модель (бета)
 
