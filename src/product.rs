@@ -71,6 +71,7 @@ pub mod tab {
         items: &[
             Item::Command("flow-d8"),
             Item::Command("river-network"),
+            Item::Command("import-section-table"),
             Item::Command("basins"),
             Item::Command("gauge-report"),
             Item::Command("ditch-catchment"),
@@ -102,7 +103,7 @@ pub mod tab {
         icon: Some("chart"),
         help: Some(l("Probability and gradient", "Вероятность и градиент")),
         layout: None,
-        items: &[Item::Command("probability-threshold"), Item::Command("flow-gradient"), Item::Command("darcy-flux"), Item::Command("fold-map")],
+        items: &[Item::Command("probability-threshold"), Item::Command("flow-gradient"), Item::Command("darcy-flux"), Item::Command("fold-map"), Item::Command("stack-check"), Item::Command("trace-attitude")],
     };
 
     static SUBS: Menu = Menu {
@@ -282,6 +283,18 @@ impl Product for Isoliner {
                 Err(e) => json!({"error": e}),
             },
             "subsidence-demo" => match crate::raster_cmd::flows::trough(host, &req["params"], lang) {
+                Ok(v) => json!({"ok": v}),
+                Err(e) => json!({"error": e}),
+            },
+            "stack-check" => match crate::raster_cmd::stack::check(host, &req["params"], lang) {
+                Ok(v) => json!({"ok": v}),
+                Err(e) => json!({"error": e}),
+            },
+            "trace-attitude" => match crate::attitude::run(host, &req["params"], lang) {
+                Ok(v) => json!({"ok": v}),
+                Err(e) => json!({"error": e}),
+            },
+            "import-section-table" => match crate::survey_sections::run(host, &req["params"], lang) {
                 Ok(v) => json!({"ok": v}),
                 Err(e) => json!({"error": e}),
             },

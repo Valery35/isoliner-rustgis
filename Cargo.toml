@@ -4,7 +4,7 @@
 
 [package]
 name = "isoliner-rustgis"
-version = "0.1.27"
+version = "0.1.28"
 edition = "2024"
 license = "Apache-2.0"
 authors = ["ООО «Информ++»"]
@@ -12,6 +12,7 @@ description = "Isoliner для RustGIS: инструменты модуля QGIS
 publish = false
 
 [dependencies]
+csv = "1.4.0"
 roxmltree = "0.21.1"
 # общая основа расширений RustGIS линейки, отдельное хранилище. Правка
 # крейта на месте - [patch] в .cargo/config.toml или путь вместо git.

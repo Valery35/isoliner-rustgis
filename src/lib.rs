@@ -38,6 +38,8 @@ pub mod kb2d;
 pub mod krige;
 pub mod mincurv;
 pub mod npy_rng;
+mod attitude;
+mod survey_sections;
 pub mod fold;
 pub mod landxml;
 pub mod numpy;

@@ -28,6 +28,9 @@ mapping = {
     'landxml-demo': 'LandXmlDemoAlgorithm',
     "darcy-flux": "DarcyFluxAlgorithm",
     "subsidence-demo": "SubsidenceDemoAlgorithm",
+    "trace-attitude": "AttitudeFromTraceAlgorithm",
+    "stack-check": "StackCheckAlgorithm",
+    "import-section-table": "ImportSectionTableAlgorithm",
     # commands
     'slope-aspect': 'SlopeAspectAlgorithm',
     'minimum-curvature': 'MinCurvatureAlgorithm',
