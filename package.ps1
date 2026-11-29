@@ -16,24 +16,40 @@ cargo build --release
 if ($LASTEXITCODE -ne 0) { throw "cargo build --release failed" }
 
 $version = (Get-Content "$repo\Cargo.toml" | Select-String '^version\s*=\s*"(.+)"').Matches.Groups[1].Value
-$pluginDir = "$repo\target\plugin\isoliner"
-Remove-Item -Recurse -Force $pluginDir -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force -Path "$pluginDir\bin" | Out-Null
-Copy-Item $target "$pluginDir\bin\isoliner-rustgis.exe"
-
-# Generate plugin.json with the tools section (UTF-8 without BOM).
-$output = & "$target" manifest
+# Generate the manifest as UTF-8 without BOM.
+$output = & $target manifest
 if ($LASTEXITCODE -ne 0) { throw "manifest generation failed" }
 $utf8NoBom = New-Object System.Text.UTF8Encoding $false
-[System.IO.File]::WriteAllText("$pluginDir\plugin.json", $output, $utf8NoBom)
 
-$zipName = "isoliner-${version}"
-$zipPath = "$OutDir\${zipName}.rgplugin"
-$zipTemp = "$OutDir\${zipName}.zip"
+$zipPath = Join-Path $OutDir "isoliner-${version}.rgplugin"
+$zipTemp = Join-Path $OutDir "isoliner-${version}-$([guid]::NewGuid()).tmp"
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-Remove-Item -Force $zipPath -ErrorAction SilentlyContinue
-Remove-Item -Force $zipTemp -ErrorAction SilentlyContinue
-Compress-Archive -Path "$pluginDir\*" -DestinationPath $zipTemp
-Move-Item -Force $zipTemp $zipPath
+
+# Explicit ZIP entry names keep forward slashes on Windows PowerShell too.
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+try {
+    $archive = [System.IO.Compression.ZipFile]::Open($zipTemp, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        $null = [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $archive, $target, 'bin/isoliner-rustgis.exe',
+            [System.IO.Compression.CompressionLevel]::Optimal
+        )
+        $entry = $archive.CreateEntry('plugin.json')
+        $writer = [System.IO.StreamWriter]::new($entry.Open(), $utf8NoBom)
+        try {
+            $writer.Write(($output -join [Environment]::NewLine))
+        } finally {
+            $writer.Dispose()
+        }
+    } finally {
+        $archive.Dispose()
+    }
+    Move-Item -LiteralPath $zipTemp -Destination $zipPath -Force -ErrorAction Stop
+} finally {
+    if (Test-Path -LiteralPath $zipTemp) {
+        Remove-Item -LiteralPath $zipTemp -Force
+    }
+}
 
 Write-Host "Done: $zipPath"
