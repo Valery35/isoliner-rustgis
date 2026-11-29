@@ -91,10 +91,7 @@ fn bilinear(z: &[f64], width: usize, height: usize, fr: f64, fc: f64) -> f64 {
     if !z00.is_finite() || !z01.is_finite() || !z10.is_finite() || !z11.is_finite() {
         return f64::NAN;
     }
-    z00 * (1.0 - a) * (1.0 - b)
-        + z01 * (1.0 - a) * b
-        + z10 * a * (1.0 - b)
-        + z11 * a * b
+    z00 * (1.0 - a) * (1.0 - b) + z01 * (1.0 - a) * b + z10 * a * (1.0 - b) + z11 * a * b
 }
 
 /// Результат деформаций по гриду.
@@ -109,7 +106,14 @@ pub struct Deformations {
 
 /// Наклон и кривизна по гриду оседаний на базе `base` метров.
 /// `z` — строки сверху вниз (север наверху), оседания положительны вниз, м.
-pub fn grid_deformations(z: &[f64], width: usize, height: usize, cell: f64, base: f64, reduce: bool) -> Deformations {
+pub fn grid_deformations(
+    z: &[f64],
+    width: usize,
+    height: usize,
+    cell: f64,
+    base: f64,
+    reduce: bool,
+) -> Deformations {
     let n = width * height;
     let mut tilt = vec![f64::NAN; n];
     let mut azimuth = vec![f64::NAN; n];
@@ -152,12 +156,10 @@ pub fn grid_deformations(z: &[f64], width: usize, height: usize, cell: f64, base
                 azimuth[idx] = if a < 0.0 { a + 360.0 } else { a };
             }
 
-            let exx = (bilinear(z, width, height, row as f64, col as f64 + h)
-                - 2.0 * c0
+            let exx = (bilinear(z, width, height, row as f64, col as f64 + h) - 2.0 * c0
                 + bilinear(z, width, height, row as f64, col as f64 - h))
                 / (base * base);
-            let eyy = (bilinear(z, width, height, row as f64 - h, col as f64)
-                - 2.0 * c0
+            let eyy = (bilinear(z, width, height, row as f64 - h, col as f64) - 2.0 * c0
                 + bilinear(z, width, height, row as f64 + h, col as f64))
                 / (base * base);
             let exy = (bilinear(z, width, height, row as f64 - hh, col as f64 + hh)
@@ -195,4 +197,30 @@ pub fn grid_deformations(z: &[f64], width: usize, height: usize, cell: f64, base
         k_max,
         k_min,
     }
+}
+
+pub(crate) fn trough_shape(z: f64) -> f64 {
+    const TABLE: [f64; 21] = [
+        1., 0.980, 0.950, 0.900, 0.840, 0.740, 0.655, 0.540, 0.440, 0.360, 0.290, 0.235, 0.188,
+        0.150, 0.120, 0.093, 0.072, 0.052, 0.034, 0.017, 0.,
+    ];
+    let x = z.clamp(0., 1.) * 20.;
+    let i = (x as usize).min(19);
+    let t = x - i as f64;
+    let derivative = |j: usize| {
+        if j == 0 {
+            return 0.;
+        }
+        let a = TABLE[j] - TABLE[j - 1];
+        if j == 20 {
+            return a;
+        }
+        let b = TABLE[j + 1] - TABLE[j];
+        2. * a * b / (a + b)
+    };
+    let u = 1. - t;
+    (2. * t + 1.) * u * u * TABLE[i]
+        + t * u * u * derivative(i)
+        + t * t * (3. - 2. * t) * TABLE[i + 1]
+        + t * t * (t - 1.) * derivative(i + 1)
 }

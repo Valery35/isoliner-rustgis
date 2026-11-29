@@ -26,6 +26,8 @@ mapping = {
     'fractal-demo': 'FractalDemoAlgorithm',
     'fold-map': 'FoldMapAlgorithm',
     'landxml-demo': 'LandXmlDemoAlgorithm',
+    "darcy-flux": "DarcyFluxAlgorithm",
+    "subsidence-demo": "SubsidenceDemoAlgorithm",
     # commands
     'slope-aspect': 'SlopeAspectAlgorithm',
     'minimum-curvature': 'MinCurvatureAlgorithm',

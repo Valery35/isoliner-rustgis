@@ -10,6 +10,8 @@
 //! добавляется слоем `layer.addData`. Окно команды - `commands[].form`
 //! в `plugin.json`.
 
+pub(crate) mod flows;
+
 use std::path::{Path, PathBuf};
 
 use rustgis_kit::{Call, Lang};

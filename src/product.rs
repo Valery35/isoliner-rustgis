@@ -102,7 +102,7 @@ pub mod tab {
         icon: Some("chart"),
         help: Some(l("Probability and gradient", "Вероятность и градиент")),
         layout: None,
-        items: &[Item::Command("probability-threshold"), Item::Command("flow-gradient"), Item::Command("fold-map")],
+        items: &[Item::Command("probability-threshold"), Item::Command("flow-gradient"), Item::Command("darcy-flux"), Item::Command("fold-map")],
     };
 
     static SUBS: Menu = Menu {
@@ -113,6 +113,7 @@ pub mod tab {
         items: &[
             Item::Command("subsidence-tilt-curvature"),
             Item::Command("subsidence-horizontal"),
+            Item::Command("subsidence-demo"),
         ],
     };
 
@@ -276,6 +277,14 @@ impl Product for Isoliner {
                 }
             }
             id @ ("landxml-read" | "landxml-write" | "landxml-demo") => match crate::landxml::run(host,id,&req["params"],lang) { Ok(v)=>json!({"ok":v}), Err(e)=>json!({"error":e}) },
+            "darcy-flux" => match crate::raster_cmd::flows::darcy(host, &req["params"], lang) {
+                Ok(v) => json!({"ok": v}),
+                Err(e) => json!({"error": e}),
+            },
+            "subsidence-demo" => match crate::raster_cmd::flows::trough(host, &req["params"], lang) {
+                Ok(v) => json!({"ok": v}),
+                Err(e) => json!({"error": e}),
+            },
             "fold-map" => match crate::raster_cmd::fold_map(host, &req["params"], lang) { Ok(v) => json!({"ok":v}), Err(e) => json!({"error":e}) },
             "flow-gradient" => match crate::raster_cmd::flow_gradient(host, &req["params"], lang) {
                 Ok(v) => json!({"ok": v}),

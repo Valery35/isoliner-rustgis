@@ -331,7 +331,15 @@ pub fn run(host: &mut dyn Call, id: &str, p: &Value, lang: Lang) -> Result<Value
                 .filter(|s| !s.trim().is_empty())
                 .ok_or("Specify projected metric EPSG code")?;
             let mut layers = Vec::new();
-            for key in ["input", "lines", "faces", "axes", "profiles", "cross"] {
+            for key in [
+                "input",
+                "lines",
+                "faces",
+                "axes",
+                "profiles",
+                "cross",
+                "tin_points",
+            ] {
                 let features = if let Some(layer) = p[key].as_str().filter(|s| !s.trim().is_empty())
                 {
                     let mut fc = host.call("host.features", json!({"layer":layer,"crs":crs}))?;
@@ -355,7 +363,7 @@ pub fn run(host: &mut dyn Call, id: &str, p: &Value, lang: Lang) -> Result<Value
                 xml = xml.replace("<CgPoints>\n</CgPoints>", "");
             }
             xml.push_str(&writer::sections(
-                &layers[1], &layers[2], &layers[3], &layers[4], &layers[5],
+                &layers[1], &layers[2], &layers[6], &layers[3], &layers[4], &layers[5],
             )?);
             xml.push_str("</LandXML>\n");
             let dir = crate::raster_cmd::run_dir(id)?;
@@ -401,6 +409,7 @@ mod tests {
                 &writer::sections(
                     &layers[3].1,
                     &layers[1].1,
+                    &layers[2].1,
                     &layers[4].1,
                     &layers[5].1,
                     &layers[6].1,
@@ -409,6 +418,11 @@ mod tests {
             );
             xml.push_str("</LandXML>");
             let (back, _, _) = parse(&xml, true, "", 0.05).unwrap();
+            assert_eq!(
+                layers[2].1.len(),
+                back[2].1.len(),
+                "{name}: TIN vertex count"
+            );
             for idx in [1, 3, 4, 5, 6] {
                 assert_eq!(layers[idx].1.len(), back[idx].1.len(), "{name} layer {idx}");
                 for (a, b) in layers[idx].1.iter().zip(&back[idx].1) {

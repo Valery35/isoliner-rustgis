@@ -44,15 +44,43 @@ pub struct Grid {
 }
 
 impl Grid {
+    pub fn epsg(&self) -> Option<u16> {
+        let keys = self.geo_keys.as_ref()?.get(4..)?;
+        keys.chunks_exact(4)
+            .find(|k| k[0] == 3072 && k[1] == 0 && k[2] == 1)
+            .or_else(|| {
+                keys.chunks_exact(4)
+                    .find(|k| k[0] == 2048 && k[1] == 0 && k[2] == 1)
+            })
+            .map(|k| k[3])
+            .filter(|&v| v != 32767 && v != 0)
+    }
+
+    pub fn set_utm(&mut self, epsg: u16) {
+        self.geo_keys = Some(vec![
+            1, 1, 0, 4, 1024, 0, 1, 1, 1025, 0, 1, 1, 3072, 0, 1, epsg, 3076, 0, 1, 9001,
+        ]);
+    }
+
+    pub fn same_crs(&self, other: &Self) -> bool {
+        match (self.epsg(), other.epsg()) {
+            (Some(a), Some(b)) => a == b,
+            _ => {
+                self.geo_keys == other.geo_keys
+                    && self.geo_ascii == other.geo_ascii
+                    && self.geo_doubles == other.geo_doubles
+            }
+        }
+    }
+
+    pub fn same_grid(&self, other: &Self) -> bool {
+        self.width == other.width && self.height == other.height && self.geo_f64 == other.geo_f64
+    }
+
     /// Привязка: координаты левого верхнего угла растра (X, Y).
     /// Tiepoint может быть не в (0,0): тогда начало пересчитывается.
     pub fn origin(&self) -> (f64, f64) {
-        let get = |t: Tag| {
-            self.geo_f64
-                .iter()
-                .find(|(k, _)| *k == t)
-                .map(|(_, v)| v)
-        };
+        let get = |t: Tag| self.geo_f64.iter().find(|(k, _)| *k == t).map(|(_, v)| v);
         if let Some(tp) = get(Tag::ModelTiepointTag).filter(|tp| tp.len() >= 6) {
             let (i, j, x, y) = (tp[0], tp[1], tp[3], tp[4]);
             return (x - i * self.cell.0, y + j * self.cell.1);
@@ -118,7 +146,10 @@ pub fn read(path: &Path) -> Result<Grid, String> {
         None => None,
     };
     let geo_ascii = match d.find_tag(Tag::GeoAsciiParamsTag).map_err(err)? {
-        Some(_) => Some(d.get_tag_ascii_string(Tag::GeoAsciiParamsTag).map_err(err)?),
+        Some(_) => Some(
+            d.get_tag_ascii_string(Tag::GeoAsciiParamsTag)
+                .map_err(err)?,
+        ),
         None => None,
     };
     let nodata = match d.find_tag(Tag::GdalNodata).map_err(err)? {
@@ -204,7 +235,8 @@ pub fn write_like(path: &Path, like: &Grid, data: &[f32], nodata: f64) -> Result
             e.write_tag(Tag::GeoDoubleParamsTag, &v[..]).map_err(err)?;
         }
         if let Some(s) = &like.geo_ascii {
-            e.write_tag(Tag::GeoAsciiParamsTag, s.as_str()).map_err(err)?;
+            e.write_tag(Tag::GeoAsciiParamsTag, s.as_str())
+                .map_err(err)?;
         }
         e.write_tag(Tag::GdalNodata, format_nodata(nodata).as_str())
             .map_err(err)?;

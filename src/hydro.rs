@@ -12,7 +12,14 @@ const EPS: f64 = 1e-12;
 /// Градиент напора. Возвращает (модуль |∇h|, азимут потока в градусах).
 /// `z` — строки с севера, `nodata` — пропуск. Ячейки на краю и с соседом
 /// nodata получают nodata. На плоских участках азимут = nodata.
-pub fn head_gradient(z: &[f64], width: usize, height: usize, cellx: f64, celly: f64, nodata: f64) -> (Vec<f64>, Vec<f64>) {
+pub fn head_gradient(
+    z: &[f64],
+    width: usize,
+    height: usize,
+    cellx: f64,
+    celly: f64,
+    nodata: f64,
+) -> (Vec<f64>, Vec<f64>) {
     let n = width * height;
     let mut mag = vec![nodata; n];
     let mut az = vec![nodata; n];
@@ -70,4 +77,54 @@ mod tests {
         assert!((mag[idx] - 3.6055512755).abs() < 1e-6, "{}", mag[idx]);
         assert!((az[idx] - 213.6900675).abs() < 1e-3, "{}", az[idx]);
     }
+}
+
+pub(crate) fn smooth_head(
+    z: &[f64],
+    mask: &[bool],
+    width: usize,
+    height: usize,
+    sigma: f64,
+    nodata: f64,
+) -> Vec<f64> {
+    if sigma == 0. {
+        return z
+            .iter()
+            .zip(mask)
+            .map(|(&v, &m)| if m { nodata } else { v })
+            .collect();
+    }
+    let radius = (3. * sigma).ceil().max(1.) as isize;
+    let kernel = (-radius..=radius)
+        .map(|i| (-0.5 * (i as f64 / sigma).powi(2)).exp())
+        .collect::<Vec<_>>();
+    let convolve = |src: &[[f64; 2]], horizontal: bool| {
+        (0..z.len())
+            .map(|idx| {
+                let (r, c) = (idx / width, idx % width);
+                let mut acc = [0., 0.];
+                for (offset, &weight) in (-radius..=radius).zip(&kernel) {
+                    let neighbor = if horizontal {
+                        r * width + c.saturating_add_signed(offset).min(width - 1)
+                    } else {
+                        r.saturating_add_signed(offset).min(height - 1) * width + c
+                    };
+                    for (sum, value) in acc.iter_mut().zip(src[neighbor]) {
+                        *sum += weight * value;
+                    }
+                }
+                acc
+            })
+            .collect::<Vec<_>>()
+    };
+    let source = z
+        .iter()
+        .zip(mask)
+        .map(|(&v, &m)| if m { [0., 0.] } else { [v, 1.] })
+        .collect::<Vec<_>>();
+    convolve(&convolve(&source, true), false)
+        .into_iter()
+        .zip(mask)
+        .map(|([v, w], &m)| if m { nodata } else { v / w })
+        .collect()
 }

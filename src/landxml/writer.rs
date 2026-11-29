@@ -58,6 +58,7 @@ fn attr(f: &Value, key: &str) -> String {
 pub fn sections(
     lines: &[Value],
     faces: &[Value],
+    tin_points: &[Value],
     axes: &[Value],
     profiles: &[Value],
     cross: &[Value],
@@ -85,17 +86,38 @@ pub fn sections(
     if !lines.is_empty() {
         out.push_str("</PlanFeatures>");
     }
-    let mut groups: BTreeMap<String, Vec<&Value>> = BTreeMap::new();
+    let mut groups: BTreeMap<String, (Vec<&Value>, Vec<&Value>)> = BTreeMap::new();
     for f in faces {
-        groups.entry(attr(f, "surface")).or_default().push(f);
+        groups.entry(attr(f, "surface")).or_default().0.push(f);
+    }
+    for f in tin_points {
+        groups.entry(attr(f, "surface")).or_default().1.push(f);
     }
     if !groups.is_empty() {
         out.push_str("<Surfaces>");
     }
-    for (name, fs) in groups {
+    for (name, (fs, points)) in groups {
         let mut ids = HashMap::new();
         let mut vertices = Vec::new();
         let mut triangles = Vec::new();
+        for f in points {
+            if f["geometry"]["type"] != "Point" {
+                return Err("Expected TIN point".into());
+            }
+            let mut pt = xyz(&f["geometry"]["coordinates"])?;
+            if pt.len() == 2 {
+                pt.push(
+                    f["properties"]["z"]
+                        .as_f64()
+                        .ok_or("TIN elevation missing")?,
+                );
+            }
+            let key = ne(&pt);
+            ids.entry(key.clone()).or_insert_with(|| {
+                vertices.push(key);
+                vertices.len()
+            });
+        }
         for f in fs {
             let mut pts = coords(f, "Polygon")?;
             if pts.first() == pts.last() {
@@ -124,13 +146,17 @@ pub fn sections(
         for (i, v) in vertices.iter().enumerate() {
             out.push_str(&format!("<P id=\"{}\">{v}</P>", i + 1));
         }
-        out.push_str("</Pnts><Faces>");
-        for tri in triangles {
-            out.push_str(&format!("<F>{} {} {}</F>", tri[0], tri[1], tri[2]));
+        out.push_str("</Pnts>");
+        if !triangles.is_empty() {
+            out.push_str("<Faces>");
+            for tri in triangles {
+                out.push_str(&format!("<F>{} {} {}</F>", tri[0], tri[1], tri[2]));
+            }
+            out.push_str("</Faces>");
         }
-        out.push_str("</Faces></Definition></Surface>");
+        out.push_str("</Definition></Surface>");
     }
-    if !faces.is_empty() {
+    if !faces.is_empty() || !tin_points.is_empty() {
         out.push_str("</Surfaces>");
     }
     if axes.is_empty() && (!profiles.is_empty() || !cross.is_empty()) {

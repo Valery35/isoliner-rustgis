@@ -1,6 +1,6 @@
 # Isoliner для RustGIS — нереализованные инструменты модуля QGIS
 
-Состояние на версию 0.1.26. Реализовано 47 инструментов/команд из 79 в модуле QGIS.
+Состояние на версию 0.1.27. Реализовано 49 инструментов/команд из 79 в модуле QGIS.
 
 ## Нереализованные инструменты по группам
 
@@ -14,7 +14,6 @@
 
 - 3.01 Категориальный индикаторный кригинг (CategoricalIndicatorAlgorithm)
 - 3.02 Кригинг с внешним дрейфом (External Drift) (ExternalDriftKrigingAlgorithm)
-- 3.05 Удельный расход (закон Дарси) (DarcyFluxAlgorithm)
 - 3.06 Гауссова симуляция (SGS) (SequentialGaussianSimAlgorithm)
 - 3.07 Плотность по замерам (переменная опора) (VariableSupportDensityAlgorithm)
 - 3.09 Пример для 3.01 и 3.02 (демо) (IndicatorDriftDemoAlgorithm)
@@ -52,10 +51,6 @@
 
 - 8.01 Принять LandXML (LandXmlReadAlgorithm)
 - 8.02 Записать LandXML (LandXmlWriteAlgorithm)
-
-### 9. Сдвижения
-
-- 9.03 Пример мульды (демо) (SubsidenceDemoAlgorithm)
 
 8.01 и 8.02 реализованы частично. Поддерживаемые объекты перечислены в README.
 
