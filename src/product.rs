@@ -271,6 +271,8 @@ pub fn home() -> std::path::PathBuf {
 pub fn catalog() -> Result<Catalog, String> {
     let mut catalog=Catalog::parse(TOOLS_JSON)?;
     tools::file_runs::extend(&mut catalog.tools)?;
+    let manifest = serde_json::from_str(MANIFEST).map_err(|e| e.to_string())?;
+    catalog.tools.push(crate::topobase::declaration(&manifest)?);
     Ok(catalog)
 }
 
@@ -300,6 +302,9 @@ impl Product for Isoliner {
     }
 
     fn compute(&self, tool: &Tool, values: &J, lang: Lang) -> Result<(J, Vec<String>), Failure> {
+        if tool.name == "topobase_osm_tool" {
+            return crate::topobase::tool(&tools::Values::new(tool, values, lang)).map_err(Failure::Run);
+        }
         if let Some(command)=tools::file_runs::definition(&tool.name) {
             return tools::file_runs::run(self,&command,&tools::Values::new(tool,values,lang),lang).map_err(Failure::Run);
         }
@@ -311,6 +316,10 @@ impl Product for Isoliner {
             Ok(out) => Ok((out, messages)),
             Err(e) => Err(Failure::Run(render(tool, &e.template, &e.args, lang))),
         }
+    }
+
+    fn native_frame(&self, tool: &Tool) -> Option<String> {
+        (tool.name == "topobase_osm_tool").then(|| "EPSG:4326".to_owned())
     }
 
     fn command(&self, host: &mut dyn Call, req: &J, lang: Lang) -> J {

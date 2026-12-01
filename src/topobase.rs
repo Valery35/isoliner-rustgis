@@ -45,6 +45,22 @@ const LAYERS: [(&str, &str, &str, &[&str]); 5] = [
 type Point = [f64; 2];
 
 pub(crate) fn run(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, String> {
+    let (layers, counts) = load(params, lang)?;
+    for (name, features, _) in layers {
+        host.call(
+            "host.addLayer",
+            json!({
+                "name": name, "geojson": {"type":"FeatureCollection","features":features}
+            }),
+        )?;
+    }
+    Ok(json!({"counts":counts,"messages":[CREDIT]}))
+}
+
+const CREDIT: &str = "© OpenStreetMap contributors, ODbL.";
+type Layer = (&'static str, Vec<J>, usize);
+
+fn load(params: &J, lang: Lang) -> Result<(Vec<Layer>, serde_json::Map<String, J>), String> {
     let coordinate = |key: &str| {
         params[key]
             .as_f64()
@@ -96,25 +112,94 @@ pub(crate) fn run(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, Stri
     let answer = download(&query, timeout as u64)?;
     let features = parse(&answer, bounds)?;
     let mut counts = serde_json::Map::new();
-    for (i, (key, en, ru, _)) in LAYERS.iter().enumerate() {
+    let mut layers = Vec::new();
+    for (i, ((key, en, ru, _), features)) in LAYERS.iter().zip(features).enumerate() {
         if !enabled[i] {
             continue;
         }
-        counts.insert((*key).to_owned(), json!(features[i].len()));
-        if !features[i].is_empty() {
+        counts.insert((*key).to_owned(), json!(features.len()));
+        if !features.is_empty() {
             let name = match lang {
                 Lang::Ru => ru,
                 Lang::En => en,
             };
-            host.call(
-                "host.addLayer",
-                json!({
-                    "name": name, "geojson": {"type":"FeatureCollection","features":features[i]}
-                }),
-            )?;
+            layers.push((*name, features, i));
         }
     }
-    Ok(json!({"counts":counts,"messages":["© OpenStreetMap contributors, ODbL."]}))
+    Ok((layers, counts))
+}
+
+pub(crate) fn tool(values: &crate::tools::Values<'_>) -> Result<(J, Vec<String>), String> {
+    let params = J::Object(
+        values
+            .tool
+            .params
+            .iter()
+            .map(|param| (param.key.clone(), values.get(&param.key)))
+            .collect(),
+    );
+    let (layers, _) = load(&params, values.lang)?;
+    let mut output = serde_json::Map::new();
+    let mut messages = vec![CREDIT.to_owned()];
+    for (name, features, category) in layers {
+        messages.push(format!("{name}: {}", features.len()));
+        let features = features
+            .into_iter()
+            .map(|feature| {
+                let coordinates = &feature["geometry"]["coordinates"];
+                let geometry = match category {
+                    1 => json!({"rings": coordinates}),
+                    2 => json!({"xyz": coordinates}),
+                    _ => json!({"points": coordinates}),
+                };
+                json!({"geometry": geometry, "named": feature["properties"]})
+            })
+            .collect::<Vec<_>>();
+        output.insert(
+            LAYERS[category].0.into(),
+            json!({"name":name,"features":features}),
+        );
+    }
+    if output.is_empty() {
+        messages.push(
+            match values.lang {
+                Lang::Ru => "В рамках запроса объектов нет.",
+                Lang::En => "No features found in the selected extent.",
+            }
+            .into(),
+        );
+    }
+    Ok((J::Object(output), messages))
+}
+
+pub(crate) fn declaration(manifest: &J) -> Result<rustgis_kit::catalog::Tool, String> {
+    let command = manifest["commands"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|cmd| cmd["id"] == "topobase-osm")
+        .ok_or("Missing OSM command form")?;
+    let translated = |label: &str| {
+        manifest["i18n"]["ru"][label]
+            .as_str()
+            .unwrap_or(label)
+            .to_owned()
+    };
+    let fields = command["form"]
+        .as_array()
+        .ok_or("Missing OSM form fields")?;
+    let params = fields.iter().filter_map(|field| {
+        let label = field["label"].as_str()?;
+        Some(json!({"key":field["name"],"kind":field["kind"],"optional":field["required"] != true,
+            "label":{"en":label,"ru":translated(label)},"default":field["default"]}))
+    }).collect::<Vec<_>>();
+    let help = command["help"].as_str().unwrap_or_default();
+    serde_json::from_value(json!({
+        "name":"topobase_osm_tool","code":"2.02",
+        "title":{"en":"Download OSM topographic base","ru":"Загрузка топоосновы OSM"},
+        "help":{"en":help,"ru":translated(help)},"params":params
+    }))
+    .map_err(|e| e.to_string())
 }
 
 fn download(query: &str, timeout: u64) -> Result<J, String> {

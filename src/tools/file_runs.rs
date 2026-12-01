@@ -17,6 +17,7 @@ pub const COMMANDS: &[&str] = &[
     "landxml-demo",
     "darcy-flux",
     "subsidence-demo",
+    "section-demo",
     "import-section-table",
     "flow-gradient",
     "subsidence-tilt-curvature",
@@ -214,6 +215,7 @@ pub fn run(
         .into_iter()
         .flatten()
         .filter_map(J::as_str)
+        .filter(|_| command != "section-demo")
         .map(str::to_owned)
         .collect::<Vec<_>>();
     if !disk.vectors.is_empty() {
@@ -248,10 +250,7 @@ pub fn run(
     let output = if disk.files.is_empty() {
         json!({})
     } else {
-        let name = match lang {
-            Lang::Ru => "Файлы Isoliner",
-            Lang::En => "Isoliner result files",
-        };
+        let name = format!("{} {}", v.tool.code, v.tool.title.get(lang));
         let features = disk
             .files
             .iter()
