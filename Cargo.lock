@@ -74,7 +74,7 @@ dependencies = [
 
 [[package]]
 name = "isoliner-rustgis"
-version = "0.1.45"
+version = "0.1.46"
 dependencies = [
  "csv",
  "roxmltree",

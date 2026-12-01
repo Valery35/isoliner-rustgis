@@ -326,7 +326,7 @@ fn run_inner(
     let algorithm = stem.strip_suffix("-qgis").unwrap_or(stem).replace('-', "_");
     let show_sections = algorithm == "drillholes_on_section" && p["add_outputs"].as_bool().unwrap_or(true);
     if show_sections {
-        fs::write(dir.join("section_sheets.py"), include_str!("section_sheets.py")).map_err(|e| e.to_string())?;
+        fs::write(dir.join("section_vectors.py"), include_str!("section_vectors.py")).map_err(|e| e.to_string())?;
     }
     let payload = json!({"algorithm":algorithm,"directory":dir,"plugin_parent":plugin_parent,"params":params,"project":p["project"],"form":from_form || file_form,"file_form":file_form, "show_sections":show_sections, "overpass_endpoints":crate::topobase::ENDPOINTS});
     fs::write(&request, payload.to_string()).map_err(|e| e.to_string())?;
@@ -431,18 +431,50 @@ fn run_inner(
             }
         }
     }
-    let mut layouts = Vec::new();
-    for path in result["section_sheets"].as_array().into_iter().flatten().filter_map(J::as_str) {
-        match host.call("layout.import", json!({"path":path})) {
-            Ok(layout) => layouts.push(layout),
-            Err(error) => lines.push(format!("RustGIS: {error} ({path})")),
+    let mut maps = Vec::new();
+    for section in result["section_vectors"].as_array().into_iter().flatten() {
+        let map_name = format!("4.02 · {}", section["name"].as_str().unwrap_or(""));
+        let map = host.call("map.new", json!({"name":map_name}))?;
+        host.call("map.basemap", json!({"name":"blank"}))?;
+        host.call("map.projection", json!({"type":"mercator"}))?;
+        host.call("map.graticule", json!({"on":false}))?;
+        let mut visible = Vec::new();
+        for part in section["parts"].as_array().into_iter().flatten() {
+            let key = part["key"].as_str().unwrap_or("");
+            let (ru, en) = match key {
+                "OUTPUT" => ("Интервалы", "Intervals"),
+                "OUTPUT_STICKS" => ("Стволы", "Borehole traces"),
+                "OUTPUT_LABELS" => ("Устья", "Collars"),
+                "OUTPUT_ANCHORS" => ("Точки подписей", "Label anchors"),
+                _ => continue,
+            };
+            let name = match lang { Lang::Ru => ru, Lang::En => en };
+            let added = host.call("layer.addData", json!({"name":name,"path":part["path"]}))?;
+            let layer = &added["layer"];
+            if key == "OUTPUT" || key == "OUTPUT_STICKS" {
+                let (stroke, width) = if key == "OUTPUT" {
+                    (part["color_field"].as_str().unwrap_or("ccolor"), "3")
+                } else {
+                    ("'#374151'", "5")
+                };
+                host.call("layer.symbolBy", json!({"layer":layer,"stroke":stroke,"strokeWidth":width}))?;
+                visible.push(layer.clone());
+            } else {
+                host.call("layer.visibility", json!({"layer":layer,"visible":false}))?;
+            }
         }
+        if !visible.is_empty() {
+            host.call("layer.zoomTo", json!({"layer":visible}))?;
+        }
+        maps.push(json!({"name":map["name"], "active":visible.last(),"origin":section["origin"]}));
     }
-    if let Some(first) = layouts.first() {
-        if layouts.len() > 1 {
-            host.call("layout.activate", json!({"layout":first["layout"]}))?;
+    if let Some(first) = maps.first() {
+        host.call("layout.close", json!({}))?;
+        host.call("map.activate", json!({"name":first["name"]}))?;
+        if !first["active"].is_null() {
+            host.call("layer.select", json!({"layer":first["active"]}))?;
         }
-        let label = match lang { Lang::Ru => "Открыт макет", Lang::En => "Opened layout" };
+        let label = match lang { Lang::Ru => "Открыта карта разреза", Lang::En => "Opened section map" };
         lines.push(format!("{label}: {}", first["name"].as_str().unwrap_or("4.02")));
     }
     let values = &result["values"];
@@ -453,7 +485,7 @@ fn run_inner(
     }
     let mut answer = json!({"outputs":outputs,"values":values,"report":lines.join("\n"),"messages":lines});
     if show_sections {
-        answer["layouts"] = json!(layouts);
+        answer["maps"] = json!(maps);
     }
     Ok(answer)
 }

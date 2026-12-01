@@ -209,9 +209,9 @@ def run(request):
               if isinstance(value, (int, float)) and math.isfinite(value)}
     result = dict(outputs=outputs, values=values, messages=feedback.messages)
     if request.get("show_sections"):
-        from section_sheets import section_sheets
+        from section_vectors import section_vectors
         try:
-            result["section_sheets"] = section_sheets(outputs, directory)
+            result["section_vectors"] = section_vectors(outputs, directory)
         except Exception as error:
             feedback.pushWarning(f"4.02: {error}")
     return result
