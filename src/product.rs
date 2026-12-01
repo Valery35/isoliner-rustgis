@@ -57,7 +57,6 @@ pub mod tab {
         layout: None,
         items: &[
             Item::Command("dem-glo30"),
-            Item::Command("topobase-osm"),
             Item::Panel,
             Item::Command("topo2raster"),
             Item::Command("fill-depressions"),
@@ -166,7 +165,7 @@ pub mod tab {
         icon: Some("table"),
         help: None,
         layout: None,
-        items: &[Item::Command("landxml-read"), Item::Command("landxml-write"), Item::Command("landxml-demo")],
+        items: &[Item::Command("landxml-read"), Item::Command("landxml-write")],
     };
 
     static QGIS_COMPAT: Menu = Menu {
@@ -176,7 +175,6 @@ pub mod tab {
         layout: None,
         items: &[
             Item::Command("dem-download"),
-            Item::Command("topobase-download"),
             Item::Command("topo-demo-relief"),
             Item::Command("categorical-indicator"),
             Item::Command("kriging-external-drift"),

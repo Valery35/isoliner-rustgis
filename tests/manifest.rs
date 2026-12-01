@@ -106,7 +106,10 @@ fn manifest_tools_follow_tools_json() {
     }
     assert_eq!(group_by_number.len(), 9);
     check_tab(&m);
-    let codes: std::collections::BTreeSet<_> = m["commands"].as_array().unwrap().iter()
+    let codes: std::collections::BTreeSet<_> = m["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
         .chain(m["tools"].as_array().unwrap())
         .filter_map(|entry| entry["label"].as_str().or_else(|| entry["name"].as_str()))
         .filter_map(|label| label.split_whitespace().next())
@@ -216,6 +219,21 @@ fn check_tab(m: &J) {
         assert!(
             ICONS.contains(&icon),
             "значок команды {icon} неизвестен RustGIS"
+        );
+    }
+    for (ribbon_id, tool_id) in [
+        ("topobase-osm", "topobase-osm-tool"),
+        ("topobase-download", "topobase-osm-tool"),
+        ("landxml-demo", "landxml-demo-file"),
+    ] {
+        assert!(!seen.contains(ribbon_id));
+        assert!(commands.contains(&ribbon_id));
+        assert!(
+            m["tools"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|tool| tool["id"] == tool_id)
         );
     }
 }
