@@ -8,7 +8,8 @@ import traceback
 
 from qgis.core import (
     Qgis, QgsApplication, QgsMapLayer, QgsProcessingContext, QgsProcessingFeedback,
-    QgsProcessingParameterFolderDestination, QgsProject, QgsRasterLayer, QgsVectorLayer, QgsWkbTypes, QgsProcessingUtils,
+    QgsProcessingParameterFolderDestination, QgsProject, QgsRasterLayer, QgsVectorLayer,
+    QgsVectorFileWriter, QgsWkbTypes, QgsProcessingUtils,
 )
 
 class Feedback(QgsProcessingFeedback):
@@ -62,6 +63,7 @@ def run(request):
     context.setTemporaryFolder(str(directory))
     feedback = Feedback()
     is_manifest = request["algorithm"] == "model_manifest"
+    is_topobase = request["algorithm"] == "topobase_download"
     if is_manifest:
         project_path = request.get("project")
         if project_path and not project.read(project_path.strip()):
@@ -85,7 +87,10 @@ def run(request):
     for key, parameter in definitions.items():
         if not parameter.isDestination():
             continue
-        requested = params.get(key, True)
+        default_output = ((not request.get("form") and request["algorithm"] != "categorical_indicator")
+                          or not parameter.flags() & Qgis.ProcessingParameterFlag.Optional
+                          or parameter.createByDefault())
+        requested = params.get(key, default_output)
         if requested is False or requested is None:
             if not parameter.flags() & Qgis.ProcessingParameterFlag.Optional:
                 raise ValueError("Required output: " + key)
@@ -97,6 +102,9 @@ def run(request):
             folder = directory / key
             folder.mkdir(exist_ok=True)
             params[key] = str(folder)
+        elif is_topobase and parameter.type() == "sink":
+            # Materialize the completed layer after Processing returns.
+            params[key] = "memory:" + key
         else:
             generated = parameter.generateTemporaryDestination(context)
             suffix = Path(generated).suffix
@@ -120,7 +128,17 @@ def run(request):
             if layer is not None:
                 value = layer
         if isinstance(value, QgsMapLayer):
-            candidates.append(Path(value.source().split("|", 1)[0]))
+            if is_topobase and isinstance(value, QgsVectorLayer) and value.providerType() == "memory":
+                path = directory / (key + ".gpkg")
+                options = QgsVectorFileWriter.SaveVectorOptions()
+                options.driverName = "GPKG"
+                error, message, *_ = QgsVectorFileWriter.writeAsVectorFormatV3(
+                    value, str(path), context.transformContext(), options)
+                if error != QgsVectorFileWriter.NoError:
+                    raise ValueError(f"{key}: {message}")
+                candidates.append(path)
+            else:
+                candidates.append(Path(value.source().split("|", 1)[0]))
         else:
             path = Path(value.split("|", 1)[0])
             if path.is_dir():
@@ -149,7 +167,8 @@ def run(request):
                 else:
                     reason = None
                     importable = True
-            outputs.append(dict(key=key, path=str(path), importable=importable, reason=reason))
+            label = definitions[key].description() if key in definitions else key
+            outputs.append(dict(key=key, label=label, path=str(path), importable=importable, reason=reason))
     return dict(outputs=outputs, messages=feedback.messages)
 
 

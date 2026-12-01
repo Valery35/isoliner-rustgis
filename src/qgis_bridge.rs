@@ -11,6 +11,7 @@ pub(crate) const ALGORITHMS: &[&str] = &[
     "dem-download",
     "topobase-download",
     "topo-demo-relief",
+    "snap-elevations-qgis",
     "categorical-indicator",
     "kriging-external-drift",
     "sgsim",
@@ -36,6 +37,55 @@ pub(crate) const ALGORITHMS: &[&str] = &[
     "landxml-read-qgis",
     "landxml-write-qgis",
 ];
+
+fn form_parameters(id: &str, values: &J) -> Result<J, String> {
+    let manifest: J = serde_json::from_str(crate::product::MANIFEST).map_err(|e| e.to_string())?;
+    let fields = manifest["commands"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|command| command["id"] == id)
+        .and_then(|command| command["form"].as_array())
+        .ok_or("QGIS form is missing.")?;
+    let mut params = serde_json::Map::new();
+    for field in fields {
+        let Some(name) = field["name"].as_str() else {
+            continue;
+        };
+        let Some(key) = name.strip_prefix("q_") else {
+            continue;
+        };
+        let value = &values[name];
+        if value.is_null() || value.as_str().is_some_and(|s| s.trim().is_empty()) {
+            continue;
+        }
+        let value = match field["kind"].as_str() {
+            Some("rasterLayer" | "vectorLayer" | "pointLayer" | "polygonLayer") => {
+                json!({"layer":value, "raster":field["kind"] == "rasterLayer"})
+            }
+            Some("choice") => {
+                let index = field["choices"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .position(|choice| choice == value)
+                    .ok_or_else(|| format!("Unknown choice for {}.", field["label"]))?;
+                json!(index)
+            }
+            Some("text") if field["help"].as_str() == Some("Enter a JSON array.") => {
+                let items: J = serde_json::from_str(value.as_str().unwrap_or_default())
+                    .map_err(|e| format!("{}: {e}", field["label"]))?;
+                if !items.is_array() {
+                    return Err(format!("{}: expected a JSON array.", field["label"]));
+                }
+                items
+            }
+            _ => value.clone(),
+        };
+        params.insert(key.to_ascii_uppercase(), value);
+    }
+    Ok(J::Object(params))
+}
 
 fn find_qgis() -> Result<PathBuf, String> {
     if let Some(root) = env::var_os("ISOLINER_QGIS_ROOT") {
@@ -97,7 +147,16 @@ fn bind(host: &mut dyn Call, value: &mut J, dir: &Path, seq: &mut usize) -> Resu
     } else {
         "share.exportLayer"
     };
-    host.call(op, json!({"layer":layer,"path":path}))?;
+    let mut args = json!({"layer":layer,"path":path});
+    if raster && !value["band"].is_null() {
+        let band = value["band"]
+            .as_f64()
+            .filter(|&band| band > 0.0 && band.fract() == 0.0 && band <= f64::from(u32::MAX))
+            .map(|band| band as u32)
+            .ok_or("Raster band must be a positive integer.")?;
+        args["band"] = json!(band);
+    }
+    host.call(op, args)?;
     *value = json!(path);
     Ok(())
 }
@@ -123,11 +182,18 @@ pub(crate) fn run(host: &mut dyn Call, id: &str, p: &J, lang: Lang) -> Result<J,
     }
     let prefix = root.join("apps/qgis");
     let dir = run_dir(id)?;
+    let from_form = (p["parameters"].is_null()
+        || p["parameters"]
+            .as_str()
+            .is_some_and(|s| s.trim().is_empty()))
+        && p.as_object()
+            .is_some_and(|obj| obj.keys().any(|key| key.starts_with("q_")));
     let mut params = match &p["parameters"] {
         J::String(s) if !s.trim().is_empty() => {
             serde_json::from_str::<J>(s).map_err(|e| e.to_string())?
         }
         J::Object(_) => p["parameters"].clone(),
+        J::Null | J::String(_) if from_form => form_parameters(id, p)?,
         J::Null | J::String(_) => J::Null,
         _ => return Err("Parameters must be a JSON object".into()),
     };
@@ -136,6 +202,26 @@ pub(crate) fn run(host: &mut dyn Call, id: &str, p: &J, lang: Lang) -> Result<J,
     }
     if let Some(obj) = params.as_object_mut() {
         let mut seq = 0;
+        if id == "composition-on-section" {
+            for (input, band) in [
+                ("TOP", "TOP_BAND"),
+                ("BOTTOM", "BOTTOM_BAND"),
+                ("COMP", "COMP_BAND"),
+            ] {
+                if obj
+                    .get(input)
+                    .is_some_and(|raster| raster["layer"].is_string() && raster["raster"] == true)
+                {
+                    let selected = obj.get(band).filter(|band| !band.is_null()).cloned();
+                    if let Some(raster) = obj.get_mut(input) {
+                        if let Some(selected) = selected {
+                            raster["band"] = selected;
+                        }
+                    }
+                    obj.insert(band.to_owned(), json!(1));
+                }
+            }
+        }
         for value in obj.values_mut() {
             bind(host, value, &dir, &mut seq)?;
         }
@@ -144,7 +230,7 @@ pub(crate) fn run(host: &mut dyn Call, id: &str, p: &J, lang: Lang) -> Result<J,
     let response = dir.join("response.json");
     let script = dir.join("worker.py");
     let algorithm = id.strip_suffix("-qgis").unwrap_or(id).replace('-', "_");
-    let payload = json!({"algorithm":algorithm,"directory":dir,"plugin_parent":plugin_parent,"params":params,"project":p["project"]});
+    let payload = json!({"algorithm":algorithm,"directory":dir,"plugin_parent":plugin_parent,"params":params,"project":p["project"],"form":from_form});
     fs::write(&request, payload.to_string()).map_err(|e| e.to_string())?;
     fs::write(&script, include_str!("qgis_worker.py")).map_err(|e| e.to_string())?;
     let path = env::join_paths(
@@ -226,13 +312,22 @@ pub(crate) fn run(host: &mut dyn Call, id: &str, p: &J, lang: Lang) -> Result<J,
         .map(str::to_owned)
         .collect::<Vec<_>>();
     let mut outputs = result["outputs"].as_array().cloned().unwrap_or_default();
+    if from_form && !outputs.is_empty() {
+        lines.retain(|line| !line.starts_with("Results: {"));
+    }
     for item in &mut outputs {
         let Some(path) = item["path"].as_str() else {
             continue;
         };
-        lines.push(format!("{} — {path}", item["key"].as_str().unwrap_or("")));
+        let key = item["key"].as_str().unwrap_or("");
+        let label = if from_form {
+            item["label"].as_str().unwrap_or(key)
+        } else {
+            key
+        };
+        lines.push(format!("{label} — {path}"));
         if let Some(reason) = item["reason"].as_str() {
-            lines.push(format!("{}: {reason}", item["key"].as_str().unwrap_or("")));
+            lines.push(format!("{label}: {reason}"));
         }
         if item["importable"] == true && p["add_outputs"].as_bool().unwrap_or(true) {
             match host.call("layer.addData", json!({"path":path})) {

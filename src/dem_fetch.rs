@@ -11,10 +11,13 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use rustgis_kit::Call;
+use serde_json::{Value, json};
+
+mod cog;
+
 const BUCKET_URL: &str = "https://copernicus-dem-30m.s3.amazonaws.com";
-#[allow(dead_code)]
 const DEFAULT_CELL: f64 = 30.0;
-#[allow(dead_code)]
 const DEFAULT_MAX_TILES: usize = 25;
 
 pub const SOURCE_GLO30: &str = "glo30";
@@ -88,7 +91,7 @@ pub fn mapzen_xy(lon: f64, lat: f64, z: i32) -> (i32, i32) {
     let lat = lat.clamp(-85.05112878, 85.05112878);
     let x = ((lon + 180.0) / 360.0 * n as f64).floor() as i32;
     let r = lat.to_radians();
-    let y = ((1.0 - r.sin().asinh() / std::f64::consts::PI) / 2.0 * n as f64).floor() as i32;
+    let y = ((1.0 - r.tan().asinh() / std::f64::consts::PI) / 2.0 * n as f64).floor() as i32;
     (x.clamp(0, n as i32 - 1), y.clamp(0, n as i32 - 1))
 }
 
@@ -104,7 +107,11 @@ pub fn mapzen_url(z: i32, x: i32, y: i32) -> String {
 pub fn utm_epsg_for(lon: f64, lat: f64) -> i32 {
     let zone = ((lon + 180.0) / 6.0).floor() as i32 + 1;
     let zone = zone.clamp(1, 60);
-    if lat >= 0.0 { 32600 + zone } else { 32700 + zone }
+    if lat >= 0.0 {
+        32600 + zone
+    } else {
+        32700 + zone
+    }
 }
 
 /// Плитки GLO-30, покрывающие рамку в EPSG:4326.
@@ -185,10 +192,22 @@ pub fn mapzen_plan(
 
 /// Скачать URL в файл через системный curl. При ошибке возвращает DemError.
 pub fn fetch_url_to_file(url: &str, path: &Path) -> Result<(), DemError> {
-    let parent = path.parent().ok_or_else(|| err("Некорректный путь для сохранения."))?;
+    let parent = path
+        .parent()
+        .ok_or_else(|| err("Некорректный путь для сохранения."))?;
     fs::create_dir_all(parent).map_err(|e| err(format!("Не удалось создать папку: {}", e)))?;
     let out = std::process::Command::new("curl")
-        .args(["-sSL", "-f", "-o", path.to_str().unwrap_or(""), url])
+        .args([
+            "-sSL",
+            "-f",
+            "--connect-timeout",
+            "10",
+            "--max-time",
+            "120",
+            "-o",
+        ])
+        .arg(path)
+        .arg(url)
         .output()
         .map_err(|e| err(format!("Не удалось запустить curl: {}", e)))?;
     if !out.status.success() {
@@ -237,6 +256,185 @@ pub fn fetch_dem_mapzen(
     Ok(paths)
 }
 
+/// 2.01: загрузка ЦМР, мозаика и целевая сетка средствами RustGIS.
+pub(crate) fn download_dem(host: &mut dyn Call, params: &Value) -> Result<Value, String> {
+    let coordinate = |key: &str| {
+        params[key]
+            .as_f64()
+            .filter(|v| v.is_finite())
+            .ok_or_else(|| format!("Missing or invalid coordinate: {key}"))
+    };
+    let west = coordinate("west")?;
+    let south = coordinate("south")?;
+    let east = coordinate("east")?;
+    let north = coordinate("north")?;
+    let cell = match params.get("cell") {
+        None | Some(Value::Null) => DEFAULT_CELL,
+        Some(value) => value
+            .as_f64()
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .ok_or("Cell size must be a positive number in metres.")?,
+    };
+    let integer = |key: &str, default| match params.get(key) {
+        None | Some(Value::Null) => Ok(default),
+        Some(value) => value
+            .as_f64()
+            .filter(|v| *v >= 0.0 && *v <= f64::from(u32::MAX) && v.fract() == 0.0)
+            .map(|v| v as u32)
+            .ok_or_else(|| format!("{key} must be a whole non-negative number.")),
+    };
+    let max_tiles = integer("max_tiles", DEFAULT_MAX_TILES as u32)?;
+    let names =
+        tiles_for_bbox(west, south, east, north, max_tiles as usize).map_err(|e| e.to_string())?;
+    let smooth = params["smooth"].as_bool().unwrap_or(false);
+    let fill = params["fill"].as_bool().unwrap_or(false);
+    let filter = integer("smooth_filter", 11)?;
+    let steps = integer("smooth_iter", 2)?;
+    let angle = params["smooth_diff"].as_f64().unwrap_or(15.0);
+    let epsilon = params["epsilon"].as_f64().unwrap_or(0.001);
+    if !(3..=51).contains(&filter)
+        || !(1..=20).contains(&steps)
+        || !(1.0..=89.0).contains(&angle)
+        || !epsilon.is_finite()
+        || epsilon < 0.0
+    {
+        return Err("Invalid FPDEMS or depression filling parameters.".into());
+    }
+    let dir = crate::raster_cmd::run_dir("dem-glo30")?;
+    let temporary_name = dir
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or("Could not name the intermediate DEM layer.")?;
+    let bounds = [west, south, east, north];
+    let epsg = match integer("target_epsg", 0)? {
+        0 if south < -80.0 || north > 84.0 => {
+            return Err("Select a metric EPSG code outside the UTM latitude limits.".into());
+        }
+        0 => utm_epsg_for((west + east) / 2.0, (south + north) / 2.0),
+        code => i32::try_from(code).map_err(|_| "Invalid EPSG code.")?,
+    };
+    let source = params["source"].as_str().unwrap_or("Copernicus GLO-30");
+    let (paths, attribution) = match source {
+        "Mapzen" => (
+            fetch_dem_mapzen(west, south, east, north, cell, &dir, MAPZEN_MAX_XYZ)
+                .map_err(|e| e.to_string())?,
+            "Data: Mapzen Terrain Tiles.",
+        ),
+        "Copernicus GLO-30" => {
+            let mut paths = Vec::with_capacity(names.len());
+            for name in names {
+                let path = dir.join(format!("{name}.tif"));
+                fetch_url_to_file(&glo30_url(&name), &path).map_err(|e| e.to_string())?;
+                paths.push(path);
+            }
+            (paths, "Data: Copernicus DEM © ESA.")
+        }
+        "GEDTM30" => (
+            vec![cog::gedtm(bounds, &dir)?],
+            "Data: GEDTM30 © OpenGeoHub, CC BY 4.0.",
+        ),
+        "GEM-15" => {
+            let band = match params["gem_band"].as_str().unwrap_or("DTM") {
+                "DTM" => "dtm",
+                "DSM" => "dsm",
+                other => return Err(format!("Unknown GEM-15 band: {other}")),
+            };
+            (
+                cog::gem(bounds, epsg, cell, band, &dir)?,
+                "Data: GEM-15, produced by Google, CC BY 4.0.",
+            )
+        }
+        _ => return Err(format!("Unknown DEM source: {source}")),
+    };
+    let name = format!("{source} DEM");
+    let source = if let [path] = paths.as_slice() {
+        host.call(
+            "layer.addData",
+            json!({"path": path, "name": temporary_name}),
+        )?
+    } else {
+        host.call(
+            "raster.mosaic",
+            json!({"inputs": paths, "name": temporary_name}),
+        )?
+    };
+    let source_id = source["layer"]
+        .as_u64()
+        .ok_or("RustGIS did not return the source layer ID.")?;
+    // Project Raster in RustGIS 0.9 takes a layer name rather than a numeric ID.
+    let layers = host.call("host.layers", json!({}))?;
+    let source_name = layers
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|layer| layer["id"].as_u64() == Some(source_id))
+        .and_then(|layer| layer["name"].as_str())
+        .ok_or("RustGIS did not return the source layer name.")?;
+    let projected_path = dir.join("projected.tif");
+    let result = host.call(
+        "raster.project",
+        json!({
+            "layer": source_name, "crs": epsg, "cellSize": cell,
+            "extent": [west, south, east, north], "resampling": "bilinear",
+            "name": name, "path": projected_path
+        }),
+    );
+    host.call("layer.remove", json!({"layer": source_id}))?;
+    let mut result = result?;
+    let mut messages = vec![attribution];
+    let path = if smooth || fill {
+        let grid = crate::geotiff::read(&projected_path)?;
+        if grid.mask.iter().all(|&missing| missing) {
+            return Err("The requested area contains no elevation data.".into());
+        }
+        let mut z = if smooth {
+            crate::topo_prep::fpdems(&grid, filter as usize, angle, steps as usize)
+                .into_iter()
+                .map(|value| f64::from(value as f32))
+                .collect()
+        } else {
+            grid.z.clone()
+        };
+        if fill
+            && !crate::topo_prep::fill_with_slope(
+                &mut z,
+                &grid.mask,
+                grid.height,
+                grid.width,
+                epsilon,
+            )
+        {
+            messages.push("Depression filling reached its 100-pass limit.");
+        }
+        let path = dir.join("dem.tif");
+        let nodata = grid.nodata.unwrap_or(-9999.0);
+        let data: Vec<_> = z
+            .iter()
+            .zip(&grid.mask)
+            .map(|(&value, &missing)| if missing { nodata as f32 } else { value as f32 })
+            .collect();
+        crate::geotiff::write_like(&path, &grid, &data, nodata)?;
+        host.call("layer.remove", json!({"layer": result["layer"]}))?;
+        let added = host.call("layer.addData", json!({"path": path, "name": name}))?;
+        result["layer"] = added["layer"].clone();
+        result.as_object_mut().map(|info| info.remove("cog"));
+        let _ = fs::remove_file(projected_path);
+        path
+    } else {
+        projected_path
+    };
+    if let Some(output_id) = result["layer"].as_u64() {
+        host.call("layer.zoomTo", json!({"layer": output_id}))?;
+    }
+    result["tiles"] = json!(paths.len());
+    result["path"] = json!(path);
+    result["messages"] = json!(messages);
+    for tile in paths {
+        let _ = fs::remove_file(tile);
+    }
+    Ok(result)
+}
+
 /// Скачать плитки GLO-30 в папку. Океанские плитки отсутствуют — пропускаем.
 pub fn fetch_dem_glo30(
     lon_min: f64,
@@ -272,8 +470,14 @@ mod tests {
 
     #[test]
     fn glo30_tile_name_examples() {
-        assert_eq!(glo30_tile_name(45.2, 37.9), "Copernicus_DSM_COG_10_N45_00_E037_00_DEM");
-        assert_eq!(glo30_tile_name(-1.5, -72.3), "Copernicus_DSM_COG_10_S02_00_W073_00_DEM");
+        assert_eq!(
+            glo30_tile_name(45.2, 37.9),
+            "Copernicus_DSM_COG_10_N45_00_E037_00_DEM"
+        );
+        assert_eq!(
+            glo30_tile_name(-1.5, -72.3),
+            "Copernicus_DSM_COG_10_S02_00_W073_00_DEM"
+        );
     }
 
     #[test]
@@ -290,6 +494,7 @@ mod tests {
         let (x1, y1) = mapzen_xy(10.0, 70.0, 5);
         assert!(x1 >= x0);
         assert!(y1 >= y0);
+        assert_eq!(mapzen_xy(13.047, 47.801, 11), (1098, 713));
     }
 
     #[test]

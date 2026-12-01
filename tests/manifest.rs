@@ -87,8 +87,9 @@ fn manifest_tools_follow_tools_json() {
         let t = kit.by_rg_id(entry["id"].as_str().unwrap()).unwrap();
         let section = t.code.split('.').next().unwrap();
         let toolbox = entry["toolbox"].as_str().unwrap();
-        assert!(toolbox.starts_with(&format!("{section}. ")));
-        assert!(!toolbox.contains('›'));
+        let group = toolbox.strip_prefix("Изолайнер › ").unwrap();
+        assert!(group.starts_with(&format!("{section}. ")));
+        assert!(!group.contains('›'));
         if let Some(previous) = group_by_number.insert(section, toolbox) {
             assert_eq!(previous, toolbox, "повтор раздела {section}");
         }
@@ -105,6 +106,17 @@ fn manifest_tools_follow_tools_json() {
     }
     assert_eq!(group_by_number.len(), 9);
     check_tab(&m);
+    let codes: std::collections::BTreeSet<_> = m["commands"].as_array().unwrap().iter()
+        .chain(m["tools"].as_array().unwrap())
+        .filter_map(|entry| entry["label"].as_str().or_else(|| entry["name"].as_str()))
+        .filter_map(|label| label.split_whitespace().next())
+        .collect();
+    let qgis: J = serde_json::from_str(include_str!("../tools/qgis_algs.json")).unwrap();
+    for algorithm in qgis.as_array().unwrap() {
+        let label = algorithm["name"].as_str().unwrap();
+        let code = label.split_whitespace().next().unwrap();
+        assert!(codes.contains(code), "нет точки входа для {label}");
+    }
     assert!(
         m["panel"]["items"]
             .as_array()

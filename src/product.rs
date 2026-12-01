@@ -56,6 +56,9 @@ pub mod tab {
         help: Some(l("Relief from a DEM", "Рельеф по ЦМР")),
         layout: None,
         items: &[
+            Item::Command("dem-glo30"),
+            Item::Command("topobase-osm"),
+            Item::Panel,
             Item::Command("topo2raster"),
             Item::Command("fill-depressions"),
             Item::Command("slope-aspect"),
@@ -88,6 +91,7 @@ pub mod tab {
         items: &[
             Item::Command("bridge-removal"),
             Item::Command("snap-elevations"),
+            Item::Command("snap-elevations-qgis"),
             Item::Command("terrace-smooth"),
             Item::Command("contour-residual"),
             Item::Command("terracing-check"),
@@ -201,7 +205,7 @@ pub mod tab {
         icon: Some("about"),
         help: None,
         layout: None,
-        items: &[Item::Command("help-guide"), Item::Panel],
+        items: &[Item::Command("help-guide"), Item::Command("about")],
     };
 
     pub static TAB: Tab = Tab {
@@ -311,6 +315,41 @@ impl Product for Isoliner {
 
     fn command(&self, host: &mut dyn Call, req: &J, lang: Lang) -> J {
         match req["id"].as_str().unwrap_or("") {
+            "dem-pick-area" => {
+                let Some(bounds) = dem_map_bounds(req) else {
+                    return json!({"error": "Select a rectangle on the map."});
+                };
+                let text = format!("{:.6}, {:.6} → {:.6}, {:.6}", bounds[0], bounds[1], bounds[2], bounds[3]);
+                json!({"ok":{"panel":{"items":{"dem-area-summary":{"text":text}}}}})
+            }
+            "topobase-osm" => match crate::topobase::run(host, &req["params"], lang) {
+                Ok(v) => json!({"ok": v}),
+                Err(e) => json!({"error": e}),
+            },
+            "dem-glo30" => {
+                let mut params = req["params"].clone();
+                if params["use_map_area"].as_bool() == Some(true)
+                    && let Some(bounds) = dem_map_bounds(req)
+                {
+                    for (key, value) in ["west", "south", "east", "north"].into_iter().zip(bounds) {
+                        params[key] = json!(value);
+                    }
+                }
+                match crate::dem_fetch::download_dem(host, &params) {
+                    Ok(mut v) => {
+                        if let (Some(name), Some(crs), Some(width), Some(height), Some(path)) =
+                            (v["name"].as_str(), v["crs"].as_str(), v["width"].as_u64(),
+                                v["height"].as_u64(), v["path"].as_str())
+                        {
+                            let notes = v["messages"].as_array().into_iter().flatten()
+                                .filter_map(J::as_str).collect::<Vec<_>>().join("\n");
+                            v["report"] = json!(format!("{name}\n{crs} · {width} × {height}\n{path}\n{notes}"));
+                        }
+                        json!({"ok": v})
+                    },
+                    Err(e) => json!({"error": e}),
+                }
+            }
             "slope-aspect" => match crate::raster_cmd::slope_aspect(host, &req["params"], lang) {
                 Ok(v) => json!({"ok": v}),
                 Err(e) => json!({"error": e}),
@@ -542,6 +581,12 @@ impl Product for Isoliner {
     }
 }
 
+fn dem_map_bounds(req: &J) -> Option<[f64; 4]> {
+    let bounds = req["panel"]["values"]["dem-area"]["bbox"].as_array()?;
+    let [west, south, east, north] = bounds.as_slice() else { return None };
+    Some([west.as_f64()?, south.as_f64()?, east.as_f64()?, north.as_f64()?])
+}
+
 /// Группа инструмента по его коду, как в дереве инструментов QGIS.
 pub(crate) fn qgis_group(code: &str) -> Option<(&'static str, &'static str)> {
     let major = code.split('.').next()?.parse::<u32>().ok()?;
@@ -567,7 +612,7 @@ pub fn tool_declarations(catalog: &Catalog) -> (Vec<J>, Map<String, J>) {
         if let Some(code) = tool["id"].as_str().and_then(|id| codes.get(id))
             && let Some((section_en, section_ru)) = qgis_group(code)
         {
-            tool["toolbox"] = json!(section_en);
+            tool["toolbox"] = json!(format!("Изолайнер › {section_en}"));
             ru.insert(section_en.to_owned(), json!(section_ru));
         }
         if tool["id"].as_str().is_some_and(|id| id.ends_with("-file"))

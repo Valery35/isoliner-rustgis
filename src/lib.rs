@@ -24,6 +24,7 @@ pub mod topo_form;
 pub mod topo_break;
 pub mod topo_gauge;
 pub mod topo_prep;
+mod topobase;
 pub mod topo_t2r;
 pub mod variogram_map;
 pub mod volumes;

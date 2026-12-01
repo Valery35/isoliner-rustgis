@@ -5,15 +5,245 @@
 //! 2.04 Подготовка рельефа: заполнение понижений и сглаживание.
 //! Порт `topo_smooth.py` модуля QGIS.
 
+/// FPDEMS для 2.01. NoData участвует только как заполнение при оценке производных.
+pub(crate) fn fpdems(
+    grid: &crate::geotiff::Grid,
+    filter: usize,
+    angle: f64,
+    steps: usize,
+) -> Vec<f64> {
+    let (rows, cols) = (grid.height, grid.width);
+    let valid_count = grid.mask.iter().filter(|&&m| !m).count();
+    if valid_count == 0 || rows < 2 || cols < 2 {
+        return grid.z.clone();
+    }
+    let mean = grid
+        .z
+        .iter()
+        .zip(&grid.mask)
+        .filter_map(|(&z, &m)| (!m).then_some(z))
+        .sum::<f64>()
+        / valid_count as f64;
+    let mut z: Vec<_> = grid
+        .z
+        .iter()
+        .zip(&grid.mask)
+        .map(|(&z, &m)| if m { mean } else { z })
+        .collect();
+    let cell = grid.cell.0;
+    let at = |r: usize, c: usize, dr: isize, dc: isize| {
+        r.saturating_add_signed(dr).min(rows - 1) * cols + c.saturating_add_signed(dc).min(cols - 1)
+    };
+    let unit = |v: [f64; 3]| {
+        let length = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-9);
+        v.map(|x| x / length)
+    };
+    let mut next = z.clone();
+    let mut normals = vec![[0.0; 3]; z.len()];
+    let mut filtered = normals.clone();
+    let threshold = angle.to_radians().cos();
+    for _ in 0..steps {
+        for (i, n) in normals.iter_mut().enumerate() {
+            let (r, c) = (i / cols, i % cols);
+            let dx = (z[at(r, c, 0, 1)] - z[at(r, c, 0, -1)])
+                / (if c == 0 || c + 1 == cols {
+                    cell
+                } else {
+                    2.0 * cell
+                });
+            let dy = (z[at(r, c, -1, 0)] - z[at(r, c, 1, 0)])
+                / (if r == 0 || r + 1 == rows {
+                    cell
+                } else {
+                    2.0 * cell
+                });
+            *n = unit([-dx.clamp(-10.0, 10.0), -dy.clamp(-10.0, 10.0), 1.0]);
+        }
+        for axis in [(1, 0), (0, 1)].into_iter().cycle().take(10) {
+            for (i, output) in filtered.iter_mut().enumerate() {
+                let center = normals[i];
+                let mut sum = if grid.mask[i] { [0.0; 3] } else { center };
+                let mut count = usize::from(!grid.mask[i]);
+                for d in 1..=filter as isize / 2 {
+                    for d in [d, -d] {
+                        let j = at(i / cols, i % cols, d * axis.0, d * axis.1);
+                        let n = normals[j];
+                        let dot = center[0] * n[0] + center[1] * n[1] + center[2] * n[2];
+                        if !grid.mask[j] && dot >= threshold {
+                            for k in 0..3 {
+                                sum[k] += n[k];
+                            }
+                            count += 1;
+                        }
+                    }
+                }
+                *output = if count == 0 {
+                    unit(center)
+                } else {
+                    unit(sum.map(|x| x / count as f64))
+                };
+            }
+            std::mem::swap(&mut normals, &mut filtered);
+        }
+        let slopes: Vec<_> = normals
+            .iter()
+            .map(|n| {
+                let nz = if n[2] > 0.15 { n[2] } else { 0.15 + 1e-9 };
+                [
+                    (-n[0] / nz).clamp(-10.0, 10.0),
+                    (-n[1] / nz).clamp(-10.0, 10.0),
+                ]
+            })
+            .collect();
+        for (i, output) in next.iter_mut().enumerate() {
+            if grid.mask[i] {
+                continue;
+            }
+            let mut sum = 0.0;
+            let mut count = 0;
+            for (dr, dc) in [(0, -1), (0, 1), (-1, 0), (1, 0)] {
+                let j = at(i / cols, i % cols, dr, dc);
+                if grid.mask[j] {
+                    continue;
+                }
+                let dx = -dc as f64 * cell;
+                let dy = dr as f64 * cell;
+                let step = dx * 0.5 * (slopes[i][0] + slopes[j][0])
+                    + dy * 0.5 * (slopes[i][1] + slopes[j][1]);
+                sum += z[j] + step;
+                count += 1;
+            }
+            *output = if count == 0 {
+                z[i]
+            } else {
+                z[i] + 0.5 * (sum / count as f64 - z[i])
+            };
+        }
+        std::mem::swap(&mut z, &mut next);
+    }
+    for (i, value) in z.iter_mut().enumerate() {
+        if grid.mask[i] {
+            *value = grid.z[i];
+        }
+    }
+    z
+}
+
+/// Направленные проходы Планшона–Дарбу, в том же порядке, что у QGIS.
+pub(crate) fn fill_with_slope(
+    z: &mut [f64],
+    mask: &[bool],
+    rows: usize,
+    cols: usize,
+    eps: f64,
+) -> bool {
+    const HIGH: f64 = 1e30;
+    let original = z.to_vec();
+    let mut interior = vec![false; z.len()];
+    for r in 1..rows.saturating_sub(1) {
+        for c in 1..cols.saturating_sub(1) {
+            let i = r * cols + c;
+            interior[i] = (r - 1..=r + 1).all(|y| (c - 1..=c + 1).all(|x| !mask[y * cols + x]));
+            if interior[i] {
+                z[i] = HIGH;
+            }
+        }
+    }
+    for _ in 0..100 {
+        let mut changed = false;
+        for (lines, width, stride, across) in [(rows, cols, cols, 1), (cols, rows, 1, cols)] {
+            for reverse in [false, true] {
+                for offset in 1..lines {
+                    let (line, prev) = if reverse {
+                        (lines - 1 - offset, lines - offset)
+                    } else {
+                        (offset, offset - 1)
+                    };
+                    for j in 0..width {
+                        let i = line * stride + j * across;
+                        if !interior[i] {
+                            continue;
+                        }
+                        let neighbor = |x: usize| z[prev * stride + x * across];
+                        let candidate = neighbor(j)
+                            .min(neighbor(j.saturating_sub(1)))
+                            .min(neighbor((j + 1).min(width - 1)))
+                            + eps;
+                        let value = z[i].min(candidate).max(original[i]);
+                        changed |= value != z[i];
+                        z[i] = value;
+                    }
+                }
+            }
+        }
+        if !changed {
+            return true;
+        }
+    }
+    false
+}
+
+#[cfg(test)]
+mod dem_preparation_tests {
+    use super::*;
+
+    #[test]
+    fn fpdems_matches_qgis_with_missing_cell() {
+        let mut grid = crate::geotiff::Grid::from_geotransform(5, 5, 0.0, 0.0, 10.0);
+        grid.z = vec![
+            20., 19., 18., 17., 16., 21., 12., 11., 15., 16., 22., 10., 5., 14., 17., 23., -9999.,
+            7., 13., 18., 24., 23., 22., 21., 20.,
+        ];
+        grid.mask = grid.z.iter().map(|&z| z == -9999.).collect();
+        let expected = [
+            19.50638223,
+            17.22268227,
+            16.23340244,
+            16.27258138,
+            16.16080209,
+            18.60951909,
+            12.81254467,
+            11.03987844,
+            14.31226844,
+            15.94460516,
+            19.19355053,
+            10.65282123,
+            6.97565269,
+            12.94261334,
+            16.36256301,
+            21.17891616,
+            -9999.,
+            10.25359260,
+            13.39713138,
+            16.95161345,
+            23.11970059,
+            20.46409287,
+            18.61242714,
+            18.33668490,
+            19.24334127,
+        ];
+        for (actual, expected) in fpdems(&grid, 5, 15.0, 2).into_iter().zip(expected) {
+            assert!((actual - expected).abs() < 1e-8, "{actual} != {expected}");
+        }
+    }
+
+    #[test]
+    fn depression_filling_leaves_nodata_outlets_and_adds_slope() {
+        let mut z = vec![10.0; 49];
+        z[3 * 7 + 3] = 0.0;
+        z[1 * 7 + 1] = -9999.0;
+        let mask: Vec<_> = z.iter().map(|&v| v == -9999.0).collect();
+        assert!(fill_with_slope(&mut z, &mask, 7, 7, 0.1));
+        assert_eq!(z[8], -9999.0);
+        assert_eq!(z[2 * 7 + 2], 10.0);
+        assert!((z[3 * 7 + 3] - 10.1).abs() < 1e-10);
+    }
+}
+
 /// Заполнение понижений (priority-flood).
 /// Каждая ячейка приподнимается до минимального уровня, при котором
 /// из неё есть путь стока к краю растра.
-pub fn fill_depressions(
-    z: &mut [f64],
-    rows: usize,
-    cols: usize,
-    nodata: f64,
-) {
+pub fn fill_depressions(z: &mut [f64], rows: usize, cols: usize, nodata: f64) {
     let n = rows * cols;
     if n == 0 {
         return;
@@ -38,7 +268,14 @@ pub fn fill_depressions(
     heap.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
 
     const OFF: [(isize, isize); 8] = [
-        (-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1),
+        (-1, -1),
+        (-1, 0),
+        (-1, 1),
+        (0, -1),
+        (0, 1),
+        (1, -1),
+        (1, 0),
+        (1, 1),
     ];
 
     while let Some((zh, k)) = heap_pop(&mut heap) {
@@ -149,10 +386,7 @@ pub fn smooth_clamped_terrace(
     if n == 0 || iters == 0 || interval <= 0.0 {
         return z.to_vec();
     }
-    let valid: Vec<bool> = z
-        .iter()
-        .map(|&v| v.is_finite() && v != nodata)
-        .collect();
+    let valid: Vec<bool> = z.iter().map(|&v| v.is_finite() && v != nodata).collect();
     if !valid.iter().any(|&b| b) {
         return z.to_vec();
     }
@@ -273,11 +507,7 @@ mod tests {
         z[3 * cols + 3] = 0.0;
         fill_depressions(&mut z, rows, cols, -9999.0);
         // Центр приподнят до уровня соседей.
-        assert!(
-            z[3 * cols + 3] >= 9.0,
-            "pit filled to {}",
-            z[3 * cols + 3]
-        );
+        assert!(z[3 * cols + 3] >= 9.0, "pit filled to {}", z[3 * cols + 3]);
     }
 
     /// Снятие ступеней: выброс уменьшается, но не выходит за половину сечения.
