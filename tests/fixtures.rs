@@ -250,8 +250,9 @@ fn runs_of_the_module() {
                 .or_default() += 1;
         }
     }
-    // у каждого инструмента расширения есть хотя бы один прогон
-    for name in tools::OFFERED.iter().filter(|name| tools::file_runs::definition(name).is_none()) {
+    // У каждого перенесённого инструмента из каталога QGIS есть прогон.
+    // Инструменты только для RustGIS проверяются отдельно.
+    for name in tools::OFFERED.iter().filter(|name| cat.tool(name).is_some()) {
         assert!(
             checked.contains_key(*name),
             "{name}: нет прогонов в tool_runs.json"
