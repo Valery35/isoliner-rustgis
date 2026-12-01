@@ -211,7 +211,9 @@ def run(request):
     if request.get("show_sections"):
         from section_vectors import section_vectors
         try:
-            result["section_vectors"] = section_vectors(outputs, directory)
+            definition = (params.get("OUTPUT_DEF") if request["algorithm"] == "section_along_line"
+                          else params.get("LINE_DEF"))
+            result["section_vectors"] = section_vectors(outputs, directory, definition)
         except Exception as error:
             feedback.pushWarning(f"4.02: {error}")
     return result

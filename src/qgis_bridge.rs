@@ -324,7 +324,8 @@ fn run_inner(
     let script = dir.join("worker.py");
     let stem = id.strip_prefix("processing-").unwrap_or(id);
     let algorithm = stem.strip_suffix("-qgis").unwrap_or(stem).replace('-', "_");
-    let show_sections = algorithm == "drillholes_on_section" && p["add_outputs"].as_bool().unwrap_or(true);
+    let show_sections = matches!(algorithm.as_str(), "section_along_line" | "drillholes_on_section")
+        && p["add_outputs"].as_bool().unwrap_or(true);
     if show_sections {
         fs::write(dir.join("section_vectors.py"), include_str!("section_vectors.py")).map_err(|e| e.to_string())?;
     }
@@ -432,16 +433,39 @@ fn run_inner(
         }
     }
     let mut maps = Vec::new();
+    let existing_maps = if show_sections && algorithm == "drillholes_on_section" {
+        host.call("info.project", json!({"includeFields":false}))?["maps"].clone()
+    } else {
+        J::Null
+    };
     for section in result["section_vectors"].as_array().into_iter().flatten() {
-        let map_name = format!("4.02 · {}", section["name"].as_str().unwrap_or(""));
-        let map = host.call("map.new", json!({"name":map_name}))?;
-        host.call("map.basemap", json!({"name":"blank"}))?;
-        host.call("map.projection", json!({"type":"mercator"}))?;
-        host.call("map.graticule", json!({"on":false}))?;
+        let name = section["name"].as_str().unwrap_or("Section");
+        let frame = section["frame"].as_str();
+        let map_name = frame.map_or_else(|| name.to_owned(), |id| format!("{name} · {id}"));
+        // map.new appends a number if 4.01 has built this frame more than once.
+        let previous = existing_maps.as_array().and_then(|names| names.iter().rev()
+            .filter_map(J::as_str).find(|n| frame.is_some() && n.strip_prefix(&map_name)
+                .is_some_and(|suffix| suffix.bytes().all(|c| c.is_ascii_digit()))));
+        let map = if let Some(previous) = previous {
+            host.call("map.activate", json!({"name":previous}))?;
+            json!({"name":previous})
+        } else {
+            let map = host.call("map.new", json!({"name":map_name}))?;
+            host.call("map.basemap", json!({"name":"blank"}))?;
+            host.call("map.projection", json!({"type":"mercator"}))?;
+            host.call("map.graticule", json!({"on":false}))?;
+            map
+        };
         let mut visible = Vec::new();
         for part in section["parts"].as_array().into_iter().flatten() {
             let key = part["key"].as_str().unwrap_or("");
             let (ru, en) = match key {
+                "OUTPUT_2D" => ("Пласты", "Beds"),
+                "OUTPUT_SURF" => ("Поверхности", "Surfaces"),
+                "OUTPUT_AXES" => ("Оси", "Axes"),
+                "OUTPUT_CORNERS" => ("Угловые точки", "Corner points"),
+                "OUTPUT_CORNERS_V" => ("Угловые вертикали", "Corner verticals"),
+                "OUTPUT_TABLE" => ("Таблица углов", "Corner table"),
                 "OUTPUT" => ("Интервалы", "Intervals"),
                 "OUTPUT_STICKS" => ("Стволы", "Borehole traces"),
                 "OUTPUT_LABELS" => ("Устья", "Collars"),
@@ -451,7 +475,13 @@ fn run_inner(
             let name = match lang { Lang::Ru => ru, Lang::En => en };
             let added = host.call("layer.addData", json!({"name":name,"path":part["path"]}))?;
             let layer = &added["layer"];
-            if key == "OUTPUT" || key == "OUTPUT_STICKS" {
+            if key == "OUTPUT_2D" {
+                host.call("layer.symbolBy", json!({"layer":layer,"fill":"color","strokeWidth":"0.4"}))?;
+                visible.push(layer.clone());
+            } else if key == "OUTPUT_SURF" {
+                host.call("layer.symbolBy", json!({"layer":layer,"stroke":"'#485466'","strokeWidth":"1"}))?;
+                visible.push(layer.clone());
+            } else if key == "OUTPUT" || key == "OUTPUT_STICKS" {
                 let (stroke, width) = if key == "OUTPUT" {
                     (part["color_field"].as_str().unwrap_or("ccolor"), "3")
                 } else {
@@ -459,11 +489,13 @@ fn run_inner(
                 };
                 host.call("layer.symbolBy", json!({"layer":layer,"stroke":stroke,"strokeWidth":width}))?;
                 visible.push(layer.clone());
-            } else {
+            } else if matches!(key, "OUTPUT_LABELS" | "OUTPUT_ANCHORS") {
                 host.call("layer.visibility", json!({"layer":layer,"visible":false}))?;
+            } else {
+                visible.push(layer.clone());
             }
         }
-        if !visible.is_empty() {
+        if previous.is_none() && !visible.is_empty() {
             host.call("layer.zoomTo", json!({"layer":visible}))?;
         }
         maps.push(json!({"name":map["name"], "active":visible.last(),"origin":section["origin"]}));
