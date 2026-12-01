@@ -54,6 +54,29 @@ fn window(
 }
 
 pub(super) fn gedtm(bounds: [f64; 4], dir: &Path) -> Result<PathBuf, String> {
+    if let Ok(root) = crate::qgis_bridge::find_qgis() {
+        let [west, south, east, north] = bounds;
+        let path = dir.join("gedtm-metres.tif");
+        // Read a bounded native-resolution window, including the cubic interpolation halo.
+        super::project::check(
+            super::project::gdal(&root, "gdal_translate.exe")
+                .args([
+                    "-q",
+                    "-ot",
+                    "Float32",
+                    "-unscale",
+                    "-a_nodata",
+                    "-9999",
+                    "-projwin",
+                ])
+                .args([west - 0.05, north + 0.05, east + 0.05, south - 0.05].map(|v| v.to_string()))
+                .arg(format!("/vsicurl/{GEDTM}"))
+                .arg(&path)
+                .output()
+                .map_err(|e| e.to_string())?,
+        )?;
+        return Ok(path);
+    }
     let raw = dir.join("gedtm-raw.tif");
     window(GEDTM, bounds, &raw, None)?;
     let grid = crate::geotiff::read(&raw)?;
@@ -129,8 +152,22 @@ pub(super) fn gem(
                 east.min((lon + 1) as f64),
                 north.min((lat + 1) as f64),
             ];
-            let path = dir.join(format!("{name}.tif"));
-            window(asset, bounds, &path, Some((epsg, cell)))?;
+            let path = if let Ok(root) = crate::qgis_bridge::find_qgis() {
+                let vrt = dir.join(format!("{name}.vrt"));
+                super::project::check(
+                    super::project::gdal(&root, "gdal_translate.exe")
+                        .args(["-q", "-of", "VRT", "-b", "1"])
+                        .arg(format!("/vsicurl/{asset}"))
+                        .arg(&vrt)
+                        .output()
+                        .map_err(|e| e.to_string())?,
+                )?;
+                vrt
+            } else {
+                let local = dir.join(format!("{name}.tif"));
+                window(asset, bounds, &local, Some((epsg, cell)))?;
+                local
+            };
             paths.push(path);
         }
     }

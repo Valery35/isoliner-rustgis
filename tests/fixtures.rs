@@ -21,6 +21,8 @@ const TOL: f64 = 1e-9;
 
 fn runs() -> Option<J> {
     let path = format!("{}/fixtures/tool_runs.json", env!("CARGO_MANIFEST_DIR"));
+    let path = std::env::var_os("ISOLINER_REFERENCE_RUNS").map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from(path));
     let bytes = std::fs::read(path).ok()?;
     Some(serde_json::from_slice(&bytes).unwrap())
 }

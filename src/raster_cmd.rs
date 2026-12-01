@@ -126,8 +126,13 @@ pub fn slope_aspect(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, St
     ));
     geotiff::write_like(&p_slope, &g, &s32, NODATA)?;
     geotiff::write_like(&p_aspect, &g, &a32, NODATA)?;
-    add_raster(host, &p_slope)?;
-    add_raster(host, &p_aspect)?;
+    let slope = crate::output::raster_target(params, "out_slope", &p_slope)?;
+    let aspect = crate::output::raster_target(params, "out_aspect", &p_aspect)?;
+    let requested = [(p_slope.as_path(), slope.as_path()), (p_aspect.as_path(), aspect.as_path())];
+    let copies: Vec<_> = requested.into_iter().filter(|(a,b)| a != b).collect();
+    crate::output::publish(&copies)?;
+    add_raster(host, &slope)?;
+    add_raster(host, &aspect)?;
 
     // два числа, по которым сразу видно, живой результат или мусор
     let nd = NODATA as f32;
@@ -1596,7 +1601,7 @@ pub fn river_network(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, S
     Ok(json!({"report": lines.join("\n"), "messages": lines}))
 }
 
-/// 2.09 Вершины и ямы: команда `peaks-pits`.
+/// 2.06 Вершины и ямы: команда `peaks-pits`.
 pub fn peaks_pits(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, String> {
     let layer = params["input"]
         .as_str()
@@ -1609,49 +1614,42 @@ pub fn peaks_pits(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, Stri
             )
             .to_string()
         })?;
-    let window = params["window"].as_u64().unwrap_or(3).max(3) as usize;
-    let min_prominence = params["min_prominence"].as_f64().unwrap_or(0.0);
     let dir = run_dir("peaks-pits")?;
     let g = export_raster(host, layer, &dir)?;
-    let nodata = g.nodata.unwrap_or(f64::NAN);
-    let found = crate::topo_ext::peaks_pits(
-        &g.z,
-        g.height,
-        g.width,
-        nodata,
-        window,
-        min_prominence,
-    );
+    let cell = geotiff::square_cell(g.cell, 1e-3).map_err(|_| "The DEM must have square cells")?;
+    let window = if let Some(radius) = params["radius"].as_f64() {
+        if !radius.is_finite() || radius < 1.0 { return Err("Window radius must be at least one metre".into()); }
+        let half = (radius / cell).round_ties_even().clamp(1.0, g.width.max(g.height) as f64) as usize;
+        2 * half + 1
+    } else {
+        params["window"].as_u64().unwrap_or(3).max(3) as usize
+    };
+    let min_drop = params["min_drop"].as_f64().or(params["min_prominence"].as_f64()).unwrap_or(20.0);
+    if !min_drop.is_finite() || min_drop < 0.0 { return Err("Minimum relief must be non-negative".into()); }
+    let found = crate::topo_ext::peaks_pits(&g.z, g.height, g.width, g.nodata.unwrap_or(f64::NAN), window, min_drop);
     let (x0, y0) = g.origin();
     let (cx, cy) = g.cell;
-    let mut peaks = Vec::new();
-    let mut pits = Vec::new();
-    for p in &found {
-        let x = x0 + (p.col as f64 + 0.5) * cx;
-        let y = y0 - (p.row as f64 + 0.5) * cy;
-        let f = json!({
-            "type": "Feature",
-            "geometry": {"type": "Point", "coordinates": [x, y]},
-            "properties": {"z": p.z, "prominence": p.prominence}
-        });
-        match p.kind {
-            crate::topo_ext::Extremum::Peak => peaks.push(f),
-            crate::topo_ext::Extremum::Pit => pits.push(f),
-        }
+    let peaks = found.iter().filter(|p| p.kind == crate::topo_ext::Extremum::Peak).count();
+    let features: Vec<_> = found.iter().map(|p| {
+        let kind = if p.kind == crate::topo_ext::Extremum::Peak { "peak" } else { "pit" };
+        json!({"type":"Feature","geometry":{"type":"Point","coordinates":[x0+(p.col as f64+0.5)*cx,y0-(p.row as f64+0.5)*cy,p.z]},
+            "properties":{"kind":kind,"z":p.z,"drop":p.prominence}})
+    }).collect();
+    let mut collection = json!({"type":"FeatureCollection","features":features});
+    if let Some(code) = g.epsg() {
+        collection["crs"] = json!({"type":"name","properties":{"name":format!("EPSG:{code}")}});
     }
-    let peaks_name = t(lang, "Вершины", "Peaks");
-    let pits_name = t(lang, "Ямы", "Pits");
-    host.call(
-        "host.addLayer",
-        json!({"name": peaks_name, "geojson": {"type": "FeatureCollection", "features": peaks}}),
-    )?;
-    host.call(
-        "host.addLayer",
-        json!({"name": pits_name, "geojson": {"type": "FeatureCollection", "features": pits}}),
-    )?;
+    let staged = dir.join("peaks-pits.geojson");
+    std::fs::write(&staged, serde_json::to_vec(&collection).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let path = crate::output::destination(params, "output").unwrap_or_else(|| staged.clone());
+    if path != staged {
+        let source = crate::output::stage_vector(&dir,"extrema",&staged,&path,false)?;
+        crate::output::publish(&[(&source,&path)])?;
+    }
+    host.call("layer.addData", json!({"path":path}))?;
     let lines = vec![pyfmt::format(
         t(lang, "Вершин: %d, ям: %d.", "Peaks: %d, pits: %d."),
-        &[Arg::from(peaks.len() as f64), Arg::from(pits.len() as f64)],
+        &[Arg::from(peaks as f64), Arg::from((found.len()-peaks) as f64)],
     )];
     Ok(json!({"report": lines.join("\n"), "messages": lines}))
 }
@@ -1893,7 +1891,7 @@ pub fn contour_residual(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J
         .to_string());
     }
     let step = params["step"].as_f64().unwrap_or(0.0).max(0.0);
-    let bilinear = params["sampling"].as_str() != Some("nearest");
+    let bilinear = !params["sampling"].as_str().is_some_and(|s| s.eq_ignore_ascii_case("nearest"));
     let interval = params["interval"].as_f64().unwrap_or(0.0).max(0.0);
 
     let dir = run_dir("contour-residual")?;
@@ -2517,10 +2515,12 @@ pub fn snap_elevations(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J,
         .as_str()
         .filter(|s| !s.is_empty())
         .ok_or_else(|| t(lang, "Не выбран растр ЦМР.", "No DEM raster is chosen.").to_string())?;
-    let bilinear = params["sampling"].as_str() != Some("nearest");
+    let bilinear = !params["sampling"].as_str().is_some_and(|s| s.eq_ignore_ascii_case("nearest"));
     let dir = run_dir("snap-elevations")?;
     let g = export_raster(host, dem, &dir)?;
-    let fc = host.call("host.features", json!({"layer": points, "crs": "layer"}))?;
+    let crs = g.epsg().map_or_else(|| "layer".to_owned(), |id| format!("EPSG:{id}"));
+    let mut fc = host.call("host.features", json!({"layer": points, "crs": crs}))?;
+    let elevations: Vec<_> = g.z.iter().zip(&g.mask).map(|(&z,&masked)| if masked { f64::NAN } else { z }).collect();
     let (x0, y0) = g.origin();
     let gt = [x0, g.cell.0, 0.0, y0, 0.0, -g.cell.1];
     let mut features = Vec::new();
@@ -2528,7 +2528,7 @@ pub fn snap_elevations(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J,
     for f in fc["features"].as_array().into_iter().flatten() {
         let Some(c) = f["geometry"]["coordinates"].as_array() else { continue };
         let (Some(x), Some(y)) = (c.first().and_then(J::as_f64), c.get(1).and_then(J::as_f64)) else { continue };
-        let z = crate::section::sample_grid_points(&g.z, g.height, g.width, &gt, &[x], &[y], bilinear)[0];
+        let z = crate::section::sample_grid_points(&elevations, g.height, g.width, &gt, &[x], &[y], bilinear)[0];
         let mut props = f["properties"].clone();
         if let Some(o) = props.as_object_mut() {
             o.insert("z".into(), if z.is_finite() { json!(z) } else { J::Null });
@@ -2543,10 +2543,12 @@ pub fn snap_elevations(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J,
         }));
     }
     let name = t(lang, "Точки с высотами", "Points with elevations");
-    host.call("host.addLayer", json!({"name": name, "geojson": {"type": "FeatureCollection", "features": features}}))?;
+    let total = features.len();
+    fc["features"] = json!(features);
+    host.call("host.addLayer", json!({"name": name, "geojson": fc}))?;
     let lines = vec![pyfmt::format(
         t(lang, "Высота снята в %d точках из %d.", "Elevation read at %d of %d points."),
-        &[Arg::from(got as f64), Arg::from(features.len() as f64)],
+        &[Arg::from(got as f64), Arg::from(total as f64)],
     )];
     Ok(json!({"report": lines.join("\n"), "messages": lines}))
 }

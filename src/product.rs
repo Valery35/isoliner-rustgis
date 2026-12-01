@@ -54,56 +54,62 @@ pub mod tab {
 
     pub static TAB: Tab = Tab {
         label: l("Isoliner", "Изолайнер"),
-        groups: &[
-            Group {
-                label: l("2. Topography", "2. Топография"),
-                layout: Layout::Large,
-                items: &[
-                    Item::Command("dem-glo30"),
-                    Item::Panel,
-                    Item::Command("snap-elevations"),
-                ],
-            },
-            Group {
-                label: l("3. Additional tools", "3. Дополнительные инструменты"),
-                layout: Layout::Large,
-                items: &[
-                    Item::Command("categorical-indicator"),
-                    Item::Command("kriging-external-drift"),
-                    Item::Command("sgsim"),
-                ],
-            },
-            Group {
-                label: l("4. Section", "4. Разрез"),
-                layout: Layout::Large,
-                items: &[
-                    Item::Command("section-along-line-qgis"),
-                    Item::Command("drillholes-on-section"),
-                    Item::Command("composition-on-section"),
-                    Item::Command("section-intersect-grids"),
-                    Item::Command("section-intersect-vectors"),
-                    Item::Command("section-intersect-tin"),
-                    Item::Command("section-project-objects"),
-                    Item::Command("section-unproject"),
-                    Item::Command("shaft-unwrap"),
-                ],
-            },
-            Group {
-                label: l("5. Geological model", "5. Геологическая модель"),
-                layout: Layout::Large,
-                items: &[
-                    Item::Command("stack-build"),
-                    Item::Command("model-manifest-qgis"),
-                ],
-            },
-            Group {
-                label: l("Help", "Справка"),
-                layout: Layout::Large,
-                items: &[
-                    Item::Menu(&HELP),
-                ],
-            },
-        ],
+        groups: &[Group {
+            label: l("Sections", "Разделы"),
+            layout: Layout::Large,
+            items: &[
+                Item::Menu(&Menu {
+                    label: l("2. Topography", "2. Топография"),
+                    icon: Some("relief"),
+                    help: None,
+                    layout: None,
+                    items: &[
+                        Item::Command("dem-glo30"),
+                        Item::Panel,
+                        Item::Command("snap-elevations"),
+                    ],
+                }),
+                Item::Menu(&Menu {
+                    label: l("3. Additional tools", "3. Дополнительные инструменты"),
+                    icon: Some("catalog"),
+                    help: None,
+                    layout: None,
+                    items: &[
+                        Item::Command("categorical-indicator"),
+                        Item::Command("kriging-external-drift"),
+                        Item::Command("sgsim"),
+                    ],
+                }),
+                Item::Menu(&Menu {
+                    label: l("4. Section", "4. Разрез"),
+                    icon: Some("chart"),
+                    help: None,
+                    layout: None,
+                    items: &[
+                        Item::Command("section-along-line-qgis"),
+                        Item::Command("drillholes-on-section"),
+                        Item::Command("composition-on-section"),
+                        Item::Command("section-intersect-grids"),
+                        Item::Command("section-intersect-vectors"),
+                        Item::Command("section-intersect-tin"),
+                        Item::Command("section-project-objects"),
+                        Item::Command("section-unproject"),
+                        Item::Command("shaft-unwrap"),
+                    ],
+                }),
+                Item::Menu(&Menu {
+                    label: l("5. Geological model", "5. Геологическая модель"),
+                    icon: Some("point_layer"),
+                    help: None,
+                    layout: None,
+                    items: &[
+                        Item::Command("stack-build"),
+                        Item::Command("model-manifest-qgis"),
+                    ],
+                }),
+                Item::Menu(&HELP),
+            ],
+        }],
     };
 
 
@@ -129,6 +135,16 @@ pub fn catalog() -> Result<Catalog, String> {
         .filter(|t| t.name.starts_with("processing_"))
         .map(|t| (t.code.clone(), t.title.clone())).collect();
     for tool in &mut catalog.tools {
+        let keys = crate::output::vector_keys(&tool.name);
+        for param in &mut tool.params {
+            if keys.contains(&param.key.as_str()) {
+                param.kind = "string".to_owned();
+                param.default = Some(json!("TEMPORARY_OUTPUT"));
+                param.optional = true;
+                param.hint.en = "New GeoPackage or GeoJSON path, or TEMPORARY_OUTPUT.".to_owned();
+                param.hint.ru = "Путь нового GeoPackage или GeoJSON, либо TEMPORARY_OUTPUT.".to_owned();
+            }
+        }
         if tools::PANE.contains(&tool.name.as_str())
             && let Some(title) = titles.get(&tool.code)
         {

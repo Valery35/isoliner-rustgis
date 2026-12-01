@@ -188,7 +188,10 @@ fn check_tab(m: &J) {
     let label = tab["label"].as_str().unwrap();
     assert!(!["Home", "Data", "Style", "Analyze", "Plugins"].contains(&label));
     let groups = tab["groups"].as_array().unwrap();
-    assert!((1..=8).contains(&groups.len()));
+    assert_eq!(groups.len(), 1);
+    let menus = groups[0]["items"].as_array().unwrap();
+    let labels: Vec<_> = menus.iter().map(|m| m["menu"].as_str().unwrap()).collect();
+    assert_eq!(labels, ["2. Topography", "3. Additional tools", "4. Section", "5. Geological model", "Help"]);
     let commands: Vec<&str> = m["commands"]
         .as_array()
         .unwrap()
@@ -283,16 +286,6 @@ fn public_processing_forms_cover_every_qgis_parameter() {
                 ("2.01", "TARGET_CRS") => &["target_epsg"],
                 ("2.01", "GEM15_BAND") => &["gem_band"],
                 ("2.02", k) if k.starts_with("GET_") => &[&k[4..]],
-                ("2.06", "RADIUS") => &["window"],
-                ("2.06", "MIN_DROP") => &["min_prominence"],
-                ("8.03", "VARIANTS") => &["variant"],
-                // These native tools deliver their results directly to the project or result table.
-                ("1.11" | "2.01" | "2.06" | "4.11" | "7.03" | "7.04", "OUTPUT")
-                | ("2.02", "OUT_WATERCOURSES" | "OUT_WATERBODIES" | "OUT_PEAKS" | "OUT_BREAKS" | "OUT_COASTLINE")
-                | ("2.05", "OUT_SLOPE" | "OUT_ASPECT")
-                | ("2.08", "OUTPUT_BUILD" | "OUTPUT_CHECK")
-                | ("7.05", "OUT_RIVERS" | "OUT_BASIN" | "OUT_COAST")
-                | ("8.03", "FOLDER") => &[],
                 _ => &[key],
             };
             for expected in equivalent {

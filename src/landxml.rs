@@ -373,18 +373,26 @@ pub fn run(host: &mut dyn Call, id: &str, p: &Value, lang: Lang) -> Result<Value
         }
         "landxml-demo" => {
             let dir = crate::raster_cmd::run_dir(id)?;
-            let variant = p["variant"].as_str().unwrap_or("all");
-            for &(name, content) in DEMOS
-                .iter()
-                .filter(|(n, _)| variant == "all" || *n == variant)
-            {
-                let file = dir.join(name);
-                fs::write(&file, content).map_err(|e| e.to_string())?;
-                messages.push(file.display().to_string());
+            let variants = p["variants"].as_str().or(p["variant"].as_str()).unwrap_or("all");
+            let selection: Vec<_> = variants.split([';', ',', '\n']).map(str::trim).filter(|v| !v.is_empty()).collect();
+            let matches = |name: &str, value: &str| name == value || name.strip_prefix("landxml_").and_then(|n| n.strip_suffix(".xml")) == Some(value);
+            for &value in &selection {
+                if value != "all" && !DEMOS.iter().any(|(name,_)| matches(name,value)) { return Err(format!("Unknown LandXML example: {value}")); }
             }
-            if messages.is_empty() {
-                return Err("Unknown LandXML example".into());
+            let folder = crate::output::destination(p, "folder").unwrap_or_else(|| dir.clone());
+            let mut staged = Vec::new();
+            for &(name, content) in DEMOS {
+                if selection.is_empty() || selection.contains(&"all") || selection.iter().any(|v| matches(name,v)) {
+                    let source = dir.join(name);
+                    fs::write(&source, content).map_err(|e| e.to_string())?;
+                    staged.push((source, folder.join(name)));
+                }
             }
+            if folder != dir {
+                let copies: Vec<_> = staged.iter().map(|(s,t)| (s.as_path(),t.as_path())).collect();
+                crate::output::publish(&copies)?;
+            }
+            messages.extend(staged.iter().map(|(_,target)| target.display().to_string()));
         }
         _ => return Err("Unknown LandXML command".into()),
     }

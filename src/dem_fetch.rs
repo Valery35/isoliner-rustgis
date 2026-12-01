@@ -15,6 +15,7 @@ use rustgis_kit::Call;
 use serde_json::{Value, json};
 
 mod cog;
+mod project;
 
 const BUCKET_URL: &str = "https://copernicus-dem-30m.s3.amazonaws.com";
 const DEFAULT_CELL: f64 = 30.0;
@@ -347,40 +348,45 @@ pub(crate) fn download_dem(host: &mut dyn Call, params: &Value) -> Result<Value,
         _ => return Err(format!("Unknown DEM source: {source}")),
     };
     let name = format!("{source} DEM");
-    let source = if let [path] = paths.as_slice() {
-        host.call(
-            "layer.addData",
-            json!({"path": path, "name": temporary_name}),
-        )?
-    } else {
-        host.call(
-            "raster.mosaic",
-            json!({"inputs": paths, "name": temporary_name}),
-        )?
-    };
-    let source_id = source["layer"]
-        .as_u64()
-        .ok_or("RustGIS did not return the source layer ID.")?;
-    // Project Raster in RustGIS 0.9 takes a layer name rather than a numeric ID.
-    let layers = host.call("host.layers", json!({}))?;
-    let source_name = layers
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|layer| layer["id"].as_u64() == Some(source_id))
-        .and_then(|layer| layer["name"].as_str())
-        .ok_or("RustGIS did not return the source layer name.")?;
     let projected_path = dir.join("projected.tif");
-    let result = host.call(
-        "raster.project",
-        json!({
-            "layer": source_name, "crs": epsg, "cellSize": cell,
-            "extent": [west, south, east, north], "resampling": "bilinear",
-            "name": name, "path": projected_path
-        }),
-    );
-    host.call("layer.remove", json!({"layer": source_id}))?;
-    let mut result = result?;
+    let mut result = if let Ok(root) = crate::qgis_bridge::find_qgis() {
+        project::project(&root, &paths, &projected_path, epsg, cell, bounds, source)?;
+        project::add(host,&projected_path,&name,epsg)?
+    } else {
+        let source = if let [path] = paths.as_slice() {
+            host.call(
+                "layer.addData",
+                json!({"path": path, "name": temporary_name}),
+            )?
+        } else {
+            host.call(
+                "raster.mosaic",
+                json!({"inputs": paths, "name": temporary_name}),
+            )?
+        };
+        let source_id = source["layer"]
+            .as_u64()
+            .ok_or("RustGIS did not return the source layer ID.")?;
+        // Project Raster in RustGIS 0.9 takes a layer name rather than a numeric ID.
+        let layers = host.call("host.layers", json!({}))?;
+        let source_name = layers
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|layer| layer["id"].as_u64() == Some(source_id))
+            .and_then(|layer| layer["name"].as_str())
+            .ok_or("RustGIS did not return the source layer name.")?;
+        let result = host.call(
+            "raster.project",
+            json!({
+                "layer": source_name, "crs": epsg, "cellSize": cell,
+                "extent": [west, south, east, north], "resampling": "bilinear",
+                "name": name, "path": projected_path
+            }),
+        );
+        host.call("layer.remove", json!({"layer": source_id}))?;
+        result?
+    };
     let mut messages = vec![attribution];
     let path = if smooth || fill {
         let grid = crate::geotiff::read(&projected_path)?;
@@ -427,7 +433,11 @@ pub(crate) fn download_dem(host: &mut dyn Call, params: &Value) -> Result<Value,
         host.call("layer.zoomTo", json!({"layer": output_id}))?;
     }
     result["tiles"] = json!(paths.len());
-    result["path"] = json!(path);
+    let target = crate::output::raster_target(params, "output", &path)?;
+    if target != path {
+        crate::output::publish(&[(&path, &target)])?;
+    }
+    result["path"] = json!(target);
     result["messages"] = json!(messages);
     for tile in paths {
         let _ = fs::remove_file(tile);

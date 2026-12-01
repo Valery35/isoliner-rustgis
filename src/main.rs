@@ -19,7 +19,10 @@ fn main() -> ExitCode {
         }
     };
     match std::env::args().nth(1).as_deref() {
-        Some("rustgis-plugin") => rustgis_kit::serve_stdio(&product),
+        Some("rustgis-plugin") => match isoliner_rustgis::session::serve(&product, std::io::stdin().lock(), std::io::stdout().lock()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
+        },
         Some("manifest") => match manifest(&product.catalog, MANIFEST) {
             Ok(text) => {
                 print!("{text}");

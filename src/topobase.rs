@@ -119,7 +119,7 @@ fn load(params: &J, lang: Lang) -> Result<(Vec<Layer>, serde_json::Map<String, J
             continue;
         }
         counts.insert((*key).to_owned(), json!(features.len()));
-        if !features.is_empty() {
+        if !features.is_empty() || crate::output::destination(params, &format!("out_{key}")).is_some() {
             let name = match lang {
                 Lang::Ru => ru,
                 Lang::En => en,
@@ -136,7 +136,7 @@ pub(crate) fn tool(values: &crate::tools::Values<'_>) -> Result<(J, Vec<String>)
             .tool
             .params
             .iter()
-            .map(|param| (param.key.clone(), values.get(&param.key)))
+            .map(|param| (param.key.to_ascii_lowercase(), values.get(&param.key)))
             .collect(),
     );
     let (layers, _) = load(&params, values.lang)?;
@@ -157,7 +157,7 @@ pub(crate) fn tool(values: &crate::tools::Values<'_>) -> Result<(J, Vec<String>)
             })
             .collect::<Vec<_>>();
         output.insert(
-            LAYERS[category].0.into(),
+            format!("OUT_{}", LAYERS[category].0.to_ascii_uppercase()),
             json!({"name":name,"features":features}),
         );
     }
@@ -189,11 +189,14 @@ pub(crate) fn declaration(manifest: &J) -> Result<rustgis_kit::catalog::Tool, St
     let fields = command["form"]
         .as_array()
         .ok_or("Missing OSM form fields")?;
-    let params = fields.iter().filter_map(|field| {
+    let mut params = fields.iter().filter_map(|field| {
         let label = field["label"].as_str()?;
         Some(json!({"key":field["name"],"kind":field["kind"],"optional":field["required"] != true,
             "label":{"en":label,"ru":translated(label)},"default":field["default"]}))
     }).collect::<Vec<_>>();
+    for (key,en,ru,_) in LAYERS {
+        params.push(json!({"key":format!("OUT_{}",key.to_ascii_uppercase()),"kind":"string","optional":true,"label":{"en":en,"ru":ru}}));
+    }
     let help = command["help"].as_str().unwrap_or_default();
     serde_json::from_value(json!({
         "name":"topobase_osm_tool","code":"2.02",

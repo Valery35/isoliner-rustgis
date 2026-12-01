@@ -2,8 +2,8 @@
 // Copyright (C) 2026 ООО «Информ++». Лицензия Apache 2.0.
 // SPDX-License-Identifier: Apache-2.0
 
-//! 2.09 Вершины и ямы: локальные экстремумы с фильтром превышения.
-//! Порт `topo_surface.py::peaks_pits` модуля QGIS.
+//! 2.06 Вершины и ямы: локальные экстремумы с фильтром превышения.
+//! Порт `topo_surface.py::find_extremes` модуля QGIS.
 //!
 //! 2.10 Демо-рельеф: детерминированный синтетический грид.
 //!
@@ -28,6 +28,82 @@ pub struct PeakPit {
     pub prominence: f64,
 }
 
+/// NumPy leaves the order of tied values up to the installed sorting backend.
+/// That order selects the representative of a flat summit in the QGIS provider.
+fn reference_order(group: &[&PeakPit], kind: Extremum) -> Option<Vec<usize>> {
+    use std::{
+        io::Write,
+        process::{Command, Stdio},
+    };
+    let root = crate::qgis_bridge::find_qgis().ok()?;
+    let python = crate::qgis_bridge::python_home(&root)
+        .ok()?
+        .join("python.exe");
+    let script = "import sys,numpy as n; a=n.frombuffer(sys.stdin.buffer.read(),dtype='<f8'); sys.stdout.buffer.write(n.argsort(a).astype('<u8').tobytes())";
+    let mut child = Command::new(python)
+        .args(["-I", "-c", script])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let mut bytes = Vec::with_capacity(group.len() * 8);
+    for p in group {
+        let v = if kind == Extremum::Peak { -p.z } else { p.z };
+        bytes.extend_from_slice(&v.to_le_bytes());
+    }
+    child.stdin.take()?.write_all(&bytes).ok()?;
+    let result = child.wait_with_output().ok()?;
+    if !result.status.success() || result.stdout.len() != bytes.len() {
+        return None;
+    }
+    result
+        .stdout
+        .chunks_exact(8)
+        .map(|b| {
+            let index = u64::from_le_bytes(b.try_into().ok()?) as usize;
+            (index < group.len()).then_some(index)
+        })
+        .collect()
+}
+
+/// Sliding minimum and maximum along one axis. Each cell enters each queue once.
+fn window_range(
+    length: usize,
+    radius: usize,
+    mut read: impl FnMut(usize) -> (f64, f64),
+    mut write: impl FnMut(usize, f64, f64),
+) {
+    use std::collections::VecDeque;
+    let mut lows: VecDeque<(usize, f64)> = VecDeque::new();
+    let mut highs: VecDeque<(usize, f64)> = VecDeque::new();
+    let mut next = 0;
+    for center in 0..length {
+        while next < length && next <= center.saturating_add(radius) {
+            let (low, high) = read(next);
+            while lows.back().is_some_and(|&(_, v)| v >= low) {
+                lows.pop_back();
+            }
+            while highs.back().is_some_and(|&(_, v)| v <= high) {
+                highs.pop_back();
+            }
+            lows.push_back((next, low));
+            highs.push_back((next, high));
+            next += 1;
+        }
+        let first = center.saturating_sub(radius);
+        while lows.front().is_some_and(|&(i, _)| i < first) {
+            lows.pop_front();
+        }
+        while highs.front().is_some_and(|&(i, _)| i < first) {
+            highs.pop_front();
+        }
+        if let (Some(&(_, low)), Some(&(_, high))) = (lows.front(), highs.front()) {
+            write(center, low, high);
+        }
+    }
+}
+
 /// Локальные экстремумы с фильтром превышения.
 /// z — растр (rows × cols), nodata — пропуск, window — окно (нечётное),
 /// min_prominence — минимальное превышение.
@@ -39,74 +115,86 @@ pub fn peaks_pits(
     window: usize,
     min_prominence: f64,
 ) -> Vec<PeakPit> {
-    let w = if window.is_multiple_of(2) { window + 1 } else { window };
-    let half = (w / 2) as isize;
-    let mut out = Vec::new();
-
-    for r in 0..rows {
-        for c in 0..cols {
-            let k = r * cols + c;
-            if z[k] == nodata || !z[k].is_finite() {
+    let half = (window / 2).min(cols.max(rows));
+    let mut horizontal = vec![(0., 0.); z.len()];
+    for row in 0..rows {
+        window_range(
+            cols,
+            half,
+            |col| {
+                let v = z[row * cols + col];
+                if v == nodata || !v.is_finite() {
+                    (f64::INFINITY, f64::NEG_INFINITY)
+                } else {
+                    (v, v)
+                }
+            },
+            |col, low, high| horizontal[row * cols + col] = (low, high),
+        );
+    }
+    let mut vertical = vec![(0., 0.); z.len()];
+    for col in 0..cols {
+        window_range(
+            rows,
+            half,
+            |row| horizontal[row * cols + col],
+            |row, low, high| vertical[row * cols + col] = (low, high),
+        );
+    }
+    let mut candidates = Vec::new();
+    for row in 0..rows {
+        for col in 0..cols {
+            let value = z[row * cols + col];
+            if !value.is_finite() || value == nodata {
                 continue;
             }
-            let zc = z[k];
-            let mut is_peak = true;
-            let mut is_pit = true;
-            let mut min_neighbor = f64::INFINITY;
-            let mut max_neighbor = f64::NEG_INFINITY;
-
-            for dr in -half..=half {
-                for dc in -half..=half {
-                    if dr == 0 && dc == 0 {
-                        continue;
-                    }
-                    let nr = r as isize + dr;
-                    let nc = c as isize + dc;
-                    if nr < 0 || nr >= rows as isize || nc < 0 || nc >= cols as isize {
-                        continue;
-                    }
-                    let nk = nr as usize * cols + nc as usize;
-                    if z[nk] == nodata || !z[nk].is_finite() {
-                        continue;
-                    }
-                    let zn = z[nk];
-                    if zn >= zc {
-                        is_peak = false;
-                    }
-                    if zn <= zc {
-                        is_pit = false;
-                    }
-                    min_neighbor = min_neighbor.min(zn);
-                    max_neighbor = max_neighbor.max(zn);
-                }
+            let (low, high) = vertical[row * cols + col];
+            if high - low < min_prominence {
+                continue;
             }
-
-            if is_peak && min_neighbor.is_finite() {
-                let prom = zc - min_neighbor;
-                if prom >= min_prominence {
-                    out.push(PeakPit {
-                        kind: Extremum::Peak,
-                        row: r,
-                        col: c,
-                        z: zc,
-                        prominence: prom,
-                    });
-                }
-            }
-            if is_pit && max_neighbor.is_finite() {
-                let prom = max_neighbor - zc;
-                if prom >= min_prominence {
-                    out.push(PeakPit {
-                        kind: Extremum::Pit,
-                        row: r,
-                        col: c,
-                        z: zc,
-                        prominence: prom,
+            for (bound, kind) in [(high, Extremum::Peak), (low, Extremum::Pit)] {
+                if value == bound {
+                    candidates.push(PeakPit {
+                        kind,
+                        row,
+                        col,
+                        z: value,
+                        prominence: high - low,
                     });
                 }
             }
         }
     }
+    let mut out = Vec::new();
+    for kind in [Extremum::Peak, Extremum::Pit] {
+        let mut group: Vec<_> = candidates.iter().filter(|p| p.kind == kind).collect();
+        let row_order = group.clone();
+        group.sort_by(|a, b| {
+            if kind == Extremum::Peak {
+                b.z.total_cmp(&a.z)
+            } else {
+                a.z.total_cmp(&b.z)
+            }
+        });
+        if group.windows(2).any(|p| p[0].z == p[1].z)
+            && let Some(order) = reference_order(&row_order, kind)
+        {
+            group = order.into_iter().map(|i| row_order[i]).collect();
+        }
+        let mut taken = vec![false; rows * cols];
+        for p in group {
+            if taken[p.row * cols + p.col] {
+                continue;
+            }
+            out.push(p.clone());
+            for r in p.row.saturating_sub(half)..=p.row.saturating_add(half).min(rows - 1) {
+                taken[r * cols + p.col.saturating_sub(half)
+                    ..=r * cols + p.col.saturating_add(half).min(cols - 1)]
+                    .fill(true);
+            }
+        }
+    }
+    out.sort_by(|a, b| b.prominence.total_cmp(&a.prominence));
     out
 }
 

@@ -101,7 +101,21 @@ fn form_parameters(id: &str, values: &J) -> Result<J, String> {
     Ok(J::Object(params))
 }
 
-fn find_qgis() -> Result<PathBuf, String> {
+pub(crate) fn python_home(root: &Path) -> Result<PathBuf, String> {
+    fs::read_dir(root.join("apps"))
+        .map_err(|e| e.to_string())?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with("Python"))
+        })
+        .filter(|path| path.join("Lib/encodings").is_dir())
+        .max()
+        .ok_or_else(|| "Python runtime not found under QGIS apps".to_owned())
+}
+
+pub(crate) fn find_qgis() -> Result<PathBuf, String> {
     if let Some(root) = env::var_os("ISOLINER_QGIS_ROOT") {
         let root = PathBuf::from(root);
         return root
@@ -313,17 +327,7 @@ fn run_inner(
     let payload = json!({"algorithm":algorithm,"directory":dir,"plugin_parent":plugin_parent,"params":params,"project":p["project"],"form":from_form || file_form,"file_form":file_form, "overpass_endpoints":crate::topobase::ENDPOINTS});
     fs::write(&request, payload.to_string()).map_err(|e| e.to_string())?;
     fs::write(&script, include_str!("qgis_worker.py")).map_err(|e| e.to_string())?;
-    let python_home = fs::read_dir(root.join("apps"))
-        .map_err(|e| e.to_string())?
-        .flatten()
-        .map(|entry| entry.path())
-        .filter(|path| {
-            path.file_name()
-                .is_some_and(|name| name.to_string_lossy().starts_with("Python"))
-        })
-        .filter(|path| path.join("Lib/encodings").is_dir())
-        .max()
-        .ok_or("Python runtime not found under QGIS apps")?;
+    let python_home = python_home(&root)?;
     let path = env::join_paths(
         [
             prefix.join("bin"),

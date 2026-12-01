@@ -55,6 +55,9 @@ def run(request):
         return {"schema": schema}
     directory = Path(request["directory"])
     params = request["params"]
+    # SGS always writes a probability grid when the user supplies a threshold.
+    if request["algorithm"] == "sgsim" and params.get("THRESHOLD") not in (None, "") and not params.get("OUT_PROB"):
+        params["OUT_PROB"] = "TEMPORARY_OUTPUT" if request.get("form") else True
     definitions = {p.name(): p for p in algorithm.parameterDefinitions()}
     unknown = sorted(params.keys() - definitions.keys())
     if unknown:

@@ -592,7 +592,7 @@ fn river_network_adds_lines() {
 }
 
 #[test]
-fn peaks_pits_adds_two_layers() {
+fn peaks_pits_exports_point_z_and_relief() {
     let dir = std::env::temp_dir().join(format!("isoliner-pp-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let src = dir.join("extrema.tif");
@@ -608,13 +608,15 @@ fn peaks_pits_adds_two_layers() {
         Lang::En,
     )
     .unwrap();
-    assert_eq!(host.layers.len(), 2);
-    assert_eq!(host.layers[0].0, "Peaks");
-    assert_eq!(host.layers[1].0, "Pits");
-    assert_eq!(host.layers[0].1["features"].as_array().unwrap().len(), 1);
-    assert_eq!(host.layers[1].1["features"].as_array().unwrap().len(), 1);
-    let report = out["report"].as_str().unwrap();
-    assert!(report.contains("Peaks: 1, pits: 1"), "{report}");
+    assert_eq!(host.added.len(), 1);
+    let fc: J = serde_json::from_slice(&std::fs::read(&host.added[0]).unwrap()).unwrap();
+    let features = fc["features"].as_array().unwrap();
+    for (kind, height) in [("peak",20.0),("pit",0.0)] {
+        let f = features.iter().find(|f| f["properties"]["kind"] == kind && f["properties"]["z"] == height).unwrap();
+        assert_eq!(f["geometry"]["coordinates"][2], height);
+        assert_eq!(f["properties"]["drop"], 20.0);
+    }
+    assert!(out["report"].as_str().unwrap().contains("Peaks:"));
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -860,17 +862,20 @@ fn snap_elevations_writes_z() {
             z[r * 5 + c] = 10.0 - r as f32;
         }
     }
-    write_grid(&src, &z, 5, 5, 1.0, 0.0, 0.0);
+    write_grid(&src, &z, 5, 5, 1.0, 4.0, 2.25);
     let mut host = Fake::default();
     host.rasters.insert("dem".into(), src);
-    let out = raster_cmd::snap_elevations(
-        &mut host,
-        &json!({"points": "wells", "dem": "dem", "sampling": "Bilinear"}),
-        Lang::En,
-    )
-    .unwrap();
-    assert_eq!(host.layers.len(), 1);
-    assert!(out["report"].as_str().unwrap().contains("Elevation read at"));
+    for (mode, expected) in [("Bilinear", 8.25), ("Nearest", 8.0)] {
+        let reply = raster_cmd::snap_elevations(
+            &mut host,
+            &json!({"points":"wells", "dem":"dem", "sampling":mode}),
+            Lang::En,
+        ).unwrap();
+        let layer = &host.layers.last().unwrap().1;
+        assert_eq!(layer["features"][0]["properties"]["z"], expected);
+        assert!(layer["features"][1]["properties"]["z"].is_null());
+        assert!(reply["report"].as_str().unwrap().contains("Elevation read at 1 of 9"));
+    }
     std::fs::remove_dir_all(&dir).ok();
 }
 
