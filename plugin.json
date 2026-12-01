@@ -1,7 +1,7 @@
 {
   "id": "isoliner",
   "name": "Isoliner",
-  "version": "0.1.44",
+  "version": "0.1.45",
   "description": "Isoliner tools for RustGIS: declustering, variograms and cross-validation for kriging, contours, drillhole grades and fractal dimension. They compute as in the Isoliner plugin for QGIS and take the same fields.",
   "author": "Inform++ LLC",
   "license": "Apache-2.0",

@@ -324,7 +324,11 @@ fn run_inner(
     let script = dir.join("worker.py");
     let stem = id.strip_prefix("processing-").unwrap_or(id);
     let algorithm = stem.strip_suffix("-qgis").unwrap_or(stem).replace('-', "_");
-    let payload = json!({"algorithm":algorithm,"directory":dir,"plugin_parent":plugin_parent,"params":params,"project":p["project"],"form":from_form || file_form,"file_form":file_form, "overpass_endpoints":crate::topobase::ENDPOINTS});
+    let show_sections = algorithm == "drillholes_on_section" && p["add_outputs"].as_bool().unwrap_or(true);
+    if show_sections {
+        fs::write(dir.join("section_sheets.py"), include_str!("section_sheets.py")).map_err(|e| e.to_string())?;
+    }
+    let payload = json!({"algorithm":algorithm,"directory":dir,"plugin_parent":plugin_parent,"params":params,"project":p["project"],"form":from_form || file_form,"file_form":file_form, "show_sections":show_sections, "overpass_endpoints":crate::topobase::ENDPOINTS});
     fs::write(&request, payload.to_string()).map_err(|e| e.to_string())?;
     fs::write(&script, include_str!("qgis_worker.py")).map_err(|e| e.to_string())?;
     let python_home = python_home(&root)?;
@@ -427,11 +431,29 @@ fn run_inner(
             }
         }
     }
+    let mut layouts = Vec::new();
+    for path in result["section_sheets"].as_array().into_iter().flatten().filter_map(J::as_str) {
+        match host.call("layout.import", json!({"path":path})) {
+            Ok(layout) => layouts.push(layout),
+            Err(error) => lines.push(format!("RustGIS: {error} ({path})")),
+        }
+    }
+    if let Some(first) = layouts.first() {
+        if layouts.len() > 1 {
+            host.call("layout.activate", json!({"layout":first["layout"]}))?;
+        }
+        let label = match lang { Lang::Ru => "Открыт макет", Lang::En => "Opened layout" };
+        lines.push(format!("{label}: {}", first["name"].as_str().unwrap_or("4.02")));
+    }
     let values = &result["values"];
     if let Some(values) = values.as_object() {
         for (label, value) in values {
             lines.push(format!("{label} = {value}"));
         }
     }
-    Ok(json!({"outputs":outputs,"values":values,"report":lines.join("\n"),"messages":lines}))
+    let mut answer = json!({"outputs":outputs,"values":values,"report":lines.join("\n"),"messages":lines});
+    if show_sections {
+        answer["layouts"] = json!(layouts);
+    }
+    Ok(answer)
 }

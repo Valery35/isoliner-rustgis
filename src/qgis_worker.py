@@ -207,7 +207,14 @@ def run(request):
             outputs.append(dict(key=key, label=label, path=str(path), importable=importable, reason=reason))
     values = {key: value for key, value in result.items()
               if isinstance(value, (int, float)) and math.isfinite(value)}
-    return dict(outputs=outputs, values=values, messages=feedback.messages)
+    result = dict(outputs=outputs, values=values, messages=feedback.messages)
+    if request.get("show_sections"):
+        from section_sheets import section_sheets
+        try:
+            result["section_sheets"] = section_sheets(outputs, directory)
+        except Exception as error:
+            feedback.pushWarning(f"4.02: {error}")
+    return result
 
 
 def main():
