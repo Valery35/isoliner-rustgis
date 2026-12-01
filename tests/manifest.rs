@@ -112,11 +112,9 @@ fn manifest_tools_follow_tools_json() {
         assert!(visible.insert(title.split_whitespace().next().unwrap()), "duplicate: {title}");
         assert!(!title.contains("(files)") && !title.contains("full QGIS form"));
     }
-    let tab = m["tab"].to_string();
     for command in m["commands"].as_array().unwrap() {
         let label = command["label"].as_str().unwrap();
-        if label.starts_with(|c: char| c.is_ascii_digit())
-            && tab.contains(&command["id"].to_string()) {
+        if label.starts_with(|c: char| c.is_ascii_digit()) {
             assert!(visible.insert(label.split_whitespace().next().unwrap()), "duplicate: {label}");
         }
     }
@@ -242,7 +240,7 @@ fn check_tab(m: &J) {
         ("landxml-demo", "landxml-demo-file"),
     ] {
         assert!(!seen.contains(ribbon_id));
-        assert!(commands.contains(&ribbon_id));
+        assert!(!commands.contains(&ribbon_id));
         assert!(
             m["tools"]
                 .as_array()
@@ -254,28 +252,45 @@ fn check_tab(m: &J) {
 }
 
 #[test]
-fn processing_forms_cover_every_qgis_parameter() {
+fn public_processing_forms_cover_every_qgis_parameter() {
     let source: Vec<rustgis_kit::catalog::Tool> =
         serde_json::from_str(include_str!("../data/processing_forms.json")).unwrap();
     let m: J = serde_json::from_slice(&std::fs::read(path()).unwrap()).unwrap();
     for algorithm in source {
         let code = format!("{} ", algorithm.code);
-        let covered = ["tools", "commands"].iter().any(|section| {
-            m[section].as_array().unwrap().iter().any(|entry| {
-                let (title, fields) = if *section == "tools" {
-                    (&entry["name"], &entry["params"])
-                } else {
-                    (&entry["label"], &entry["form"])
-                };
-                title.as_str().is_some_and(|label| label.starts_with(&code))
-                    && fields.as_array().is_some_and(|fields| {
-                        algorithm.params.iter().all(|p| fields.iter().any(|f| {
-                            let name = f["name"].as_str().unwrap_or("");
-                            name.strip_prefix("q_").unwrap_or(name).eq_ignore_ascii_case(&p.key)
-                        }))
-                    })
-            })
-        });
-        assert!(covered, "Missing full form for {}", algorithm.code);
+        let mut entries = m["tools"].as_array().unwrap().iter()
+            .map(|entry| (&entry["name"], &entry["params"]))
+            .chain(m["commands"].as_array().unwrap().iter()
+                .map(|entry| (&entry["label"], &entry["form"])))
+            .filter(|(title, _)| title.as_str().is_some_and(|label| label.starts_with(&code)));
+        let (_, fields) = entries.next().unwrap();
+        assert!(entries.next().is_none(), "Duplicate search result for {code}");
+        let names: Vec<_> = fields.as_array().unwrap().iter()
+            .filter_map(|field| field["name"].as_str())
+            .map(|name| name.strip_prefix("q_").unwrap_or(name)).collect();
+        for param in &algorithm.params {
+            let key = param.key.as_str();
+            let equivalent: &[&str] = match (algorithm.code.as_str(), key) {
+                ("2.01" | "2.02", "EXTENT") => &["west", "south", "east", "north"],
+                ("2.01", "TARGET_CRS") => &["target_epsg"],
+                ("2.01", "GEM15_BAND") => &["gem_band"],
+                ("2.02", k) if k.starts_with("GET_") => &[&k[4..]],
+                ("2.06", "RADIUS") => &["window"],
+                ("2.06", "MIN_DROP") => &["min_prominence"],
+                ("8.03", "VARIANTS") => &["variant"],
+                // These native tools deliver their results directly to the project or result table.
+                ("1.11" | "2.01" | "2.06" | "4.11" | "7.03" | "7.04", "OUTPUT")
+                | ("2.02", "OUT_WATERCOURSES" | "OUT_WATERBODIES" | "OUT_PEAKS" | "OUT_BREAKS" | "OUT_COASTLINE")
+                | ("2.05", "OUT_SLOPE" | "OUT_ASPECT")
+                | ("2.08", "OUTPUT_BUILD" | "OUTPUT_CHECK")
+                | ("7.05", "OUT_RIVERS" | "OUT_BASIN" | "OUT_COAST")
+                | ("8.03", "FOLDER") => &[],
+                _ => &[key],
+            };
+            for expected in equivalent {
+                assert!(names.iter().any(|name| name.eq_ignore_ascii_case(expected)),
+                    "Missing {code}{key} ({expected})");
+            }
+        }
     }
 }

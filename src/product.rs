@@ -20,6 +20,15 @@ pub const TOOLS_JSON: &str = include_str!("../fixtures/tools.json");
 /// Основа `plugin.json` без раздела `tools`.
 pub const MANIFEST: &str = include_str!("../plugin.json");
 
+/// Internal commands supply native tool forms without registering duplicate search results.
+pub(crate) fn command_catalog() -> Result<J, String> {
+    let mut manifest: J = serde_json::from_str(MANIFEST).map_err(|e| e.to_string())?;
+    let internal: Vec<J> = serde_json::from_str(include_str!("../data/internal_commands.json"))
+        .map_err(|e| e.to_string())?;
+    manifest["commands"].as_array_mut().ok_or("Missing commands")?.extend(internal);
+    Ok(manifest)
+}
+
 pub const OPTIONS: Options = Options {
     toolbox: "Isoliner",
     offered: tools::OFFERED,
@@ -113,7 +122,7 @@ pub fn catalog() -> Result<Catalog, String> {
         .map_err(|e| e.to_string())?;
     catalog.tools.extend(processing);
     tools::file_runs::extend(&mut catalog.tools)?;
-    let manifest = serde_json::from_str(MANIFEST).map_err(|e| e.to_string())?;
+    let manifest = command_catalog()?;
     catalog.tools.push(crate::topobase::declaration(&manifest)?);
     // Use the reference algorithm title for each visible tool, including native implementations.
     let titles: std::collections::HashMap<_, _> = catalog.tools.iter()

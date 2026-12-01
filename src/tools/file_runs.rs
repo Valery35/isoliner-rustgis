@@ -1,6 +1,6 @@
 use crate::{
     geotiff,
-    product::{Isoliner, MANIFEST},
+    product::Isoliner,
     raster_cmd::run_dir,
     tools::Values,
 };
@@ -45,7 +45,7 @@ pub fn definition(name: &str) -> Option<String> {
 }
 
 pub fn extend(tools: &mut Vec<Tool>) -> Result<(), String> {
-    let manifest: J = serde_json::from_str(MANIFEST).map_err(|e| e.to_string())?;
+    let manifest = crate::product::command_catalog()?;
     let translated = |s: &str| manifest["i18n"]["ru"][s].as_str().unwrap_or(s).to_owned();
     for id in COMMANDS {
         let cmd = manifest["commands"]

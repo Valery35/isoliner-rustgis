@@ -39,7 +39,7 @@ pub(crate) const ALGORITHMS: &[&str] = &[
 ];
 
 fn form_parameters(id: &str, values: &J) -> Result<J, String> {
-    let manifest: J = serde_json::from_str(crate::product::MANIFEST).map_err(|e| e.to_string())?;
+    let manifest = crate::product::command_catalog()?;
     let fields = manifest["commands"]
         .as_array()
         .into_iter()
