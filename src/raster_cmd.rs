@@ -3065,7 +3065,10 @@ pub fn raster_to_isolines(host: &mut dyn Call, params: &J, lang: Lang) -> Result
     let g = export_raster(host, input, &dir)?;
     let (x0, y0) = g.origin();
     let opts = crate::isolines::ContourOptions {
-        levels: Vec::new(),
+        levels: params["levels"].as_str().unwrap_or("").split_whitespace()
+            .map(|s| s.parse::<f64>().ok().filter(|z| z.is_finite())
+                .ok_or_else(|| format!("Invalid contour level: {s}")))
+            .collect::<Result<Vec<_>, _>>()?,
         interval,
         base,
         nodata: g.nodata.unwrap_or(f64::NAN),
@@ -3077,15 +3080,23 @@ pub fn raster_to_isolines(host: &mut dyn Call, params: &J, lang: Lang) -> Result
     }
     let lines = crate::isolines::contour_lines(&g.z, g.height, g.width, &levels, &opts);
     let mut features = Vec::new();
+    let field = params["field_name"].as_str().filter(|s| !s.trim().is_empty()).unwrap_or("level");
+    let min_length = params["min_length"].as_f64().unwrap_or(0.0);
+    let add_z = params["add_z"].as_bool().unwrap_or(false);
     for l in &lines {
-        let coords: Vec<J> = l.xy.chunks(2).map(|p| json!([p[0], p[1]])).collect();
+        let length: f64 = l.xy.windows(4).step_by(2)
+            .map(|p| (p[2] - p[0]).hypot(p[3] - p[1])).sum();
+        if length < min_length { continue; }
+        let coords: Vec<J> = l.xy.chunks_exact(2).map(|p| {
+            if add_z { json!([p[0], p[1], l.level]) } else { json!([p[0], p[1]]) }
+        }).collect();
         if coords.len() < 2 {
             continue;
         }
         features.push(json!({
             "type": "Feature",
             "geometry": {"type": "LineString", "coordinates": coords},
-            "properties": {"level": l.level}
+            "properties": {(field): l.level}
         }));
     }
     let name = t(lang, "Изолинии", "Isolines");

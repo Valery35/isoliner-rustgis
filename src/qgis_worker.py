@@ -69,6 +69,8 @@ def run(request):
         if project_path and not project.read(project_path.strip()):
             raise ValueError("Unable to open the QGIS project")
         specified = params.get("LAYERS", [])
+        if request.get("file_form") and isinstance(specified, str):
+            specified = [s.strip() for s in specified.replace(";", "\n").splitlines() if s.strip()]
         if isinstance(specified, str):
             specified = [specified]
         if not isinstance(specified, list) or not all(isinstance(item, str) for item in specified):
@@ -84,13 +86,40 @@ def run(request):
             layer_ids.append(layer.id())
         if layer_ids:
             params["LAYERS"] = layer_ids
+    destinations = set()
+    folders = set()
     for key, parameter in definitions.items():
         if not parameter.isDestination():
+            if request.get("file_form") and isinstance(params.get(key), str):
+                text = params[key].strip()
+                if not text:
+                    params.pop(key)
+                elif parameter.type() == "multilayer" or (
+                    parameter.type() == "field" and parameter.allowMultiple()
+                ):
+                    params[key] = [s.strip() for s in text.replace(";", "\n").splitlines() if s.strip()]
             continue
         default_output = ((not request.get("form") and request["algorithm"] != "categorical_indicator")
                           or not parameter.flags() & Qgis.ProcessingParameterFlag.Optional
                           or parameter.createByDefault())
         requested = params.get(key, default_output)
+        if request.get("form") and isinstance(requested, str):
+            requested = requested.strip()
+            if requested == "TEMPORARY_OUTPUT":
+                requested = True
+            elif not requested:
+                requested = False
+            else:
+                target = Path(requested).expanduser()
+                if not target.is_absolute() or target.exists() or target in destinations:
+                    raise ValueError(f"{key}: select a new absolute output path: {target}")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                destinations.add(target.resolve())
+                if isinstance(parameter, QgsProcessingParameterFolderDestination):
+                    target.mkdir()
+                    folders.add(target.resolve())
+                params[key] = str(target)
+                continue
         if requested is False or requested is None:
             if not parameter.flags() & Qgis.ProcessingParameterFlag.Optional:
                 raise ValueError("Required output: " + key)
@@ -149,7 +178,9 @@ def run(request):
             if not path.is_file():
                 continue
             path = path.resolve()
-            if not path.is_relative_to(directory.resolve()):
+            requested_path = Path(params.get(key)) if isinstance(params.get(key), str) else None
+            if not (path.is_relative_to(directory.resolve()) or requested_path in destinations
+                    or path.parent in folders):
                 continue
             importable = False
             reason = "file output"

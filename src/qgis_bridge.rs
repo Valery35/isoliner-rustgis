@@ -161,7 +161,58 @@ fn bind(host: &mut dyn Call, value: &mut J, dir: &Path, seq: &mut usize) -> Resu
     Ok(())
 }
 
+pub(crate) fn run_file_form(
+    algorithm: &str,
+    tool: &rustgis_kit::catalog::Tool,
+    values: &J,
+    lang: Lang,
+) -> Result<(J, Vec<String>), String> {
+    struct Files;
+    impl Call for Files {
+        fn call(&mut self, op: &str, _: J) -> Result<J, String> {
+            Err(format!("Unexpected host call in file form: {op}"))
+        }
+    }
+    let mut params = serde_json::Map::new();
+    for field in &tool.params {
+        if let Some(value) = values.get(&field.key).or(field.default.as_ref()) {
+            params.insert(field.key.clone(), value.clone());
+        }
+    }
+    let reply = run_inner(
+        &mut Files,
+        algorithm,
+        &json!({"parameters":params, "add_outputs":false}),
+        lang,
+        true,
+    )?;
+    let rows = reply["outputs"].as_array().into_iter().flatten().map(|o|
+        json!({"values":{"result":o["label"].as_str().or(o["key"].as_str()),"path":o["path"]}}))
+        .collect::<Vec<_>>();
+    let messages = reply["messages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(J::as_str)
+        .map(str::to_owned)
+        .collect();
+    Ok((
+        json!({"FILES":{"name":tool.display_name(lang),"geometry":"none","features":rows}}),
+        messages,
+    ))
+}
+
 pub(crate) fn run(host: &mut dyn Call, id: &str, p: &J, lang: Lang) -> Result<J, String> {
+    run_inner(host, id, p, lang, false)
+}
+
+fn run_inner(
+    host: &mut dyn Call,
+    id: &str,
+    p: &J,
+    lang: Lang,
+    file_form: bool,
+) -> Result<J, String> {
     let root = find_qgis()?;
     let plugin_parent = env::var_os("ISOLINER_QGIS_PLUGIN_PARENT")
         .map(PathBuf::from)
@@ -202,24 +253,31 @@ pub(crate) fn run(host: &mut dyn Call, id: &str, p: &J, lang: Lang) -> Result<J,
     }
     if let Some(obj) = params.as_object_mut() {
         let mut seq = 0;
-        if id == "composition-on-section" {
-            for (input, band) in [
+        let algorithm = id.strip_prefix("processing-").unwrap_or(id);
+        let bands: &[(&str, &str)] = match algorithm {
+            "composition-on-section" => &[
                 ("TOP", "TOP_BAND"),
                 ("BOTTOM", "BOTTOM_BAND"),
                 ("COMP", "COMP_BAND"),
-            ] {
-                if obj
-                    .get(input)
-                    .is_some_and(|raster| raster["layer"].is_string() && raster["raster"] == true)
-                {
-                    let selected = obj.get(band).filter(|band| !band.is_null()).cloned();
-                    if let Some(raster) = obj.get_mut(input) {
-                        if let Some(selected) = selected {
-                            raster["band"] = selected;
-                        }
+            ],
+            "exceedance-probability" => &[("ESTIMATE", "BAND_EST"), ("STDERR", "BAND_SE")],
+            "raster-to-isolines" => &[("INPUT", "BAND")],
+            "box-counting" | "fractal-dimension" => &[("RASTER", "BAND")],
+            "kriging-external-drift" => &[("DRIFT_RASTER", "DRIFT_BAND")],
+            _ => &[],
+        };
+        for &(input, band) in bands {
+            if obj
+                .get(input)
+                .is_some_and(|raster| raster["layer"].is_string() && raster["raster"] == true)
+            {
+                let selected = obj.get(band).filter(|band| !band.is_null()).cloned();
+                if let Some(raster) = obj.get_mut(input) {
+                    if let Some(selected) = selected {
+                        raster["band"] = selected;
                     }
-                    obj.insert(band.to_owned(), json!(1));
                 }
+                obj.insert(band.to_owned(), json!(1));
             }
         }
         for value in obj.values_mut() {
@@ -229,8 +287,9 @@ pub(crate) fn run(host: &mut dyn Call, id: &str, p: &J, lang: Lang) -> Result<J,
     let request = dir.join("request.json");
     let response = dir.join("response.json");
     let script = dir.join("worker.py");
-    let algorithm = id.strip_suffix("-qgis").unwrap_or(id).replace('-', "_");
-    let payload = json!({"algorithm":algorithm,"directory":dir,"plugin_parent":plugin_parent,"params":params,"project":p["project"],"form":from_form});
+    let stem = id.strip_prefix("processing-").unwrap_or(id);
+    let algorithm = stem.strip_suffix("-qgis").unwrap_or(stem).replace('-', "_");
+    let payload = json!({"algorithm":algorithm,"directory":dir,"plugin_parent":plugin_parent,"params":params,"project":p["project"],"form":from_form || file_form,"file_form":file_form});
     fs::write(&request, payload.to_string()).map_err(|e| e.to_string())?;
     fs::write(&script, include_str!("qgis_worker.py")).map_err(|e| e.to_string())?;
     let path = env::join_paths(

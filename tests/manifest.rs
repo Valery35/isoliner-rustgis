@@ -237,3 +237,30 @@ fn check_tab(m: &J) {
         );
     }
 }
+
+#[test]
+fn processing_forms_cover_every_qgis_parameter() {
+    let source: Vec<rustgis_kit::catalog::Tool> =
+        serde_json::from_str(include_str!("../data/processing_forms.json")).unwrap();
+    let m: J = serde_json::from_slice(&std::fs::read(path()).unwrap()).unwrap();
+    for algorithm in source {
+        let code = format!("{} ", algorithm.code);
+        let covered = ["tools", "commands"].iter().any(|section| {
+            m[section].as_array().unwrap().iter().any(|entry| {
+                let (title, fields) = if *section == "tools" {
+                    (&entry["name"], &entry["params"])
+                } else {
+                    (&entry["label"], &entry["form"])
+                };
+                title.as_str().is_some_and(|label| label.starts_with(&code))
+                    && fields.as_array().is_some_and(|fields| {
+                        algorithm.params.iter().all(|p| fields.iter().any(|f| {
+                            let name = f["name"].as_str().unwrap_or("");
+                            name.strip_prefix("q_").unwrap_or(name).eq_ignore_ascii_case(&p.key)
+                        }))
+                    })
+            })
+        });
+        assert!(covered, "Missing full form for {}", algorithm.code);
+    }
+}

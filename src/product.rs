@@ -41,9 +41,11 @@ pub mod tab {
         help: Some(l("Grids, kriging and isolines", "Гриды, кригинг и изолинии")),
         layout: None,
         items: &[
+            Item::Command("processing-geophysprofiles"),
             Item::Command("kriging-2d"),
             Item::Command("minimum-curvature"),
             Item::Command("mba-grid"),
+            Item::Command("processing-raster-to-isolines"),
             Item::Command("raster-to-isolines"),
             Item::Command("variogram-map"),
             Item::Command("surface-graft"),
@@ -71,6 +73,14 @@ pub mod tab {
         help: Some(l("Flow, networks and catchments", "Сток, сети и водосборы")),
         layout: None,
         items: &[
+            Item::Command("processing-flow-d8"),
+            Item::Command("processing-river-network"),
+            Item::Command("processing-basins"),
+            Item::Command("processing-gauge-report"),
+            Item::Command("processing-ditch-catchment"),
+            Item::Command("processing-catchment-stats"),
+            Item::Command("processing-downhill-trace"),
+            Item::Command("processing-import-section-table"),
             Item::Command("flow-d8"),
             Item::Command("river-network"),
             Item::Command("import-section-table"),
@@ -88,6 +98,9 @@ pub mod tab {
         help: Some(l("Contours, breaklines and DEM cleanup", "Горизонтали, бровки и чистка ЦМР")),
         layout: None,
         items: &[
+            Item::Command("processing-slope-aspect"),
+            Item::Command("processing-peaks-extract"),
+            Item::Command("processing-contoursplit"),
             Item::Command("bridge-removal"),
             Item::Command("snap-elevations"),
             Item::Command("snap-elevations-qgis"),
@@ -106,7 +119,9 @@ pub mod tab {
         icon: Some("chart"),
         help: Some(l("Probability and groundwater flow", "Вероятность и подземный поток")),
         layout: None,
-        items: &[Item::Command("probability-threshold"), Item::Command("flow-gradient"), Item::Command("darcy-flux"),
+        items: &[
+            Item::Command("processing-exceedance-probability"),
+            Item::Command("processing-densitydemo"),Item::Command("probability-threshold"), Item::Command("flow-gradient"), Item::Command("darcy-flux"),
         ],
     };
 
@@ -116,6 +131,9 @@ pub mod tab {
         help: None,
         layout: None,
         items: &[
+            Item::Command("processing-plast-reference-template"),
+            Item::Command("processing-attitude-from-trace"),
+            Item::Command("processing-bed-grades-at-collars"),
             Item::Command("section-along-line"),
             Item::Command("section-demo"),
             Item::Command("trace-attitude"),
@@ -128,6 +146,8 @@ pub mod tab {
         help: None,
         layout: None,
         items: &[
+            Item::Command("processing-stack-check"),
+            Item::Command("processing-fold-map"),
             Item::Command("stack-check"),
             Item::Command("model-manifest"),
             Item::Command("fold-map"),
@@ -140,6 +160,9 @@ pub mod tab {
         help: Some(l("Tilt, curvature and strain", "Наклоны, кривизна и деформации")),
         layout: None,
         items: &[
+            Item::Command("processing-subsidence-tilt-curvature"),
+            Item::Command("processing-subsidence-horizontal"),
+            Item::Command("processing-subsidence-demo"),
             Item::Command("subsidence-tilt-curvature"),
             Item::Command("subsidence-horizontal"),
             Item::Command("subsidence-demo"),
@@ -155,6 +178,11 @@ pub mod tab {
         )),
         layout: None,
         items: &[
+            Item::Command("processing-fractal-dimension"),
+            Item::Command("processing-box-counting"),
+            Item::Command("processing-line-dimension"),
+            Item::Command("processing-minkowski-dimension"),
+            Item::Command("processing-fractal-demo"),
             Item::Command("fractal-dimension"),
             Item::Command("box-counting"),
         ],
@@ -165,7 +193,8 @@ pub mod tab {
         icon: Some("table"),
         help: None,
         layout: None,
-        items: &[Item::Command("landxml-read"), Item::Command("landxml-write")],
+        items: &[
+            Item::Command("processing-landxml-demo"),Item::Command("landxml-read"), Item::Command("landxml-write")],
     };
 
     static QGIS_COMPAT: Menu = Menu {
@@ -174,6 +203,11 @@ pub mod tab {
         help: Some(l("Commands that use the installed QGIS Isoliner", "Команды, использующие установленный Isoliner для QGIS")),
         layout: None,
         items: &[
+            Item::Command("section-along-line-qgis"),
+            Item::Command("section-demo-qgis"),
+            Item::Command("model-manifest-qgis"),
+            Item::Command("landxml-read-qgis"),
+            Item::Command("landxml-write-qgis"),
             Item::Command("dem-download"),
             Item::Command("topo-demo-relief"),
             Item::Command("categorical-indicator"),
@@ -268,6 +302,9 @@ pub fn home() -> std::path::PathBuf {
 /// 64 полей на инструмент, поэтому все поля 1.09 идут в окно.
 pub fn catalog() -> Result<Catalog, String> {
     let mut catalog=Catalog::parse(TOOLS_JSON)?;
+    let processing: Vec<Tool> = serde_json::from_str(include_str!("../data/processing_forms.json"))
+        .map_err(|e| e.to_string())?;
+    catalog.tools.extend(processing);
     tools::file_runs::extend(&mut catalog.tools)?;
     let manifest = serde_json::from_str(MANIFEST).map_err(|e| e.to_string())?;
     catalog.tools.push(crate::topobase::declaration(&manifest)?);
@@ -300,6 +337,10 @@ impl Product for Isoliner {
     }
 
     fn compute(&self, tool: &Tool, values: &J, lang: Lang) -> Result<(J, Vec<String>), Failure> {
+        if let Some(algorithm) = tool.name.strip_prefix("processing_") {
+            return crate::qgis_bridge::run_file_form(algorithm, tool, values, lang)
+                .map_err(Failure::Run);
+        }
         if tool.name == "topobase_osm_tool" {
             return crate::topobase::tool(&tools::Values::new(tool, values, lang)).map_err(Failure::Run);
         }
@@ -322,6 +363,12 @@ impl Product for Isoliner {
 
     fn command(&self, host: &mut dyn Call, req: &J, lang: Lang) -> J {
         match req["id"].as_str().unwrap_or("") {
+            id if id.starts_with("processing-") => {
+                match crate::qgis_bridge::run(host, id, &req["params"], lang) {
+                    Ok(value) => json!({"ok":value}),
+                    Err(error) => json!({"error":error}),
+                }
+            }
             "dem-pick-area" => {
                 let Some(bounds) = dem_map_bounds(req) else {
                     return json!({"error": "Select a rectangle on the map."});
