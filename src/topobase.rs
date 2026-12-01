@@ -3,9 +3,10 @@ use rustgis_kit::{Call, Lang};
 use serde_json::{Value as J, json};
 use std::process::Command;
 
-const ENDPOINTS: [&str; 2] = [
+pub(crate) const ENDPOINTS: [&str; 3] = [
     "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
 ];
 
 const LAYERS: [(&str, &str, &str, &[&str]); 5] = [

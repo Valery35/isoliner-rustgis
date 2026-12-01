@@ -54,7 +54,7 @@ fn manifest_tools_follow_tools_json() {
         assert_eq!(&m["i18n"]["ru"][k], v, "нет перевода: {k}");
     }
     // каждый предложенный инструмент есть в описаниях и в манифесте
-    assert_eq!(tools.len(), OPTIONS.offered.len());
+    assert_eq!(tools.len(), isoliner_rustgis::tools::PANE.len());
     for name in OPTIONS.offered {
         assert!(kit.tool(name).is_some(), "{name} нет в tools.json");
     }
@@ -106,6 +106,21 @@ fn manifest_tools_follow_tools_json() {
     }
     assert_eq!(group_by_number.len(), 9);
     check_tab(&m);
+    let mut visible = std::collections::BTreeSet::new();
+    for tool in &tools {
+        let title = tool["name"].as_str().unwrap();
+        assert!(visible.insert(title.split_whitespace().next().unwrap()), "duplicate: {title}");
+        assert!(!title.contains("(files)") && !title.contains("full QGIS form"));
+    }
+    let tab = m["tab"].to_string();
+    for command in m["commands"].as_array().unwrap() {
+        let label = command["label"].as_str().unwrap();
+        if label.starts_with(|c: char| c.is_ascii_digit())
+            && tab.contains(&command["id"].to_string()) {
+            assert!(visible.insert(label.split_whitespace().next().unwrap()), "duplicate: {label}");
+        }
+    }
+    assert_eq!(visible.len(), 80);
     let codes: std::collections::BTreeSet<_> = m["commands"]
         .as_array()
         .unwrap()

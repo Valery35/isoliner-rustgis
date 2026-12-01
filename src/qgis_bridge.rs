@@ -52,6 +52,20 @@ fn form_parameters(id: &str, values: &J) -> Result<J, String> {
         let Some(name) = field["name"].as_str() else {
             continue;
         };
+        if let Some(key) = name.strip_prefix("file_") {
+            if let Some(text) = values[name]
+                .as_str()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                let path = Path::new(text);
+                if !path.is_absolute() || !path.is_file() {
+                    return Err(format!("{}: {}", field["label"], text));
+                }
+                params.insert(key.to_ascii_uppercase(), json!(path));
+            }
+            continue;
+        }
         let Some(key) = name.strip_prefix("q_") else {
             continue;
         };
@@ -186,9 +200,14 @@ pub(crate) fn run_file_form(
         lang,
         true,
     )?;
-    let rows = reply["outputs"].as_array().into_iter().flatten().map(|o|
-        json!({"values":{"result":o["label"].as_str().or(o["key"].as_str()),"path":o["path"]}}))
-        .collect::<Vec<_>>();
+    let mut rows = Vec::new();
+    for output in reply["outputs"].as_array().into_iter().flatten() {
+        let label = output["label"].as_str().or(output["key"].as_str());
+        rows.push(json!({"values":{"result":label, "path":output["path"]}}));
+    }
+    for (key, value) in reply["values"].as_object().into_iter().flatten() {
+        rows.push(json!({"values":{"result":key, "value":value}}));
+    }
     let messages = reply["messages"]
         .as_array()
         .into_iter()
@@ -237,8 +256,10 @@ fn run_inner(
         || p["parameters"]
             .as_str()
             .is_some_and(|s| s.trim().is_empty()))
-        && p.as_object()
-            .is_some_and(|obj| obj.keys().any(|key| key.starts_with("q_")));
+        && p.as_object().is_some_and(|obj| {
+            obj.keys()
+                .any(|key| key.starts_with("q_") || key.starts_with("file_"))
+        });
     let mut params = match &p["parameters"] {
         J::String(s) if !s.trim().is_empty() => {
             serde_json::from_str::<J>(s).map_err(|e| e.to_string())?
@@ -289,21 +310,9 @@ fn run_inner(
     let script = dir.join("worker.py");
     let stem = id.strip_prefix("processing-").unwrap_or(id);
     let algorithm = stem.strip_suffix("-qgis").unwrap_or(stem).replace('-', "_");
-    let payload = json!({"algorithm":algorithm,"directory":dir,"plugin_parent":plugin_parent,"params":params,"project":p["project"],"form":from_form || file_form,"file_form":file_form});
+    let payload = json!({"algorithm":algorithm,"directory":dir,"plugin_parent":plugin_parent,"params":params,"project":p["project"],"form":from_form || file_form,"file_form":file_form, "overpass_endpoints":crate::topobase::ENDPOINTS});
     fs::write(&request, payload.to_string()).map_err(|e| e.to_string())?;
     fs::write(&script, include_str!("qgis_worker.py")).map_err(|e| e.to_string())?;
-    let path = env::join_paths(
-        [
-            prefix.join("bin"),
-            root.join("apps/qt6/bin"),
-            root.join("bin"),
-        ]
-        .into_iter()
-        .chain(env::split_paths(&env::var_os("PATH").unwrap_or_default())),
-    )
-    .map_err(|e| e.to_string())?;
-    let qt = env::join_paths([prefix.join("qtplugins"), root.join("apps/qt6/plugins")])
-        .map_err(|e| e.to_string())?;
     let python_home = fs::read_dir(root.join("apps"))
         .map_err(|e| e.to_string())?
         .flatten()
@@ -315,6 +324,19 @@ fn run_inner(
         .filter(|path| path.join("Lib/encodings").is_dir())
         .max()
         .ok_or("Python runtime not found under QGIS apps")?;
+    let path = env::join_paths(
+        [
+            prefix.join("bin"),
+            root.join("apps/qt6/bin"),
+            root.join("bin"),
+            python_home.join("Scripts"),
+        ]
+        .into_iter()
+        .chain(env::split_paths(&env::var_os("PATH").unwrap_or_default())),
+    )
+    .map_err(|e| e.to_string())?;
+    let qt = env::join_paths([prefix.join("qtplugins"), root.join("apps/qt6/plugins")])
+        .map_err(|e| e.to_string())?;
     let exec = Command::new(root.join("bin/python.exe"))
         .args([&script, &request, &response])
         .env("PATH", path)
@@ -323,6 +345,7 @@ fn run_inner(
         .env("QT_QPA_PLATFORM", "offscreen")
         .env("PYTHONPATH", prefix.join("python"))
         .env("PYTHONHOME", python_home)
+        .env("OSGEO4W_ROOT", &root)
         .env("PYTHONUTF8", "1")
         .env("GDAL_DATA", root.join("apps/gdal/share/gdal"))
         .env("GDAL_DRIVER_PATH", root.join("apps/gdal/lib/gdalplugins"))
@@ -400,5 +423,11 @@ fn run_inner(
             }
         }
     }
-    Ok(json!({"outputs":outputs,"report":lines.join("\n"),"messages":lines}))
+    let values = &result["values"];
+    if let Some(values) = values.as_object() {
+        for (label, value) in values {
+            lines.push(format!("{label} = {value}"));
+        }
+    }
+    Ok(json!({"outputs":outputs,"values":values,"report":lines.join("\n"),"messages":lines}))
 }

@@ -1152,7 +1152,7 @@ pub fn topo2raster(
             &pin,
             &pval,
             &barrier,
-            iters - (iters / 2).max(5) + 1,
+            (iters + 1).saturating_sub((iters / 2).max(5)),
             &streams_flat,
             min_drop,
             &stream_bnds,

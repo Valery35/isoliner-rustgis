@@ -1,6 +1,8 @@
 """Run an installed Isoliner Processing algorithm with a private QGIS project."""
 import contextlib
+from functools import partial
 import json
+import math
 import os
 from pathlib import Path
 import sys
@@ -200,7 +202,9 @@ def run(request):
                     importable = True
             label = definitions[key].description() if key in definitions else key
             outputs.append(dict(key=key, label=label, path=str(path), importable=importable, reason=reason))
-    return dict(outputs=outputs, messages=feedback.messages)
+    values = {key: value for key, value in result.items()
+              if isinstance(value, (int, float)) and math.isfinite(value)}
+    return dict(outputs=outputs, values=values, messages=feedback.messages)
 
 
 def main():

@@ -66,7 +66,7 @@ for lang in ("en", "ru"):
         code, title = alg.displayName().split(" ", 1)
         name = "processing_" + alg.name()
         tool = forms.setdefault(name, dict(code=code, name=name, title={}, help={}, params=[]))
-        tool["title"][lang] = title + (" (полная форма QGIS)" if lang == "ru" else " (full QGIS form)")
+        tool["title"][lang] = title
         tool["help"][lang] = ("Расчёт через QGIS Processing. Выберите входные файлы и укажите выходы."
                               if lang == "ru" else "Run with QGIS Processing. Select input files and output destinations.")
         for i, p in enumerate(alg.parameterDefinitions()):

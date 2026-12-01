@@ -461,7 +461,8 @@ pub fn minimum_curvature(host: &mut dyn Call, params: &J, lang: Lang) -> Result<
         .iter()
         .map(|&v| if v.is_finite() { v as f32 } else { NODATA as f32 })
         .collect();
-    let grid = geotiff::Grid::from_geotransform(nx, ny, xmin, ymin, cell);
+    let mut grid = geotiff::Grid::from_geotransform(nx, ny, xmin, ymin, cell);
+    grid.set_layer_crs(&geo)?;
     geotiff::write_like(&path, &grid, &out32, NODATA)?;
     add_raster(host, &path)?;
 
@@ -850,7 +851,8 @@ pub fn kriging_2d(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, Stri
         .iter()
         .map(|&v| if v.is_finite() { v as f32 } else { NODATA as f32 })
         .collect();
-    let grid = geotiff::Grid::from_geotransform(nx, ny, xmin, ymin, cell);
+    let mut grid = geotiff::Grid::from_geotransform(nx, ny, xmin, ymin, cell);
+    grid.set_layer_crs(&geo)?;
     geotiff::write_like(&out_path, &grid, &out32, NODATA)?;
     add_raster(host, &out_path)?;
 
@@ -2426,7 +2428,8 @@ pub fn topo_demo_pit(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, S
     let cell = params["cell"].as_f64().unwrap_or(1.0).max(1e-6);
     let dir = run_dir("topo-demo-pit")?;
     let z = crate::topo_form::demo_quarry(rows, cols);
-    let grid = geotiff::Grid::from_geotransform(cols, rows, 0.0, 0.0, cell);
+    let mut grid = geotiff::Grid::from_geotransform(cols, rows, 500000.0, 6500000.0 - rows as f64 * cell, cell);
+    grid.set_utm(32640);
     let z32: Vec<f32> = z.iter().map(|&v| v as f32).collect();
     let path = dir.join(format!("{}.tif", t(lang, "Демо-карьер", "Demo quarry")));
     geotiff::write_like(&path, &grid, &z32, NODATA)?;
@@ -2872,7 +2875,7 @@ pub fn topo2raster_cmd(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J,
         return Err(t(lang, "Не выбрано поле отметки.", "No elevation field is chosen.").to_string());
     }
     let cell = params["cell"].as_f64().unwrap_or(0.0);
-    let iterations = params["iterations"].as_u64().unwrap_or(0).max(1) as usize;
+    let iterations = params["iterations"].as_u64().unwrap_or(30).max(1) as usize;
     let min_drop = params["min_drop"].as_f64().unwrap_or(0.0);
     let depth_tol = params["depth_tol"].as_f64().unwrap_or(0.0);
     let dir = run_dir("topo2raster")?;
@@ -2925,7 +2928,8 @@ pub fn topo2raster_cmd(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J,
         Some(min_drop),
         Some(depth_tol),
     )?;
-    let grid = geotiff::Grid::from_geotransform(cols, rows, x0, y_top - rows as f64 * cell, cell);
+    let mut grid = geotiff::Grid::from_geotransform(cols, rows, x0, y_top - rows as f64 * cell, cell);
+    grid.set_layer_crs(&fc)?;
     let z32: Vec<f32> = z.iter().map(|&v| v as f32).collect();
     let path = dir.join(format!("{}.tif", t(lang, "Рельеф из горизонталей", "Relief from contours")));
     geotiff::write_like(&path, &grid, &z32, NODATA)?;
@@ -3042,7 +3046,8 @@ pub fn mba_grid(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, String
     let xs: Vec<f64> = (0..nx).map(|i| xmin + (i as f64 + 0.5) * cell).collect();
     let ys: Vec<f64> = (0..ny).map(|j| ymax - (j as f64 + 0.5) * cell).collect();
     let (z, _shape) = crate::mba::evaluate_grid(&fit, &[xs, ys]);
-    let grid = geotiff::Grid::from_geotransform(nx, ny, xmin, ymin, cell);
+    let mut grid = geotiff::Grid::from_geotransform(nx, ny, xmin, ymin, cell);
+    grid.set_layer_crs(&fc)?;
     let z32: Vec<f32> = z.iter().map(|&v| v as f32).collect();
     let path = dir.join(format!("{}.tif", t(lang, "MBA-грид", "MBA grid")));
     geotiff::write_like(&path, &grid, &z32, NODATA)?;
@@ -3172,8 +3177,9 @@ pub fn variogram_map_cmd(host: &mut dyn Call, params: &J, lang: Lang) -> Result<
     }
     let path = dir.join(format!("{}.tif", t(lang, "Вариограммная карта", "Variogram map")));
     geotiff::write_like(&path, &grid, &z32, NODATA)?;
-    add_raster(host, &path)?;
+    // This plot uses lag offsets, independent of the map coordinates.
     let lines = vec![
+        format!("{} — {}", t(lang, "Карта в координатах расстояния", "Raster in lag coordinates"), path.display()),
         pyfmt::format(
             t(lang, "Точек: %d, бинов: %d, шаг %.4g.", "Points: %d, bins: %d, lag %.4g."),
             &[Arg::from(m.n_used as f64), Arg::from(n_bins as f64), Arg::from(m.cell)],
@@ -3183,7 +3189,7 @@ pub fn variogram_map_cmd(host: &mut dyn Call, params: &J, lang: Lang) -> Result<
             &[Arg::from(m.azimuth), Arg::from(m.anis), Arg::from(m.range_major)],
         ),
     ];
-    Ok(json!({"report": lines.join("\n"), "messages": lines}))
+    Ok(json!({"path":path,"report": lines.join("\n"), "messages": lines}))
 }
 
 /// 7.01 Фрактальная размерность поверхности: команда `fractal-dimension`.
@@ -3396,6 +3402,9 @@ pub fn surface_graft(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, S
     let dir = run_dir("surface-graft")?;
     let fine = export_raster_as(host, fine_layer, &dir, "fine")?;
     let regional = export_raster_as(host, reg_layer, &dir, "regional")?;
+    if !fine.same_crs(&regional) {
+        return Err(t(lang, "Приведите обе поверхности к одной системе координат.", "Reproject both surfaces into the same CRS.").into());
+    }
     let fine_cell = fine.cell.0.max(fine.cell.1);
     let reg_cell = regional.cell.0.max(regional.cell.1);
 
@@ -3446,7 +3455,8 @@ pub fn surface_graft(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, S
     }
     let (x0, y_top, nx, ny) =
         crate::dem_merge::grid_from_extent(xmin, ymin, xmax, ymax, cell)?;
-    let out_grid = geotiff::Grid::from_geotransform(nx, ny, x0, y_top - ny as f64 * cell, cell);
+    let mut out_grid = geotiff::Grid::from_geotransform(nx, ny, x0, y_top - ny as f64 * cell, cell);
+    out_grid.copy_crs_from(&fine);
 
     // Обе поверхности на сетку результата.
     let rule_fine = crate::dem_merge::resample_rule(fine_cell, cell);

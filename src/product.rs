@@ -35,203 +35,6 @@ pub mod tab {
         Label { en, ru }
     }
 
-    static GRID: Menu = Menu {
-        label: l("Grid and isolines", "Грид и изолинии"),
-        icon: Some("catalog"),
-        help: Some(l("Grids, kriging and isolines", "Гриды, кригинг и изолинии")),
-        layout: None,
-        items: &[
-            Item::Command("processing-geophysprofiles"),
-            Item::Command("kriging-2d"),
-            Item::Command("minimum-curvature"),
-            Item::Command("mba-grid"),
-            Item::Command("processing-raster-to-isolines"),
-            Item::Command("raster-to-isolines"),
-            Item::Command("variogram-map"),
-            Item::Command("surface-graft"),
-        ],
-    };
-
-    static TERRAIN: Menu = Menu {
-        label: l("Terrain", "Рельеф"),
-        icon: Some("relief"),
-        help: Some(l("Relief from a DEM", "Рельеф по ЦМР")),
-        layout: None,
-        items: &[
-            Item::Command("dem-glo30"),
-            Item::Panel,
-            Item::Command("topo2raster"),
-            Item::Command("fill-depressions"),
-            Item::Command("slope-aspect"),
-            Item::Command("peaks-pits"),
-        ],
-    };
-
-    static HYDRO: Menu = Menu {
-        label: l("Hydrology", "Гидрология"),
-        icon: Some("chart"),
-        help: Some(l("Flow, networks and catchments", "Сток, сети и водосборы")),
-        layout: None,
-        items: &[
-            Item::Command("processing-flow-d8"),
-            Item::Command("processing-river-network"),
-            Item::Command("processing-basins"),
-            Item::Command("processing-gauge-report"),
-            Item::Command("processing-ditch-catchment"),
-            Item::Command("processing-catchment-stats"),
-            Item::Command("processing-downhill-trace"),
-            Item::Command("processing-import-section-table"),
-            Item::Command("flow-d8"),
-            Item::Command("river-network"),
-            Item::Command("import-section-table"),
-            Item::Command("basins"),
-            Item::Command("gauge-report"),
-            Item::Command("ditch-catchment"),
-            Item::Command("catchment-stats"),
-            Item::Command("downhill-trace"),
-        ],
-    };
-
-    static PREP: Menu = Menu {
-        label: l("Diagnostics and cleanup", "Диагностика и правка"),
-        icon: Some("table"),
-        help: Some(l("Contours, breaklines and DEM cleanup", "Горизонтали, бровки и чистка ЦМР")),
-        layout: None,
-        items: &[
-            Item::Command("processing-slope-aspect"),
-            Item::Command("processing-peaks-extract"),
-            Item::Command("processing-contoursplit"),
-            Item::Command("bridge-removal"),
-            Item::Command("snap-elevations"),
-            Item::Command("snap-elevations-qgis"),
-            Item::Command("terrace-smooth"),
-            Item::Command("contour-residual"),
-            Item::Command("terracing-check"),
-            Item::Command("breakline-candidates"),
-            Item::Command("breakline-pairs"),
-            Item::Command("cut-fill"),
-            Item::Command("topo-demo-pit"),
-        ],
-    };
-
-    static EXTRA: Menu = Menu {
-        label: l("Additional analysis", "Дополнительные"),
-        icon: Some("chart"),
-        help: Some(l("Probability and groundwater flow", "Вероятность и подземный поток")),
-        layout: None,
-        items: &[
-            Item::Command("processing-exceedance-probability"),
-            Item::Command("processing-densitydemo"),Item::Command("probability-threshold"), Item::Command("flow-gradient"), Item::Command("darcy-flux"),
-        ],
-    };
-
-    static SECTION: Menu = Menu {
-        label: l("Sections", "Разрез"),
-        icon: Some("table"),
-        help: None,
-        layout: None,
-        items: &[
-            Item::Command("processing-plast-reference-template"),
-            Item::Command("processing-attitude-from-trace"),
-            Item::Command("processing-bed-grades-at-collars"),
-            Item::Command("section-along-line"),
-            Item::Command("section-demo"),
-            Item::Command("trace-attitude"),
-        ],
-    };
-
-    static GEOLOGY: Menu = Menu {
-        label: l("5. Geological model", "5. Геологическая модель"),
-        icon: Some("table"),
-        help: None,
-        layout: None,
-        items: &[
-            Item::Command("processing-stack-check"),
-            Item::Command("processing-fold-map"),
-            Item::Command("stack-check"),
-            Item::Command("model-manifest"),
-            Item::Command("fold-map"),
-        ],
-    };
-
-    static SUBS: Menu = Menu {
-        label: l("Subsidence", "Оседания"),
-        icon: Some("measure"),
-        help: Some(l("Tilt, curvature and strain", "Наклоны, кривизна и деформации")),
-        layout: None,
-        items: &[
-            Item::Command("processing-subsidence-tilt-curvature"),
-            Item::Command("processing-subsidence-horizontal"),
-            Item::Command("processing-subsidence-demo"),
-            Item::Command("subsidence-tilt-curvature"),
-            Item::Command("subsidence-horizontal"),
-            Item::Command("subsidence-demo"),
-        ],
-    };
-
-    static FRACTAL: Menu = Menu {
-        label: l("Fractals", "Фракталы"),
-        icon: Some("chart"),
-        help: Some(l(
-            "Fractal dimension of surfaces and masks",
-            "Фрактальная размерность поверхностей и масок",
-        )),
-        layout: None,
-        items: &[
-            Item::Command("processing-fractal-dimension"),
-            Item::Command("processing-box-counting"),
-            Item::Command("processing-line-dimension"),
-            Item::Command("processing-minkowski-dimension"),
-            Item::Command("processing-fractal-demo"),
-            Item::Command("fractal-dimension"),
-            Item::Command("box-counting"),
-        ],
-    };
-
-    static EXCHANGE: Menu = Menu {
-        label: l("LandXML exchange", "LandXML"),
-        icon: Some("table"),
-        help: None,
-        layout: None,
-        items: &[
-            Item::Command("processing-landxml-demo"),Item::Command("landxml-read"), Item::Command("landxml-write")],
-    };
-
-    static QGIS_COMPAT: Menu = Menu {
-        label: l("QGIS Processing commands", "QGIS Processing"),
-        icon: Some("table"),
-        help: Some(l("Commands that use the installed QGIS Isoliner", "Команды, использующие установленный Isoliner для QGIS")),
-        layout: None,
-        items: &[
-            Item::Command("section-along-line-qgis"),
-            Item::Command("section-demo-qgis"),
-            Item::Command("model-manifest-qgis"),
-            Item::Command("landxml-read-qgis"),
-            Item::Command("landxml-write-qgis"),
-            Item::Command("dem-download"),
-            Item::Command("topo-demo-relief"),
-            Item::Command("categorical-indicator"),
-            Item::Command("kriging-external-drift"),
-            Item::Command("sgsim"),
-            Item::Command("vardensity"),
-            Item::Command("ikedkdemo"),
-            Item::Command("drillholes-on-section"),
-            Item::Command("composition-on-section"),
-            Item::Command("section-intersect-grids"),
-            Item::Command("section-intersect-vectors"),
-            Item::Command("section-intersect-tin"),
-            Item::Command("section-project-objects"),
-            Item::Command("section-unproject"),
-            Item::Command("shaft-unwrap"),
-            Item::Command("stack-demo"),
-            Item::Command("stack-build"),
-            Item::Command("stack-fix"),
-            Item::Command("rating-curve"),
-            Item::Command("flood-extent"),
-            Item::Command("demo-river"),
-        ],
-    };
-
     static HELP: Menu = Menu {
         label: l("Help", "Справка"),
         icon: Some("about"),
@@ -241,51 +44,55 @@ pub mod tab {
     };
 
     pub static TAB: Tab = Tab {
-        label: l("Isoliner", "Isoliner"),
+        label: l("Isoliner", "Изолайнер"),
         groups: &[
-            Group {
-                label: l("1. Grids and kriging", "1. Гриды и кригинг"),
-                layout: Layout::Large,
-                items: &[Item::Menu(&GRID)],
-            },
             Group {
                 label: l("2. Topography", "2. Топография"),
                 layout: Layout::Large,
-                items: &[Item::Menu(&TERRAIN), Item::Menu(&PREP)],
+                items: &[
+                    Item::Command("dem-glo30"),
+                    Item::Panel,
+                    Item::Command("snap-elevations"),
+                ],
             },
             Group {
                 label: l("3. Additional tools", "3. Дополнительные инструменты"),
                 layout: Layout::Large,
-                items: &[Item::Menu(&EXTRA)],
-            },
-            Group {
-                label: l("4–5. Sections and geology", "4–5. Разрез и геология"),
-                layout: Layout::Large,
-                items: &[Item::Menu(&SECTION), Item::Menu(&GEOLOGY)],
-            },
-            Group {
-                label: l("6. Hydrology", "6. Гидрология"),
-                layout: Layout::Large,
-                items: &[Item::Menu(&HYDRO)],
-            },
-            Group {
-                label: l("7. Fractal analysis", "7. Фрактальный анализ"),
-                layout: Layout::Large,
-                items: &[Item::Menu(&FRACTAL)],
-            },
-            Group {
-                label: l("8. Exchange and compatibility", "8. Обмен и совместимость"),
-                layout: Layout::Large,
                 items: &[
-                    Item::Menu(&EXCHANGE),
-                    Item::Menu(&QGIS_COMPAT),
-                    Item::Menu(&HELP),
+                    Item::Command("categorical-indicator"),
+                    Item::Command("kriging-external-drift"),
+                    Item::Command("sgsim"),
                 ],
             },
             Group {
-                label: l("9. Subsidence", "9. Оседания"),
+                label: l("4. Section", "4. Разрез"),
                 layout: Layout::Large,
-                items: &[Item::Menu(&SUBS)],
+                items: &[
+                    Item::Command("section-along-line-qgis"),
+                    Item::Command("drillholes-on-section"),
+                    Item::Command("composition-on-section"),
+                    Item::Command("section-intersect-grids"),
+                    Item::Command("section-intersect-vectors"),
+                    Item::Command("section-intersect-tin"),
+                    Item::Command("section-project-objects"),
+                    Item::Command("section-unproject"),
+                    Item::Command("shaft-unwrap"),
+                ],
+            },
+            Group {
+                label: l("5. Geological model", "5. Геологическая модель"),
+                layout: Layout::Large,
+                items: &[
+                    Item::Command("stack-build"),
+                    Item::Command("model-manifest-qgis"),
+                ],
+            },
+            Group {
+                label: l("Help", "Справка"),
+                layout: Layout::Large,
+                items: &[
+                    Item::Menu(&HELP),
+                ],
             },
         ],
     };
@@ -308,6 +115,34 @@ pub fn catalog() -> Result<Catalog, String> {
     tools::file_runs::extend(&mut catalog.tools)?;
     let manifest = serde_json::from_str(MANIFEST).map_err(|e| e.to_string())?;
     catalog.tools.push(crate::topobase::declaration(&manifest)?);
+    // Use the reference algorithm title for each visible tool, including native implementations.
+    let titles: std::collections::HashMap<_, _> = catalog.tools.iter()
+        .filter(|t| t.name.starts_with("processing_"))
+        .map(|t| (t.code.clone(), t.title.clone())).collect();
+    for tool in &mut catalog.tools {
+        if tools::PANE.contains(&tool.name.as_str())
+            && let Some(title) = titles.get(&tool.code)
+        {
+            tool.title = title.clone();
+            tool.title.ru = match tool.code.as_str() {
+                "1.01" => "Двумерный кригинг",
+                "1.02" => "Интерполяция методом минимальной кривизны",
+                "1.03" => "Интерполяция мультисеточными B-сплайнами (MBA)",
+                "1.06" => "Экспериментальная вариограмма",
+                "2.02" => "Загрузка топоосновы OpenStreetMap",
+                "2.09" => "Невязки между горизонталями и ЦМР",
+                "2.10" => "Проверка ступенчатости ЦМР",
+                "2.14" => "Сопоставление бровок и подошв",
+                "3.09" => "Пример данных для индикаторного кригинга и кригинга с дрейфом",
+                "5.02" => "Пример пачки пластов",
+                "7.02" => "Фрактальная размерность маски методом подсчёта ячеек",
+                "8.01" => "Импорт LandXML",
+                "8.02" => "Экспорт LandXML",
+                "8.03" => "Примеры файлов LandXML",
+                _ => title.ru.trim_end_matches(" (демо)"),
+            }.to_owned();
+        }
+    }
     Ok(catalog)
 }
 
@@ -628,7 +463,7 @@ impl Product for Isoliner {
             "help-guide" => crate::guide::run(lang, &req["params"]),
             id @ ("about" | "about-website" | "about-source" | "about-issues" | "about-support"
                 | "about-manual" | "about-history" | "about-releases" | "about-journal") => {
-                crate::about::run(host, id, lang, &self.catalog.version, OPTIONS.offered.len())
+                crate::about::run(host, id, lang, &self.catalog.version, tools::PANE.len())
             }
             id => no_command(id, lang),
         }
@@ -659,7 +494,7 @@ pub(crate) fn qgis_group(code: &str) -> Option<(&'static str, &'static str)> {
 }
 
 pub fn tool_declarations(catalog: &Catalog) -> (Vec<J>, Map<String, J>) {
-    let (mut tools, mut ru) = rustgis_kit::manifest::tools_section(catalog, &OPTIONS);
+    let (mut tools, mut ru) = rustgis_kit::manifest::tools_section(catalog, &Options { offered: tools::PANE, ..OPTIONS });
     let codes: std::collections::HashMap<_, _> = catalog
         .tools.iter().map(|tool| (tool.rg_id(), tool.code.as_str())).collect();
     for tool in tools.iter_mut() {

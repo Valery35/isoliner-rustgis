@@ -31,6 +31,7 @@ fn render(manifest: &J, lang: Lang) -> String {
     let get = |entry: &J, key: &str| {
         escape(&translate(entry[key].as_str().unwrap_or("")).replace('\n', " "))
     };
+    let tab = manifest["tab"].to_string();
     let mut cards: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     for (kind, title, help, fields) in [
         ("tools", "name", "summary", "params"),
@@ -47,7 +48,10 @@ fn render(manifest: &J, lang: Lang) -> String {
                 continue;
             }
             let id = entry["id"].as_str().unwrap_or("");
-            let compatibility = ALGORITHMS.contains(&id);
+            if kind == "commands" && !tab.contains(&entry["id"].to_string()) {
+                continue;
+            }
+            let compatibility = ALGORITHMS.contains(&id) || id.starts_with("processing-");
             let mode = if compatibility {
                 "QGIS Processing"
             } else if kind == "tools" {
@@ -63,8 +67,8 @@ fn render(manifest: &J, lang: Lang) -> String {
             );
             if compatibility {
                 card.push_str(tr(lang,
-                    "<p>Требуются QGIS с PyQGIS и Isoliner для QGIS. Оставьте поле параметров JSON пустым, чтобы получить список полей. Затем передайте объект JSON с указанными ключами.</p>",
-                    "<p>Requires QGIS with PyQGIS and Isoliner for QGIS. Leave the JSON parameters blank to list the fields, then supply a JSON object using those keys.</p>",
+                    "<p>Требуются QGIS с PyQGIS и Isoliner для QGIS.</p>",
+                    "<p>Requires QGIS with PyQGIS and Isoliner for QGIS.</p>",
                 ));
                 if id.ends_with("-qgis") {
                     let _ = write!(
@@ -128,8 +132,8 @@ fn render(manifest: &J, lang: Lang) -> String {
         tr(lang, "English", "Русский")
     );
     html.push_str(tr(lang,
-        "<h2>Начало работы</h2><p>На вкладке Isoliner команды работают со слоями открытого проекта. Панель «Инструменты» содержит формы для векторных слоёв, таблиц и файлов. В RustGIS 0.8.0 для запуска из панели добавьте в проект хотя бы один слой. Файловые формы возвращают таблицу путей. Чтобы открыть результат на карте, выберите «Добавить данные».</p><h2>Примеры</h2><ul><li>От точек к горизонталям. Постройте грид по точкам с числовым полем <a href=\"#tool-1.01\">кригингом 1.01</a>, затем подайте полученный растр в <a href=\"#tool-1.04\">1.04</a> и задайте шаг изолиний в единицах значений растра.</li><li>От ЦМР к водосбору. Подготовьте ЦМР командой <a href=\"#tool-2.04\">2.04</a>, затем используйте <a href=\"#tool-6.01\">6.01</a> для расчёта направления и аккумуляции стока и <a href=\"#tool-6.03\">6.03</a> для выделения бассейнов по ЦМР.</li><li>Профиль рельефа. Откройте ЦМР и линию трассы, затем запустите <a href=\"#tool-4.01\">нативный профиль 4.01</a>. Для учебного набора используйте <a href=\"#tool-4.10\">демо 4.10</a>.</li></ul><h2>Указатель инструментов</h2>",
-        "<h2>Getting started</h2><p>Commands on the Isoliner tab work with layers in the current project. The Tools pane provides forms for vector layers, tables and files. In RustGIS 0.8.0, add at least one layer to the project before running a tool from the pane. File-based forms return a table of paths. Use Add Data to open an output on the map.</p><h2>Examples</h2><ul><li>From points to contours. Grid a numeric field from a point layer with <a href=\"#tool-1.01\">kriging 1.01</a>, then feed the raster into <a href=\"#tool-1.04\">1.04</a> and set the contour interval in raster value units.</li><li>From a DEM to basins. Prepare the DEM with <a href=\"#tool-2.04\">2.04</a>, use <a href=\"#tool-6.01\">6.01</a> to calculate flow direction and accumulation, and use <a href=\"#tool-6.03\">6.03</a> to delineate basins from the DEM.</li><li>Terrain profile. Open a DEM and a route line, then run the <a href=\"#tool-4.01\">native profile command 4.01</a>. For sample data, run <a href=\"#tool-4.10\">demo 4.10</a>.</li></ul><h2>Tool reference</h2>",
+        "<h2>Начало работы</h2><p>На вкладке Isoliner команды работают со слоями открытого проекта. Панель «Инструменты» содержит формы для векторных слоёв, таблиц и файлов. В RustGIS 0.8.0 для запуска из панели добавьте в проект хотя бы один слой. Файловые формы возвращают таблицу путей. Чтобы открыть результат на карте, выберите «Добавить данные».</p><h2>Примеры</h2><ul><li>От точек к горизонталям. Постройте грид по точкам с числовым полем <a href=\"#tool-1.01\">кригингом 1.01</a>, затем подайте полученный растр в <a href=\"#tool-1.04\">1.04</a> и задайте шаг изолиний в единицах значений растра.</li><li>От ЦМР к водосбору. Подготовьте ЦМР командой <a href=\"#tool-2.04\">2.04</a>, затем используйте <a href=\"#tool-6.01\">6.01</a> для расчёта направления и аккумуляции стока и <a href=\"#tool-6.03\">6.03</a> для выделения бассейнов по ЦМР.</li><li>Профиль рельефа. Откройте ЦМР и линию трассы, затем запустите <a href=\"#tool-4.01\">разрез по линии 4.01</a>. Для учебного набора используйте <a href=\"#tool-4.10\">демо 4.10</a>.</li></ul><h2>Указатель инструментов</h2>",
+        "<h2>Getting started</h2><p>Commands on the Isoliner tab work with layers in the current project. The Tools pane provides forms for vector layers, tables and files. In RustGIS 0.8.0, add at least one layer to the project before running a tool from the pane. File-based forms return a table of paths. Use Add Data to open an output on the map.</p><h2>Examples</h2><ul><li>From points to contours. Grid a numeric field from a point layer with <a href=\"#tool-1.01\">kriging 1.01</a>, then feed the raster into <a href=\"#tool-1.04\">1.04</a> and set the contour interval in raster value units.</li><li>From a DEM to basins. Prepare the DEM with <a href=\"#tool-2.04\">2.04</a>, use <a href=\"#tool-6.01\">6.01</a> to calculate flow direction and accumulation, and use <a href=\"#tool-6.03\">6.03</a> to delineate basins from the DEM.</li><li>Terrain profile. Open a DEM and a route line, then run the <a href=\"#tool-4.01\">section along a line 4.01</a>. For sample data, run <a href=\"#tool-4.10\">demo 4.10</a>.</li></ul><h2>Tool reference</h2>",
     ));
     html.push_str("<nav>");
     for section in 1..=9 {
@@ -206,7 +210,8 @@ mod tests {
         ] {
             assert!(guide.contains(&format!("<html lang=\"{language}\">")));
             assert!(guide.contains(&format!("href=\"{other_file}\"")));
-            assert_eq!(guide.matches(requirement).count(), ALGORITHMS.len());
+            assert!(guide.contains(requirement));
+            assert_eq!(guide.matches("<article>").count(), 80);
             assert!(guide.matches("id=\"tool-").count() >= 79);
             for anchor in guide.split("href=\"#").skip(1) {
                 let id = anchor.split('"').next().unwrap();

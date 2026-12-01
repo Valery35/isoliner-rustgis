@@ -3,8 +3,8 @@
   "code": "1.01",
   "name": "processing_kriging2d",
   "title": {
-   "en": "2D Kriging (points → raster) (full QGIS form)",
-   "ru": "2D Kriging (точки → растр) (полная форма QGIS)"
+   "en": "2D Kriging (points → raster)",
+   "ru": "2D Kriging (точки → растр)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -435,8 +435,8 @@
   "code": "1.02",
   "name": "processing_min_curvature",
   "title": {
-   "en": "Minimum curvature (points → raster) (full QGIS form)",
-   "ru": "Минимальная кривизна (точки → растр) (полная форма QGIS)"
+   "en": "Minimum curvature (points → raster)",
+   "ru": "Минимальная кривизна (точки → растр)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -602,8 +602,8 @@
   "code": "1.03",
   "name": "processing_mbagrid",
   "title": {
-   "en": "MBA: multilevel B-splines (points → raster) (full QGIS form)",
-   "ru": "MBA: мультисеточные B-сплайны (точки → растр) (полная форма QGIS)"
+   "en": "MBA: multilevel B-splines (points → raster)",
+   "ru": "MBA: мультисеточные B-сплайны (точки → растр)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -759,8 +759,8 @@
   "code": "1.04",
   "name": "processing_raster_to_isolines",
   "title": {
-   "en": "Isolines from raster (full QGIS form)",
-   "ru": "Изолинии из растра (полная форма QGIS)"
+   "en": "Isolines from raster",
+   "ru": "Изолинии из растра"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -1077,8 +1077,8 @@
   "code": "1.05",
   "name": "processing_declustering",
   "title": {
-   "en": "Declustering (weights) (full QGIS form)",
-   "ru": "Декластеризация (веса) (полная форма QGIS)"
+   "en": "Declustering (weights)",
+   "ru": "Декластеризация (веса)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -1219,8 +1219,8 @@
   "code": "1.06",
   "name": "processing_experimental_variogram",
   "title": {
-   "en": "Variogram (experimental) (full QGIS form)",
-   "ru": "Вариограмма (экспериментальная) (полная форма QGIS)"
+   "en": "Variogram (experimental)",
+   "ru": "Вариограмма (экспериментальная)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -1545,8 +1545,8 @@
   "code": "1.07",
   "name": "processing_variogram_map",
   "title": {
-   "en": "Variogram map (anisotropy) (full QGIS form)",
-   "ru": "Вариограммная карта (анизотропия) (полная форма QGIS)"
+   "en": "Variogram map (anisotropy)",
+   "ru": "Вариограммная карта (анизотропия)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -1662,8 +1662,8 @@
   "code": "1.08",
   "name": "processing_crossvalidation",
   "title": {
-   "en": "Variogram cross-validation (full QGIS form)",
-   "ru": "Кросс-валидация вариограммы (полная форма QGIS)"
+   "en": "Variogram cross-validation",
+   "ru": "Кросс-валидация вариограммы"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -1967,8 +1967,8 @@
   "code": "1.09",
   "name": "processing_method_crossvalidation",
   "title": {
-   "en": "Method cross-validation (LOO) (full QGIS form)",
-   "ru": "Кросс-валидация метода (LOO) (полная форма QGIS)"
+   "en": "Method cross-validation (LOO)",
+   "ru": "Кросс-валидация метода (LOO)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -2416,8 +2416,8 @@
   "code": "1.10",
   "name": "processing_examplewells",
   "title": {
-   "en": "Example wells (demo) (full QGIS form)",
-   "ru": "Пример скважин (демо) (полная форма QGIS)"
+   "en": "Example wells (demo)",
+   "ru": "Пример скважин (демо)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -2625,8 +2625,8 @@
   "code": "1.11",
   "name": "processing_geophysprofiles",
   "title": {
-   "en": "Example geophysical profiles (demo) (full QGIS form)",
-   "ru": "Пример геофизических профилей (демо) (полная форма QGIS)"
+   "en": "Example geophysical profiles (demo)",
+   "ru": "Пример геофизических профилей (демо)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -2828,8 +2828,8 @@
   "code": "1.12",
   "name": "processing_surfacegraft",
   "title": {
-   "en": "Graft a detailed surface into a regional one (full QGIS form)",
-   "ru": "Врезка подробной поверхности в региональную (полная форма QGIS)"
+   "en": "Graft a detailed surface into a regional one",
+   "ru": "Врезка подробной поверхности в региональную"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -3006,8 +3006,8 @@
   "code": "2.01",
   "name": "processing_dem_download",
   "title": {
-   "en": "Download DEM by extent (full QGIS form)",
-   "ru": "Загрузка ЦМР по рамке (полная форма QGIS)"
+   "en": "Download DEM by extent",
+   "ru": "Загрузка ЦМР по рамке"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -3186,8 +3186,8 @@
   "code": "2.02",
   "name": "processing_topobase_download",
   "title": {
-   "en": "Download base topography by extent (full QGIS form)",
-   "ru": "Загрузка топоосновы по рамке (полная форма QGIS)"
+   "en": "Download base topography by extent",
+   "ru": "Загрузка топоосновы по рамке"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -3353,8 +3353,8 @@
   "code": "2.03",
   "name": "processing_topo2raster",
   "title": {
-   "en": "Topo2Raster (terrain from vectors) (full QGIS form)",
-   "ru": "Topo2Raster (рельеф из векторов) (полная форма QGIS)"
+   "en": "Topo2Raster (terrain from vectors)",
+   "ru": "Topo2Raster (рельеф из векторов)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -3623,8 +3623,8 @@
   "code": "2.04",
   "name": "processing_fill_depressions",
   "title": {
-   "en": "Terrain preparation (full QGIS form)",
-   "ru": "Подготовка рельефа (полная форма QGIS)"
+   "en": "Terrain preparation",
+   "ru": "Подготовка рельефа"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -3720,8 +3720,8 @@
   "code": "2.05",
   "name": "processing_slope_aspect",
   "title": {
-   "en": "Slope and aspect (full QGIS form)",
-   "ru": "Уклон и экспозиция (полная форма QGIS)"
+   "en": "Slope and aspect",
+   "ru": "Уклон и экспозиция"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -3771,8 +3771,8 @@
   "code": "2.06",
   "name": "processing_peaks_extract",
   "title": {
-   "en": "Peaks and pits (full QGIS form)",
-   "ru": "Вершины и ямы (полная форма QGIS)"
+   "en": "Peaks and pits",
+   "ru": "Вершины и ямы"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -3828,8 +3828,8 @@
   "code": "2.07",
   "name": "processing_topo_demo_relief",
   "title": {
-   "en": "Demo relief (full QGIS form)",
-   "ru": "Демо-рельеф (полная форма QGIS)"
+   "en": "Demo relief",
+   "ru": "Демо-рельеф"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -4044,8 +4044,8 @@
   "code": "2.08",
   "name": "processing_contoursplit",
   "title": {
-   "en": "Split contours for validation (full QGIS form)",
-   "ru": "Разделить горизонтали для проверки (полная форма QGIS)"
+   "en": "Split contours for validation",
+   "ru": "Разделить горизонтали для проверки"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -4124,8 +4124,8 @@
   "code": "2.09",
   "name": "processing_contourresidual",
   "title": {
-   "en": "Contour residuals against the DEM (full QGIS form)",
-   "ru": "Невязка горизонталей против ЦМР (полная форма QGIS)"
+   "en": "Contour residuals against the DEM",
+   "ru": "Невязка горизонталей против ЦМР"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -4244,8 +4244,8 @@
   "code": "2.10",
   "name": "processing_terracingcheck",
   "title": {
-   "en": "Terracing check of a DEM (full QGIS form)",
-   "ru": "Диагностика террасинга ЦМР (полная форма QGIS)"
+   "en": "Terracing check of a DEM",
+   "ru": "Диагностика террасинга ЦМР"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -4363,8 +4363,8 @@
   "code": "2.11",
   "name": "processing_terracesmooth",
   "title": {
-   "en": "Remove steps (clamped smoothing) (full QGIS form)",
-   "ru": "Снятие ступеней (сглаживание с ограничением) (полная форма QGIS)"
+   "en": "Remove steps (clamped smoothing)",
+   "ru": "Снятие ступеней (сглаживание с ограничением)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -4472,8 +4472,8 @@
   "code": "2.12",
   "name": "processing_cutfill",
   "title": {
-   "en": "Cut and fill (earthwork volumes) (full QGIS form)",
-   "ru": "Насыпи и выемки (объёмы работ) (полная форма QGIS)"
+   "en": "Cut and fill (earthwork volumes)",
+   "ru": "Насыпи и выемки (объёмы работ)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -4624,8 +4624,8 @@
   "code": "2.13",
   "name": "processing_breakline_candidates",
   "title": {
-   "en": "Crest and toe candidates (full QGIS form)",
-   "ru": "Кандидаты бровок и подошв (полная форма QGIS)"
+   "en": "Crest and toe candidates",
+   "ru": "Кандидаты бровок и подошв"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -4691,8 +4691,8 @@
   "code": "2.14",
   "name": "processing_breakline_pairs",
   "title": {
-   "en": "Crests and toes into work (full QGIS form)",
-   "ru": "Бровки и подошвы в работу (полная форма QGIS)"
+   "en": "Crests and toes into work",
+   "ru": "Бровки и подошвы в работу"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -4805,8 +4805,8 @@
   "code": "2.15",
   "name": "processing_topo_demo_pit",
   "title": {
-   "en": "Example open pit (demo) (full QGIS form)",
-   "ru": "Пример карьера (демо) (полная форма QGIS)"
+   "en": "Example open pit (demo)",
+   "ru": "Пример карьера (демо)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -4989,8 +4989,8 @@
   "code": "2.16",
   "name": "processing_snap_elevations",
   "title": {
-   "en": "Profiling of slopes (full QGIS form)",
-   "ru": "Профилирование откосов (полная форма QGIS)"
+   "en": "Profiling of slopes",
+   "ru": "Профилирование откосов"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -5117,8 +5117,8 @@
   "code": "2.17",
   "name": "processing_bridge_removal",
   "title": {
-   "en": "Remove bridges from a DEM (full QGIS form)",
-   "ru": "Снятие мостов с ЦМР (полная форма QGIS)"
+   "en": "Remove bridges from a DEM",
+   "ru": "Снятие мостов с ЦМР"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -5183,8 +5183,8 @@
   "code": "3.01",
   "name": "processing_categorical_indicator",
   "title": {
-   "en": "Categorical indicator kriging (full QGIS form)",
-   "ru": "Категориальный индикаторный кригинг (полная форма QGIS)"
+   "en": "Categorical indicator kriging",
+   "ru": "Категориальный индикаторный кригинг"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -5454,8 +5454,8 @@
   "code": "3.02",
   "name": "processing_kriging_external_drift",
   "title": {
-   "en": "External Drift Kriging (full QGIS form)",
-   "ru": "Кригинг с внешним дрейфом (External Drift) (полная форма QGIS)"
+   "en": "External Drift Kriging",
+   "ru": "Кригинг с внешним дрейфом (External Drift)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -5845,8 +5845,8 @@
   "code": "3.03",
   "name": "processing_exceedance_probability",
   "title": {
-   "en": "Exceedance probability map (full QGIS form)",
-   "ru": "Карта вероятности превышения (полная форма QGIS)"
+   "en": "Exceedance probability map",
+   "ru": "Карта вероятности превышения"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -5942,8 +5942,8 @@
   "code": "3.04",
   "name": "processing_flow_gradient",
   "title": {
-   "en": "Hydraulic gradient and flow direction (full QGIS form)",
-   "ru": "Гидравлический градиент и направление потока (полная форма QGIS)"
+   "en": "Hydraulic gradient and flow direction",
+   "ru": "Гидравлический градиент и направление потока"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -6037,8 +6037,8 @@
   "code": "3.05",
   "name": "processing_darcy_flux",
   "title": {
-   "en": "Specific discharge (Darcy law) (full QGIS form)",
-   "ru": "Удельный расход (закон Дарси) (полная форма QGIS)"
+   "en": "Specific discharge (Darcy law)",
+   "ru": "Удельный расход (закон Дарси)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -6194,8 +6194,8 @@
   "code": "3.06",
   "name": "processing_sgsim",
   "title": {
-   "en": "Gaussian simulation (SGS) (full QGIS form)",
-   "ru": "Гауссова симуляция (SGS) (полная форма QGIS)"
+   "en": "Gaussian simulation (SGS)",
+   "ru": "Гауссова симуляция (SGS)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -6459,8 +6459,8 @@
   "code": "3.07",
   "name": "processing_vardensity",
   "title": {
-   "en": "Density from measurements (variable support) (full QGIS form)",
-   "ru": "Плотность по замерам (переменная опора) (полная форма QGIS)"
+   "en": "Density from measurements (variable support)",
+   "ru": "Плотность по замерам (переменная опора)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -6618,8 +6618,8 @@
   "code": "3.08",
   "name": "processing_densitydemo",
   "title": {
-   "en": "Example for density (demo) (full QGIS form)",
-   "ru": "Пример для плотности (демо) (полная форма QGIS)"
+   "en": "Example for density (demo)",
+   "ru": "Пример для плотности (демо)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -6721,8 +6721,8 @@
   "code": "3.09",
   "name": "processing_ikedkdemo",
   "title": {
-   "en": "Example for 3.01 and 3.02 (demo) (full QGIS form)",
-   "ru": "Пример для 3.01 и 3.02 (демо) (полная форма QGIS)"
+   "en": "Example for 3.01 and 3.02 (demo)",
+   "ru": "Пример для 3.01 и 3.02 (демо)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -6848,8 +6848,8 @@
   "code": "4.01",
   "name": "processing_section_along_line",
   "title": {
-   "en": "Cross-section along a line (full QGIS form)",
-   "ru": "Разрез по линии (полная форма QGIS)"
+   "en": "Cross-section along a line",
+   "ru": "Разрез по линии"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -7183,8 +7183,8 @@
   "code": "4.02",
   "name": "processing_drillholes_on_section",
   "title": {
-   "en": "Boreholes on sections (drilling model) (full QGIS form)",
-   "ru": "Скважины на разрезе (модель бурения) (полная форма QGIS)"
+   "en": "Boreholes on sections (drilling model)",
+   "ru": "Скважины на разрезе (модель бурения)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -7515,8 +7515,8 @@
   "code": "4.03",
   "name": "processing_composition_on_section",
   "title": {
-   "en": "Bed composition on the section (full QGIS form)",
-   "ru": "Состав пласта на разрезе (полная форма QGIS)"
+   "en": "Bed composition on the section",
+   "ru": "Состав пласта на разрезе"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -7719,8 +7719,8 @@
   "code": "4.04",
   "name": "processing_section_intersect_grids",
   "title": {
-   "en": "Intersect surfaces with the section (full QGIS form)",
-   "ru": "Пересечение поверхностей с разрезом (полная форма QGIS)"
+   "en": "Intersect surfaces with the section",
+   "ru": "Пересечение поверхностей с разрезом"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -7814,8 +7814,8 @@
   "code": "4.05",
   "name": "processing_section_intersect_vectors",
   "title": {
-   "en": "Vector intersection with the section (full QGIS form)",
-   "ru": "Пересечение векторов с разрезом (полная форма QGIS)"
+   "en": "Vector intersection with the section",
+   "ru": "Пересечение векторов с разрезом"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -8048,8 +8048,8 @@
   "code": "4.06",
   "name": "processing_section_intersect_tin",
   "title": {
-   "en": "Intersect a TIN with the section (full QGIS form)",
-   "ru": "Пересечение TIN с разрезом (полная форма QGIS)"
+   "en": "Intersect a TIN with the section",
+   "ru": "Пересечение TIN с разрезом"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -8154,8 +8154,8 @@
   "code": "4.07",
   "name": "processing_section_project_objects",
   "title": {
-   "en": "Project objects onto the section (full QGIS form)",
-   "ru": "Проекция объектов на разрез (полная форма QGIS)"
+   "en": "Project objects onto the section",
+   "ru": "Проекция объектов на разрез"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -8249,8 +8249,8 @@
   "code": "4.08",
   "name": "processing_section_unproject",
   "title": {
-   "en": "Unproject from the section (full QGIS form)",
-   "ru": "Спроецировать с разреза (полная форма QGIS)"
+   "en": "Unproject from the section",
+   "ru": "Спроецировать с разреза"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -8315,8 +8315,8 @@
   "code": "4.09",
   "name": "processing_shaft_unwrap",
   "title": {
-   "en": "Shaft wall unwrap (beta) (full QGIS form)",
-   "ru": "Развёртка стенки ствола (бета) (полная форма QGIS)"
+   "en": "Shaft wall unwrap (beta)",
+   "ru": "Развёртка стенки ствола (бета)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -8441,8 +8441,8 @@
   "code": "4.10",
   "name": "processing_section_demo",
   "title": {
-   "en": "Example for a section (demo) (full QGIS form)",
-   "ru": "Пример для разреза (демо) (полная форма QGIS)"
+   "en": "Example for a section (demo)",
+   "ru": "Пример для разреза (демо)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -8744,8 +8744,8 @@
   "code": "4.11",
   "name": "processing_plast_reference_template",
   "title": {
-   "en": "Bed reference template (full QGIS form)",
-   "ru": "Образец справочника пластов (полная форма QGIS)"
+   "en": "Bed reference template",
+   "ru": "Образец справочника пластов"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -8772,8 +8772,8 @@
   "code": "4.12",
   "name": "processing_attitude_from_trace",
   "title": {
-   "en": "Attitude from an outcrop trace (full QGIS form)",
-   "ru": "Элементы залегания по следу выхода (полная форма QGIS)"
+   "en": "Attitude from an outcrop trace",
+   "ru": "Элементы залегания по следу выхода"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -8843,8 +8843,8 @@
   "code": "4.13",
   "name": "processing_bed_grades_at_collars",
   "title": {
-   "en": "Bed grades at the collars (full QGIS form)",
-   "ru": "Содержания по пласту в устьях (полная форма QGIS)"
+   "en": "Bed grades at the collars",
+   "ru": "Содержания по пласту в устьях"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -9011,8 +9011,8 @@
   "code": "5.01",
   "name": "processing_stack_check",
   "title": {
-   "en": "Consistency of a bed stack (full QGIS form)",
-   "ru": "Согласованность пачки пластов (полная форма QGIS)"
+   "en": "Consistency of a bed stack",
+   "ru": "Согласованность пачки пластов"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -9114,8 +9114,8 @@
   "code": "5.02",
   "name": "processing_stack_demo",
   "title": {
-   "en": "Example section (demo) (full QGIS form)",
-   "ru": "Пример разреза (демо) (полная форма QGIS)"
+   "en": "Example section (demo)",
+   "ru": "Пример разреза (демо)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -9331,8 +9331,8 @@
   "code": "5.03",
   "name": "processing_stack_build",
   "title": {
-   "en": "Assembly of a stack from the relief (full QGIS form)",
-   "ru": "Сборка пачки от рельефа (полная форма QGIS)"
+   "en": "Assembly of a stack from the relief",
+   "ru": "Сборка пачки от рельефа"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -9536,8 +9536,8 @@
   "code": "5.04",
   "name": "processing_stack_fix",
   "title": {
-   "en": "Correction of a stack by the statistics of thicknesses (full QGIS form)",
-   "ru": "Коррекция пачки по статистике мощностей (полная форма QGIS)"
+   "en": "Correction of a stack by the statistics of thicknesses",
+   "ru": "Коррекция пачки по статистике мощностей"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -9655,8 +9655,8 @@
   "code": "5.05",
   "name": "processing_model_manifest",
   "title": {
-   "en": "Model manifest (full QGIS form)",
-   "ru": "Манифест модели (полная форма QGIS)"
+   "en": "Model manifest",
+   "ru": "Манифест модели"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -9716,8 +9716,8 @@
   "code": "5.06",
   "name": "processing_fold_map",
   "title": {
-   "en": "Folding of a surface (full QGIS form)",
-   "ru": "Складчатость поверхности (полная форма QGIS)"
+   "en": "Folding of a surface",
+   "ru": "Складчатость поверхности"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -9801,8 +9801,8 @@
   "code": "6.01",
   "name": "processing_flow_d8",
   "title": {
-   "en": "Flow and accumulation (D8) (full QGIS form)",
-   "ru": "Сток и аккумуляция (D8) (полная форма QGIS)"
+   "en": "Flow and accumulation (D8)",
+   "ru": "Сток и аккумуляция (D8)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -9872,8 +9872,8 @@
   "code": "6.02",
   "name": "processing_river_network",
   "title": {
-   "en": "River network (full QGIS form)",
-   "ru": "Речная сеть (полная форма QGIS)"
+   "en": "River network",
+   "ru": "Речная сеть"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -9939,8 +9939,8 @@
   "code": "6.03",
   "name": "processing_basins",
   "title": {
-   "en": "Basins and watersheds (full QGIS form)",
-   "ru": "Бассейны и водоразделы (полная форма QGIS)"
+   "en": "Basins and watersheds",
+   "ru": "Бассейны и водоразделы"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -10052,8 +10052,8 @@
   "code": "6.04",
   "name": "processing_gauge_report",
   "title": {
-   "en": "Gauge point report (full QGIS form)",
-   "ru": "Отчёт по створу (полная форма QGIS)"
+   "en": "Gauge point report",
+   "ru": "Отчёт по створу"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -10175,8 +10175,8 @@
   "code": "6.05",
   "name": "processing_ditch_catchment",
   "title": {
-   "en": "Catchment of a line or an outline (ditches, open pits) (full QGIS form)",
-   "ru": "Водосбор. Линии и контуры (канавы, карьеры) (полная форма QGIS)"
+   "en": "Catchment of a line or an outline (ditches, open pits)",
+   "ru": "Водосбор. Линии и контуры (канавы, карьеры)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -10329,8 +10329,8 @@
   "code": "6.06",
   "name": "processing_catchment_stats",
   "title": {
-   "en": "Report on an existing catchment (full QGIS form)",
-   "ru": "Отчёт по готовому водосбору (полная форма QGIS)"
+   "en": "Report on an existing catchment",
+   "ru": "Отчёт по готовому водосбору"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -10444,8 +10444,8 @@
   "code": "6.07",
   "name": "processing_downhill_trace",
   "title": {
-   "en": "Flow lines from points, lines and outlines (full QGIS form)",
-   "ru": "Линии стока от точек, линий и контуров (полная форма QGIS)"
+   "en": "Flow lines from points, lines and outlines",
+   "ru": "Линии стока от точек, линий и контуров"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -10602,8 +10602,8 @@
   "code": "6.08",
   "name": "processing_rating_curve",
   "title": {
-   "en": "Cross-sections and rating curves (full QGIS form)",
-   "ru": "Створы и кривые расходов (полная форма QGIS)"
+   "en": "Cross-sections and rating curves",
+   "ru": "Створы и кривые расходов"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -10927,8 +10927,8 @@
   "code": "6.09",
   "name": "processing_flood_extent",
   "title": {
-   "en": "Flood extent polygon (full QGIS form)",
-   "ru": "Полигон затопления (полная форма QGIS)"
+   "en": "Flood extent polygon",
+   "ru": "Полигон затопления"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -11060,8 +11060,8 @@
   "code": "6.10",
   "name": "processing_import_section_table",
   "title": {
-   "en": "Import section tables (full QGIS form)",
-   "ru": "Импорт таблиц створов (полная форма QGIS)"
+   "en": "Import section tables",
+   "ru": "Импорт таблиц створов"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -11194,8 +11194,8 @@
   "code": "6.11",
   "name": "processing_demo_river",
   "title": {
-   "en": "Example river (demo) (full QGIS form)",
-   "ru": "Пример реки (демо) (полная форма QGIS)"
+   "en": "Example river (demo)",
+   "ru": "Пример реки (демо)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -11345,8 +11345,8 @@
   "code": "7.01",
   "name": "processing_fractal_dimension",
   "title": {
-   "en": "Fractal dimension (full QGIS form)",
-   "ru": "Фрактальная размерность (полная форма QGIS)"
+   "en": "Fractal dimension",
+   "ru": "Фрактальная размерность"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -11422,8 +11422,8 @@
   "code": "7.02",
   "name": "processing_box_counting",
   "title": {
-   "en": "Box-counting of masks (full QGIS form)",
-   "ru": "Box-counting маски (полная форма QGIS)"
+   "en": "Box-counting of masks",
+   "ru": "Box-counting маски"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -11465,8 +11465,8 @@
   "code": "7.03",
   "name": "processing_line_dimension",
   "title": {
-   "en": "Dimension of lines and boundaries (full QGIS form)",
-   "ru": "Размерность линий и границ (полная форма QGIS)"
+   "en": "Dimension of lines and boundaries",
+   "ru": "Размерность линий и границ"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -11502,8 +11502,8 @@
   "code": "7.04",
   "name": "processing_minkowski_dimension",
   "title": {
-   "en": "Minkowski dimension (vectors) (full QGIS form)",
-   "ru": "Размерность Минковского (векторы) (полная форма QGIS)"
+   "en": "Minkowski dimension (vectors)",
+   "ru": "Размерность Минковского (векторы)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -11569,8 +11569,8 @@
   "code": "7.05",
   "name": "processing_fractal_demo",
   "title": {
-   "en": "Example for fractals (demo) (full QGIS form)",
-   "ru": "Пример для фракталов (демо) (полная форма QGIS)"
+   "en": "Example for fractals (demo)",
+   "ru": "Пример для фракталов (демо)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -11648,8 +11648,8 @@
   "code": "8.01",
   "name": "processing_landxml_read",
   "title": {
-   "en": "Read LandXML (full QGIS form)",
-   "ru": "Принять LandXML (полная форма QGIS)"
+   "en": "Read LandXML",
+   "ru": "Принять LandXML"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -11784,8 +11784,8 @@
   "code": "8.02",
   "name": "processing_landxml_write",
   "title": {
-   "en": "Write LandXML (full QGIS form)",
-   "ru": "Записать LandXML (полная форма QGIS)"
+   "en": "Write LandXML",
+   "ru": "Записать LandXML"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -11893,8 +11893,8 @@
   "code": "8.03",
   "name": "processing_landxml_demo",
   "title": {
-   "en": "Example LandXML (demo) (full QGIS form)",
-   "ru": "Пример LandXML (демо) (полная форма QGIS)"
+   "en": "Example LandXML (demo)",
+   "ru": "Пример LandXML (демо)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -11985,8 +11985,8 @@
   "code": "9.01",
   "name": "processing_subsidence_tilt_curvature",
   "title": {
-   "en": "Tilt and curvature from subsidence (full QGIS form)",
-   "ru": "Наклоны и кривизна по оседаниям (полная форма QGIS)"
+   "en": "Tilt and curvature from subsidence",
+   "ru": "Наклоны и кривизна по оседаниям"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -12217,8 +12217,8 @@
   "code": "9.02",
   "name": "processing_subsidence_horizontal",
   "title": {
-   "en": "Horizontal strain (full QGIS form)",
-   "ru": "Горизонтальные деформации (полная форма QGIS)"
+   "en": "Horizontal strain",
+   "ru": "Горизонтальные деформации"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",
@@ -12377,8 +12377,8 @@
   "code": "9.03",
   "name": "processing_subsidence_demo",
   "title": {
-   "en": "Example subsidence trough (demo) (full QGIS form)",
-   "ru": "Пример мульды (демо) (полная форма QGIS)"
+   "en": "Example subsidence trough (demo)",
+   "ru": "Пример мульды (демо)"
   },
   "help": {
    "en": "Run with QGIS Processing. Select input files and output destinations.",

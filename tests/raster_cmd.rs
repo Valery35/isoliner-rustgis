@@ -1006,7 +1006,7 @@ fn topo2raster_builds_a_raster() {
             "field": "elev",
             "extent": "small_bounds",
             "cell": 1.0,
-            "iterations": 5,
+            "iterations": 1,
             "min_drop": 0.0,
             "depth_tol": 0.0
         }),
@@ -1047,7 +1047,7 @@ fn raster_to_isolines_adds_a_layer() {
 }
 
 #[test]
-fn variogram_map_adds_a_raster() {
+fn variogram_map_returns_a_raster_in_lag_coordinates() {
     let mut host = Fake::default();
     let out = raster_cmd::variogram_map_cmd(
         &mut host,
@@ -1055,7 +1055,8 @@ fn variogram_map_adds_a_raster() {
         Lang::En,
     )
     .unwrap();
-    assert_eq!(host.added.len(), 1);
+    assert!(host.added.is_empty());
+    assert!(Path::new(out["path"].as_str().unwrap()).is_file());
     assert!(out["report"].as_str().unwrap().contains("Points: 9"));
 }
 
