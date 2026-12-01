@@ -119,6 +119,14 @@ fn manifest_tools_follow_tools_json() {
         }
     }
     assert_eq!(visible.len(), 80);
+    for code in visible {
+        let hits = tools.iter().chain(m["commands"].as_array().unwrap()).filter(|entry| {
+            let title = entry["name"].as_str().or(entry["label"].as_str()).unwrap();
+            title.contains(code) || m["i18n"]["ru"][title].as_str().unwrap_or("").contains(code)
+                || entry["id"].as_str().unwrap().contains(code)
+        }).count();
+        assert_eq!(hits, 1, "Search matches multiple labels for {code}");
+    }
     let codes: std::collections::BTreeSet<_> = m["commands"]
         .as_array()
         .unwrap()

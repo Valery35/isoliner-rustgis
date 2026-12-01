@@ -133,6 +133,9 @@ pub fn catalog() -> Result<Catalog, String> {
             && let Some(title) = titles.get(&tool.code)
         {
             tool.title = title.clone();
+            if tool.code == "3.09" {
+                tool.title.en = "Example data for indicator and external drift kriging".to_owned();
+            }
             tool.title.ru = match tool.code.as_str() {
                 "1.01" => "Двумерный кригинг",
                 "1.02" => "Интерполяция методом минимальной кривизны",
