@@ -325,6 +325,12 @@ impl Product for Isoliner {
                 Ok(v) => json!({"ok": v}),
                 Err(e) => json!({"error": e}),
             },
+            "composition-on-section" if crate::raster_cmd::composition::uses_layers(&req["params"]) => {
+                match crate::raster_cmd::composition::run(host, &req["params"], lang) {
+                    Ok(v) => json!({"ok": v}),
+                    Err(e) => json!({"error": e}),
+                }
+            }
             id if crate::qgis_bridge::ALGORITHMS.contains(&id) => {
                 match crate::qgis_bridge::run(host, id, &req["params"], lang) {
                     Ok(v) => json!({"ok": v}),

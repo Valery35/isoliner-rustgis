@@ -137,7 +137,7 @@ fn draw(
     ])
 }
 
-fn read_surface(grid: Grid) -> Surface {
+pub(super) fn read_surface(grid: Grid) -> Surface {
     let (x, y) = grid.origin();
     let data = grid
         .z

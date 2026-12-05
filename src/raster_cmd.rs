@@ -12,6 +12,7 @@
 
 pub(crate) mod flows;
 pub(crate) mod profiles;
+pub(crate) mod composition;
 pub(crate) mod stack;
 
 use std::path::{Path, PathBuf};

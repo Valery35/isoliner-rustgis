@@ -38,7 +38,7 @@ pub(crate) const ALGORITHMS: &[&str] = &[
     "landxml-write-qgis",
 ];
 
-fn form_parameters(id: &str, values: &J) -> Result<J, String> {
+pub(crate) fn form_parameters(id: &str, values: &J) -> Result<J, String> {
     let manifest = crate::product::command_catalog()?;
     let fields = manifest["commands"]
         .as_array()
