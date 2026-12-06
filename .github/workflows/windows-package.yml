@@ -18,11 +18,11 @@ jobs:
         shell: pwsh
         run: |
           ./package.ps1 -OutDir 'C:/Users/Val/Dropbox/ИИ/Isoliner'
-          $v = (Get-Content plugin.json -Raw | ConvertFrom-Json).version
+          $v = (Get-Content plugin.json -Raw | ConvertFrom-Json -AsHashtable).version
           $pkg = Get-Item "C:/Users/Val/Dropbox/ИИ/Isoliner/isoliner-$v.rgplugin"
           python -m zipfile -e $pkg.FullName "$env:RUNNER_TEMP/package"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $manifest = Get-Content "$env:RUNNER_TEMP/package/plugin.json" -Raw -Encoding utf8 | ConvertFrom-Json
+          $manifest = Get-Content "$env:RUNNER_TEMP/package/plugin.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
           if ($manifest.version -ne $v -or !(Test-Path (Join-Path "$env:RUNNER_TEMP/package" $manifest.run.windows[0]))) { throw 'Invalid package' }
           Get-FileHash $pkg.FullName
           "pkg=$($pkg.FullName)" >> $env:GITHUB_ENV
