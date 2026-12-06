@@ -1,0 +1,18 @@
+name: Notify release owner
+on:
+  push:
+    branches: [notify/rustgis-v0.1.50]
+    paths: [.github/workflows/notify-release-owner.yml]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch the standard notification for the published tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view rustgis-v0.1.50 --repo "$GITHUB_REPOSITORY" --json url
+          gh workflow run telegram-release.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag=rustgis-v0.1.50
