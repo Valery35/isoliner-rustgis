@@ -1,0 +1,64 @@
+name: Windows package
+on:
+  push:
+    branches: [main, 'work/rustgis-0.10-empty-map']
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - plugin.json
+      - Cargo.toml
+      - .github/workflows/windows-package.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked
+      - name: Package
+        shell: pwsh
+        run: |
+          ./package.ps1 -OutDir 'C:/Users/Val/Dropbox/ИИ/Isoliner'
+          $v = (Get-Content plugin.json -Raw | ConvertFrom-Json -AsHashtable).version
+          $pkg = Get-Item "C:/Users/Val/Dropbox/ИИ/Isoliner/isoliner-$v.rgplugin"
+          python -m zipfile -e $pkg.FullName "$env:RUNNER_TEMP/package"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $manifest = Get-Content "$env:RUNNER_TEMP/package/plugin.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
+          if ($manifest.version -ne $v -or !(Test-Path (Join-Path "$env:RUNNER_TEMP/package" $manifest.run.windows[0]))) { throw 'Invalid package' }
+          Get-FileHash $pkg.FullName
+          "pkg=$($pkg.FullName)" >> $env:GITHUB_ENV
+          "version=$v" >> $env:GITHUB_ENV
+      - name: Check both empty maps with RustGIS 0.10.0
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP/rustgis.zip"
+          curl.exe -fsSL --retry 3 -o $zip https://github.com/opengeos/RustGIS/releases/download/v0.10.0/RustGIS-0.10.0-windows-x86_64-portable.zip
+          if ((Get-FileHash $zip).Hash -ne '871da6ce9ac4feca4b86f5044d65900e455e8c21dfba582f4b77fd5c2bb20138') { throw 'RustGIS checksum mismatch' }
+          Expand-Archive $zip "$env:RUNNER_TEMP/host"
+          $cli = Get-ChildItem "$env:RUNNER_TEMP/host" -Filter rustgis-cli.exe -Recurse | Select-Object -First 1
+          python tests/empty_map.py $cli.FullName "$env:RUNNER_TEMP/package"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isoliner-windows
+          path: ${{ env.pkg }}
+          if-no-files-found: error
+  publish:
+    needs: package
+    if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish windows]')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: isoliner-windows
+          path: dist
+      - name: Publish checked package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -er .version plugin.json)
+          gh release create "rustgis-v$version" "dist/isoliner-$version.rgplugin" --target "$GITHUB_SHA" --title "Isoliner для RustGIS $version" --notes-file "site/release_rustgis_$version.md" --prerelease
