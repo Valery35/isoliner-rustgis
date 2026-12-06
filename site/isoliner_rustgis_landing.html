@@ -1,7 +1,8 @@
 <div lang="ru" style="font-family:Arial,sans-serif;font-size:16px;color:#333;line-height:1.6;padding:20px;max-width:900px">
   <h2>Isoliner для RustGIS 0.1.50</h2>
   <p>Предварительный выпуск для Windows. Требуется RustGIS 0.9.0 или новее.</p>
+  <p>В RustGIS 0.10.0 инструмент 8.03 выводит таблицу со ссылками на десять файлов LandXML даже на пустой карте, а 2.02 добавляет топографические данные OpenStreetMap первым слоем. В RustGIS 0.9.0 для этих операций требуется предварительно добавить слой.</p>
   <p>Инструмент 4.03 «Состав пласта на разрезе» строит срезы и фациальные зоны по слоям проекта RustGIS. Кровлю, подошву и состав можно взять из трёх каналов одного GeoTIFF. Растры должны иметь общую систему координат EPSG и ориентацию на север.</p>
-  <p>Чертёж сохраняется в локальных инженерных координатах, пространственные полигоны — с исходными высотами. Для файловой формы QGIS Processing и расширенного JSON требуется QGIS.</p>
+  <p>Чертёж сохраняется в локальных инженерных координатах, пространственные полигоны — с исходными высотами. Если выбрать полигональный стиль QGIS, Isoliner сохранит QML рядом с результатом. RustGIS 0.10.0 автоматически применяет его при добавлении слоёв. Для файловой формы QGIS Processing и расширенного JSON требуется QGIS.</p>
   <p><a target="_blank" rel="noopener" href="https://github.com/Valery35/isoliner-rustgis/releases/download/rustgis-v0.1.50/isoliner-0.1.50.rgplugin">Скачать пакет .rgplugin</a> · <a target="_blank" rel="noopener" href="https://github.com/Valery35/isoliner-rustgis/releases/tag/rustgis-v0.1.50">Описание выпуска</a> · <a target="_blank" rel="noopener" href="https://github.com/Valery35/isoliner-rustgis">Исходный код</a></p>
 </div>
