@@ -198,11 +198,47 @@ fn source_names(fc: &J) -> Vec<String> {
     names.into_iter().collect()
 }
 
-fn write_layer(path: &Path, fc: &J) -> Result<(), String> {
+fn polygon_style(params: &J) -> Result<Option<String>, String> {
+    let Some(name) = params["polygon_qml"]
+        .as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    else {
+        return Ok(None);
+    };
+    let path = Path::new(name);
+    if !path.is_absolute()
+        || !path
+            .extension()
+            .and_then(|s| s.to_str())
+            .is_some_and(|s| s.eq_ignore_ascii_case("qml"))
+    {
+        return Err("Select an absolute path to a QGIS polygon style (.qml)".into());
+    }
+    let text = fs::read_to_string(path).map_err(|e| format!("{name}: {e}"))?;
+    // A QGIS-exported QML may include a DOCTYPE. Never resolve external entities.
+    let options = roxmltree::ParsingOptions {
+        allow_dtd: true,
+        ..Default::default()
+    };
+    let doc = roxmltree::Document::parse_with_options(&text, options)
+        .map_err(|e| format!("{name}: {e}"))?;
+    if !doc.root_element().has_tag_name("qgis") {
+        return Err(format!("{name}: expected a QGIS style"));
+    }
+    Ok(Some(text))
+}
+
+fn write_layer(path: &Path, fc: &J, style: Option<&str>) -> Result<(), String> {
     let file = fs::File::create(path).map_err(|e| e.to_string())?;
     let mut stream = BufWriter::new(file);
     serde_json::to_writer(&mut stream, fc).map_err(|e| e.to_string())?;
-    stream.flush().map_err(|e| e.to_string())
+    stream.flush().map_err(|e| e.to_string())?;
+    if let Some(text) = style {
+        let sidecar = path.with_extension("qml");
+        fs::write(&sidecar, text).map_err(|e| format!("{}: {e}", sidecar.display()))?;
+    }
+    Ok(())
 }
 /// Keep the final layers where reopening a saved project still finds them.
 /// Only the intermediate raster bands use the system temporary directory.
@@ -231,6 +267,7 @@ fn results_dir(run: &Path) -> Result<std::path::PathBuf, String> {
     Ok(dir)
 }
 pub(crate) fn run(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, String> {
+    let style = polygon_style(params)?;
     let p = qgis_bridge::form_parameters("composition-on-section", params)?;
     let dir = super::run_dir("composition-on-section")?;
     let (epsg, top) = raster(host, &dir, &p, "TOP")?;
@@ -345,13 +382,13 @@ pub(crate) fn run(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, Stri
         }
         let path = result_dir.join(format!("{key}.geojson"));
         let mut fc = json!({"type":"FeatureCollection","crs":{"type":"name","properties":{"name":crs}},"features":features});
-        write_layer(&path, &fc)?;
+        write_layer(&path, &fc, style.as_deref())?;
         let mut display_path = path.clone();
         if key == "OUTPUT_2D" && add {
             // Only the rendering copy uses the same metric canvas as 4.01.
             fc["crs"]["properties"]["name"] = json!("EPSG:3857");
             display_path = result_dir.join("drawing-preview.geojson");
-            write_layer(&display_path, &fc)?;
+            write_layer(&display_path, &fc, style.as_deref())?;
         }
         display.push((title, display_path));
         outputs.push(json!({"key":key,"label":title,"path":path}));
@@ -384,6 +421,29 @@ pub(crate) fn run(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn optional_polygon_style_travels_with_the_geojson() -> Result<(), String> {
+        let dir = super::super::run_dir("composition-style-test")?;
+        let template = dir.join("source.qml");
+        let qml = "<!DOCTYPE qgis><qgis version='3.40'><renderer-v2/></qgis>";
+        fs::write(&template, qml).map_err(|e| e.to_string())?;
+        let style = polygon_style(&json!({"polygon_qml":template}))?;
+        let data = json!({"type":"FeatureCollection","features":[]});
+        let output = dir.join("drawing.geojson");
+        write_layer(&output, &data, style.as_deref())?;
+        assert_eq!(
+            fs::read_to_string(output.with_extension("qml")).map_err(|e| e.to_string())?,
+            qml
+        );
+
+        let plain = dir.join("plain.geojson");
+        write_layer(&plain, &data, polygon_style(&json!({}))?.as_deref())?;
+        assert!(!plain.with_extension("qml").exists());
+        fs::write(&template, "<other/>").map_err(|e| e.to_string())?;
+        assert!(polygon_style(&json!({"polygon_qml":template})).is_err());
+        fs::remove_dir_all(dir).map_err(|e| e.to_string())
+    }
+
     #[test]
     fn qgis_rounding_and_sampling_footprint() {
         let surface = Surface {
