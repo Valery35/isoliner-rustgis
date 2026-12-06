@@ -6,9 +6,11 @@ import argparse
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
+import zipfile
 
 
 def run_tool(cli, plugin, tmp, env, tool, params):
@@ -41,7 +43,21 @@ def check(cli, plugin, tmp):
     # Replace only the external HTTP client. The tool declaration, dispatch,
     # bounds, OSM parser, output conversion and host layer insertion stay real.
     stub = Path(__file__).parent / "data" / "overpass_stub.rs"
-    curl = tmp / ("curl.exe" if os.name == "nt" else "curl")
+    curl = tmp / "curl"
+    if os.name == "nt":
+        # Windows searches the calling executable's directory before PATH.
+        # Work on a private copy so installed packages are never modified.
+        package = tmp / "isoliner-test-package"
+        if plugin.is_dir():
+            shutil.copytree(plugin, package)
+        else:
+            with zipfile.ZipFile(plugin) as archive:
+                archive.extractall(package)
+        manifest = json.loads((package / "plugin.json").read_text(encoding="utf-8-sig"))
+        executable = package / manifest["run"]["windows"][0]
+        assert executable.is_file()
+        curl = executable.with_name("curl.exe")
+        plugin = package
     subprocess.run(["rustc", str(stub), "-o", str(curl)], check=True)
     env.update(PATH=str(tmp) + os.pathsep + env["PATH"],
                ISOLINER_OVERPASS_URL="https://overpass.invalid/control")
