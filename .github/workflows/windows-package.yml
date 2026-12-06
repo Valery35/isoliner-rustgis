@@ -3,6 +3,9 @@ on:
   push:
     branches: [main, 'work/rustgis-0.10-empty-map']
     paths:
+      - 'src/**'
+      - 'tests/**'
+      - plugin.json
       - Cargo.toml
       - .github/workflows/windows-package.yml
   workflow_dispatch:
