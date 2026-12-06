@@ -4,6 +4,10 @@
 Тексты выпуска лежат в `site/release_rustgis_<номер>.md` (описание на
 GitHub) и `site/posts_rustgis_<номер>_social.md` (посты).
 
+### Isoliner для RustGIS 0.1.50 — 6 декабря 2026 года
+
+[Предварительный выпуск Windows](https://github.com/Valery35/isoliner-rustgis/releases/tag/rustgis-v0.1.50), 2 153 169 байт. SHA-256 `73072a291bfe4a94c3585d6b592c6469854c6db7c08f6f5c03122b355efbeb7f` сверена после скачивания. [Тесты Windows, проверка пустых карт и упаковка](https://github.com/Valery35/isoliner-rustgis/actions/runs/47645060093). [Заявка на обновление каталога](https://github.com/opengeos/rustgis-plugins/pull/123). [Текст для страницы сайта](../site/isoliner_rustgis_landing.html) и [анонс на двух языках](../site/posts_rustgis_0.1.50_social.md).
+
 ### Isoliner для RustGIS 0.1.23 - 27 ноября 2026 года
 
 Группы на вкладке ленты и в панели инструментов приведены в точное
