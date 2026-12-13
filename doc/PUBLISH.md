@@ -161,3 +161,15 @@ GitHub release уже создан, но полная раскрутка отл�
 | Каталог RustGIS | заявка https://github.com/opengeos/rustgis-plugins/pull/66 (`registry/isoliner.json`, категории Analysis, Vector, Example), по слову автора «Подавай 0.1.2». В пакете 0.1.2 нет `homepage`, поле войдёт в следующую версию |
 | Сайт informpp.ru | не обновлялся |
 | RustGIS автора | стоит 0.1.1, 0.1.2 не ставилась |
+
+### Общий выпуск руководств, 13 декабря 2026 года
+
+[Выпуск на GitHub](https://github.com/Valery35/Valery35/releases/tag/manuals-2026-12-13) · [Комплект PDF и HTML](https://github.com/Valery35/Valery35/releases/download/manuals-2026-12-13/InformPP-GIS-Manuals-2026-12-13.zip)
+
+13 вариантов программ, 13 русских и 12 английских руководств. К существующим выпускам добавлены PDF. Файлы программ и номера версий сохранены.
+
+[VK](https://vk.ru/wall-241229428_92) · [Mastodon](https://en.osm.town/@Vaery35/117776469438005681) · [X](https://x.com/Valery35/status/2131928284867052014) · [Facebook](https://www.facebook.com/valery35/posts/pfbid036N3NWN7a7KupTTgXxPSyTRpkXcHL1h4Q2GKUAxy8srP2hiEe1WcFYWXzcY7sCPsjl) · [Telegram](https://t.me/qgis_isolines/272) · [LinkedIn](https://www.linkedin.com/feed/update/urn:li:activity:7537693988284461057/)
+
+Telegram @rustgis не принял анонс. Бот не входит в канал.
+
+- Isoliner-RustGIS 0.1.50 · preview · [PDF RU](https://github.com/Valery35/isoliner-rustgis/releases/download/rustgis-v0.1.50/Isoliner-RustGIS.pdf)
