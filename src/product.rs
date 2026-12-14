@@ -78,6 +78,7 @@ pub mod tab {
                         Item::Command("categorical-indicator"),
                         Item::Command("kriging-external-drift"),
                         Item::Command("sgsim"),
+                        Item::Command("point-display"),
                     ],
                 }),
                 Item::Menu(&Menu {
@@ -228,6 +229,22 @@ impl Product for Isoliner {
         match req["id"].as_str().unwrap_or("") {
             id if id.starts_with("processing-") => {
                 match crate::qgis_bridge::run(host, id, &req["params"], lang) {
+                    Ok(value) => json!({"ok":value}),
+                    Err(error) => json!({"error":error}),
+                }
+            }
+            "point-display" => {
+                let p = &req["params"];
+                let shape = match p["display"].as_str() {
+                    Some("Clusters") => "cluster",
+                    Some("Displacement") => "displacement",
+                    Some("Original points") => "none",
+                    _ => return json!({"error":"Choose a display mode"}),
+                };
+                if !p["layer"].is_u64() && p["layer"].as_str().is_none_or(|s| s.trim().is_empty()) {
+                    return json!({"error":"Choose a point layer"});
+                }
+                match host.call("layer.aggregation", json!({"layer":p["layer"], "shape":shape})) {
                     Ok(value) => json!({"ok":value}),
                     Err(error) => json!({"error":error}),
                 }
