@@ -40,6 +40,13 @@ def check(cli, plugin, tmp):
     assert len(written) == len(table["features"]) == 10
     assert written == {p.name for p in examples.glob("*.xml")}
 
+    folder = tmp / "Примеры 8.03"
+    folder.mkdir()
+    run_tool(cli, plugin, tmp, env, "landxml-demo-file", {"folder": str(folder)})
+    assert {f.name for f in folder.glob("*.xml")} == written
+    for name in written:
+        assert ET.parse(folder / name).getroot().tag.rsplit("}", 1)[-1] == "LandXML"
+
     # Replace only the external HTTP client. The tool declaration, dispatch,
     # bounds, OSM parser, output conversion and host layer insertion stay real.
     stub = Path(__file__).parent / "data" / "overpass_stub.rs"

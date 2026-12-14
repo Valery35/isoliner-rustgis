@@ -18,7 +18,7 @@ fn path() -> String {
 #[test]
 fn manifest_tools_follow_tools_json() {
     let kit = isoliner_rustgis::product::catalog().unwrap();
-    let (tools, mut ru) = isoliner_rustgis::product::tool_declarations(&kit);
+    let (tools, mut ru) = isoliner_rustgis::product::tool_declarations(&kit).unwrap();
     // вкладка ленты собирается крейтом из product::tab::TAB
     let base: J = serde_json::from_slice(&std::fs::read(path()).unwrap()).unwrap();
     let commands: Vec<&str> = base["commands"]
@@ -294,4 +294,36 @@ fn public_processing_forms_cover_every_qgis_parameter() {
             }
         }
     }
+}
+
+#[test]
+fn desktop_destinations_are_optional_paths() {
+    let manifest: J = serde_json::from_slice(&std::fs::read(path()).unwrap()).unwrap();
+    let outputs: std::collections::BTreeMap<String, String> =
+        serde_json::from_str(include_str!("../data/destinations.json")).unwrap();
+    let mut used = 0;
+    for tool in manifest["tools"].as_array().unwrap() {
+        let id = tool["id"].as_str().unwrap();
+        for field in tool["params"].as_array().unwrap() {
+            let name = field["name"].as_str().unwrap();
+            let key = format!("{id}/{name}");
+            let ext = outputs.get(&key);
+            if ext.is_some() {
+                used += 1;
+                assert!(field["mode"] == "save" || field["kind"] == "folder", "{key}");
+            }
+            if field["mode"] == "save" {
+                assert_eq!(field["kind"], "file");
+                assert_ne!(field["required"], true);
+                assert_ne!(field["default"], "TEMPORARY_OUTPUT");
+                if let Some(ext) = ext {
+                    assert!(field["extensions"].as_array().unwrap().contains(&json!(ext)));
+                }
+            }
+            if field["kind"] == "folder" {
+                assert!(field.get("default").is_none());
+            }
+        }
+    }
+    assert!(used > 100);
 }

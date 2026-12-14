@@ -58,6 +58,7 @@ app = QgsApplication([], False)
 app.initQgis()
 Processing.initialize()
 forms = {}
+destinations = {}
 for lang in ("en", "ru"):
     i18n.set_language(lang)
     provider = GridIsolinesProvider()
@@ -65,6 +66,10 @@ for lang in ("en", "ru"):
     for alg in provider.algorithms():
         code, title = alg.displayName().split(" ", 1)
         name = "processing_" + alg.name()
+        for p in alg.parameterDefinitions():
+            if p.isDestination():
+                key = name.replace("_", "-") + "/" + p.name().lower()
+                destinations[key] = p.defaultFileExtension() or "folder"
         tool = forms.setdefault(name, dict(code=code, name=name, title={}, help={}, params=[]))
         tool["title"][lang] = title
         tool["help"][lang] = ("Расчёт через QGIS Processing. Выберите входные файлы и укажите выходы."
@@ -86,4 +91,5 @@ for lang in ("en", "ru"):
     QgsApplication.processingRegistry().removeProvider(provider)
 ordered = sorted(forms.values(), key=lambda t: t["code"])
 (root / "data/processing_forms.json").write_text(json.dumps(ordered, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+(root / "data/destinations.json").write_text(json.dumps(destinations, sort_keys=True, indent=2) + "\n", encoding="utf-8")
 os._exit(0)

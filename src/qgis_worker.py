@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import sys
 import traceback
+import tempfile
 
 from qgis.core import (
     Qgis, QgsApplication, QgsMapLayer, QgsProcessingContext, QgsProcessingFeedback,
@@ -116,6 +117,14 @@ def run(request):
                 requested = False
             else:
                 target = Path(requested).expanduser()
+                # The desktop folder picker supplies an existing parent. Never
+                # write predictable layer names over the user's existing files.
+                if (isinstance(parameter, QgsProcessingParameterFolderDestination)
+                        and target.is_absolute() and target.is_dir()):
+                    child = Path(tempfile.mkdtemp(prefix="Isoliner-", dir=target))
+                    folders.add(child.resolve())
+                    params[key] = str(child)
+                    continue
                 if not target.is_absolute() or target.exists() or target in destinations:
                     raise ValueError(f"{key}: select a new absolute output path: {target}")
                 target.parent.mkdir(parents=True, exist_ok=True)

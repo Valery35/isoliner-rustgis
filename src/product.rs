@@ -527,11 +527,64 @@ pub(crate) fn qgis_group(code: &str) -> Option<(&'static str, &'static str)> {
     })
 }
 
-pub fn tool_declarations(catalog: &Catalog) -> (Vec<J>, Map<String, J>) {
+pub fn tool_declarations(catalog: &Catalog) -> Result<(Vec<J>, Map<String, J>), String> {
     let (mut tools, mut ru) = rustgis_kit::manifest::tools_section(catalog, &Options { offered: tools::PANE, ..OPTIONS });
     let codes: std::collections::HashMap<_, _> = catalog
         .tools.iter().map(|tool| (tool.rg_id(), tool.code.as_str())).collect();
+    let destinations: std::collections::BTreeMap<String, String> =
+        serde_json::from_str(include_str!("../data/destinations.json"))
+            .map_err(|error| format!("destinations.json: {error}"))?;
     for tool in tools.iter_mut() {
+        let id = tool["id"].as_str().unwrap_or_default().to_owned();
+        if let Some(fields) = tool["params"].as_array_mut() {
+            for field in fields {
+                if field["kind"] != "text" { continue; }
+                let key = field["name"].as_str().unwrap_or_default();
+                let native = id.replace('-', "_");
+                let ext = match (id.as_str(), key) {
+                    ("landxml-demo-file", "folder") => "folder",
+                    ("slope-aspect-file", "out_slope" | "out_aspect") => "tif",
+                    ("peaks-pits-file", "output") => "gpkg",
+                    _ if crate::output::vector_keys(&native).iter()
+                        .any(|k| k.eq_ignore_ascii_case(key)) => "gpkg",
+                    _ => match destinations.get(&format!("{id}/{key}")) {
+                        Some(v) => v.as_str(),
+                        None => continue,
+                    },
+                };
+                // RustGIS 0.11 omits empty paths. The original catalogue still
+                // supplies TEMPORARY_OUTPUT or the optional empty default.
+                let auto = field["default"] == "TEMPORARY_OUTPUT";
+                let (en, translated) = if ext == "folder" && id != "landxml-demo-file" {
+                    ("Choose a parent folder for a new subfolder. Leave blank for temporary results.",
+                     "Выберите папку для нового подкаталога. Пустое поле оставляет результаты во временной папке.")
+                } else if auto {
+                    ("Choose a new destination or leave blank for temporary results.",
+                     "Выберите новое место сохранения или оставьте поле пустым для временного результата.")
+                } else {
+                    ("Choose a new file. Leave blank to skip this output.",
+                     "Выберите новый файл. Пустое поле отключает этот результат.")
+                };
+                let file_name = format!("{id}-{key}.{ext}");
+                let Some(obj) = field.as_object_mut() else { continue };
+                obj.remove("default");
+                obj.remove("required");
+                if ext == "folder" {
+                    field["kind"] = json!("folder");
+                } else {
+                    field["kind"] = json!("file");
+                    field["mode"] = json!("save");
+                    field["default"] = json!(file_name);
+                    field["extensions"] = match ext {
+                        "gpkg" if !id.starts_with("processing-") => json!(["gpkg", "geojson"]),
+                        "tif" => json!(["tif", "tiff"]),
+                        _ => json!([ext]),
+                    };
+                }
+                field["help"] = json!(en);
+                ru.insert(en.into(), json!(translated));
+            }
+        }
         if let Some(code) = tool["id"].as_str().and_then(|id| codes.get(id))
             && let Some((section_en, section_ru)) = qgis_group(code)
         {
@@ -555,12 +608,12 @@ pub fn tool_declarations(catalog: &Catalog) -> (Vec<J>, Map<String, J>) {
         let code = |t: &J| t["id"].as_str().and_then(|id| codes.get(id)).copied().unwrap_or("");
         section(a).cmp(&section(b)).then_with(|| code(a).cmp(code(b)))
     });
-    (tools, ru)
+    Ok((tools, ru))
 }
 
 /// `plugin.json` с разделами `tools` и `tab` и переводами их строк.
 pub fn manifest(catalog: &Catalog, base: &str) -> Result<String, String> {
-    let (tools, mut ru) = tool_declarations(catalog);
+    let (tools, mut ru) = tool_declarations(catalog)?;
     let base_val: J = serde_json::from_str(base).map_err(|e| e.to_string())?;
     let empty = Vec::new();
     let commands: Vec<&str> = base_val["commands"]
