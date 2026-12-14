@@ -1,4 +1,4 @@
-"""Run with Python 3, rustc, a RustGIS 0.10+ CLI and a native Isoliner package.
+"""Run with Python 3, rustc, a RustGIS 0.11+ CLI and a native Isoliner package.
 
     python tests/empty_map.py PATH_TO_RUSTGIS_CLI PATH_TO_PLUGIN_OR_DEV_FOLDER
 """
