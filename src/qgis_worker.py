@@ -76,6 +76,14 @@ def run(request):
     if request["algorithm"] == "sgsim" and params.get("THRESHOLD") not in (None, "") and not params.get("OUT_PROB"):
         params["OUT_PROB"] = "TEMPORARY_OUTPUT" if request.get("form") else True
     definitions = {p.name(): p for p in algorithm.parameterDefinitions()}
+    if request["algorithm"].startswith("lineament_"):
+        for key, default in (("BAND2", 1), ("RING_STEP", 1000)):
+            if key not in definitions and params.get(key) == default:
+                params.pop(key)
+        if (params.keys() - definitions.keys()) & {"SECOND", "SECOND_LINES", "STATS", "ZONES",
+                "TURN", "CLASSES", "IMPACT", "TOPOLOGY", "CENTRES", "RADII", "MAGNETIC",
+                "GRAVITY", "RANK", "PREVIOUS", "STABILITY", "BAND2", "RING_STEP"}:
+            raise ValueError("Update Isoliner in QGIS / Обновите Изолайнер в QGIS")
     unknown = sorted(params.keys() - definitions.keys())
     if unknown:
         raise ValueError("Unknown parameters: " + ", ".join(unknown))

@@ -325,11 +325,16 @@ fn run_inner(
                 ("COMP", "COMP_BAND"),
             ],
             "exceedance-probability" => &[("ESTIMATE", "BAND_EST"), ("STDERR", "BAND_SE")],
-            "raster-to-isolines" | "lineament-shade" | "lineament-extract" | "lineament-rings" => &[("INPUT", "BAND")],
+            "raster-to-isolines" | "lineament-shade" | "lineament-rings" => &[("INPUT", "BAND")],
+            "lineament-extract" => &[("INPUT", "BAND"), ("SECOND", "BAND2")],
             "box-counting" | "fractal-dimension" => &[("RASTER", "BAND")],
             "kriging-external-drift" => &[("DRIFT_RASTER", "DRIFT_BAND")],
             _ => &[],
         };
+        if algorithm == "lineament-extract" && obj.contains_key("SECOND_LINES")
+            && !obj.contains_key("SECOND") && obj.get("INPUT").is_some_and(|v| v["raster"] == true) {
+            obj.insert("SECOND".to_owned(), obj["INPUT"].clone());
+        }
         for &(input, band) in bands {
             if obj
                 .get(input)

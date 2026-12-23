@@ -26,7 +26,7 @@ def check(cli, plugin, folder):
         outputs = {o["key"]: Path(o["path"]) for o in reply["outputs"]}
         print(name, list(outputs), flush=True)
         assert outputs and all(p.stat().st_size > 0 for p in outputs.values())
-        assert all(o.get("added") or (name == "rose" and o["key"] == "OUTPUT") for o in reply["outputs"]), reply
+        assert all(o.get("added") or o["key"]=="STATS" or (name == "rose" and o["key"] == "OUTPUT") for o in reply["outputs"]), reply
         counts = {"demo": 3, "density": 3, "extract": 8, "merge": 3, "nodes": 3, "rings": 2, "compare": 3}
         for path in outputs.values():
             if path.suffix == ".gpkg":
@@ -47,29 +47,33 @@ def check(cli, plugin, folder):
     extracted = run("extract", q_input="GRID", q_band=1, q_percentile=95, q_smooth=2, q_min_pixels=12)
     scaled = run("extract", q_input="GRID", q_band=1, q_percentile=95, q_smooth=2,
                  q_min_pixels=12, q_levels=3, q_form="Scarps and edges",
-                 q_output=str(folder / "scales.gpkg"))
-    assert "OUTPUT" in scaled
+                 q_output=str(folder / "scales.gpkg"), q_second="GRID", q_band2=1,
+                 q_second_lines=str(folder/"other.gpkg"), q_stats=str(folder/"stats.csv"))
+    assert {"OUTPUT","SECOND_LINES","STATS"} <= scaled.keys()
     run("merge", file_input=str(extracted["OUTPUT"]), q_gap=625, q_offset=50, q_angle=10, q_min_length=0)
     rose = run("rose", q_input="OUTPUT", q_bins=18, q_output=str(folder / "rose.html"),
                q_cell=500, q_window=750, q_roses=str(folder / "roses.gpkg"),
-               q_axes=str(folder / "axes.gpkg"))
-    assert {"ROSES", "AXES"} <= rose.keys()
+               q_axes=str(folder / "axes.gpkg"), q_turn=str(folder/"turn.tif"))
+    assert {"ROSES", "AXES", "TURN"} <= rose.keys()
     assert rose["OUTPUT"] == folder / "rose.html" and "<svg" in rose["OUTPUT"].read_text("utf8")
     window = run("density", q_input="OUTPUT", q_cell=625, q_window=750, q_azimuth=90,
                  q_half_angle=30, q_coverage=str(folder / "coverage.tif"))
     assert set(window)=={"GRID", "COVERAGE"}
     masked = run("density", q_input="OUTPUT", file_mask=str(demo["OUTPUT"]),
                  q_mask_width=10, q_mask_angle=10, q_mask_cover=50, q_cell=625,
-                 q_excluded=str(folder / "removed.gpkg"))
-    assert set(masked) == {"GRID", "EXCLUDED"}
-    run("nodes", q_input="OUTPUT", q_cell=625)
-    run("rings", q_input="RING_GRID", q_band=1, q_min_radius=500, q_max_radius=2000, q_support=50)
+                 q_excluded=str(folder / "removed.gpkg"), q_impact=str(folder/"impact.tif"), q_classes=str(folder/"classes.tif"))
+    assert set(masked) == {"GRID", "EXCLUDED", "IMPACT", "CLASSES"}
+    assert "TOPOLOGY" in run("nodes", q_input="OUTPUT", q_cell=625, q_topology=str(folder/"topo.gpkg"))
+    assert {"CENTRES","RADII"} <= run("rings", q_input="RING_GRID", q_band=1, q_min_radius=500, q_max_radius=2000, q_support=50,
+        q_centres=str(folder/"density.tif"), q_radii=str(folder/"radius.tif")).keys()
     run("compare", q_input="OUTPUT", extra_network="H2", extra_network2="H3",
-        q_distance=125, q_angle=10, q_cover=60)
-    stats = run("anomaly", q_input="OUTPUT", q_cell=625, q_length_w=1, q_node_w=1, q_direction_w=1,
+        q_magnetic="GRID", q_gravity="RING_GRID", q_distance=125, q_angle=10, q_cover=60)
+    first = run("anomaly", q_input="OUTPUT", q_cell=625, q_window=750)
+    stats = run("anomaly", file_previous=str(first["GRID"]), q_stability=str(folder/"stable.tif"),
+                q_rank=str(folder/"rank.tif"), q_input="OUTPUT", q_cell=625, q_length_w=1, q_node_w=1, q_direction_w=1,
                 q_window=750, q_grad=str(folder / "grad.tif"), q_cross=str(folder / "cross.tif"),
                 q_elong=str(folder / "elong.tif"), q_boundaries=str(folder / "edges.gpkg"))
-    assert set(stats) == {"GRID", "GRAD", "CROSS", "ELONG", "BOUNDARIES"}
+    assert set(stats) == {"GRID", "GRAD", "CROSS", "ELONG", "BOUNDARIES", "STABILITY", "RANK"}
 
 
 if __name__ == "__main__":

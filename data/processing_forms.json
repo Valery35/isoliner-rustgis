@@ -12771,6 +12771,53 @@
      "ru": "Минимальная устойчивость, %"
     },
     "default": 0
+   },
+   {
+    "key": "SECOND",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Second raster or acquisition date",
+     "ru": "Второй растр или дата съёмки"
+    }
+   },
+   {
+    "key": "BAND2",
+    "optional": true,
+    "kind": "integer",
+    "default": 1,
+    "label": {
+     "en": "Band of second raster or original surface",
+     "ru": "Канал второго растра или исходной поверхности"
+    }
+   },
+   {
+    "key": "SECOND_LINES",
+    "optional": true,
+    "kind": "string",
+    "default": "",
+    "label": {
+     "en": "Second band or date traces",
+     "ru": "Линии второго канала или даты"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "STATS",
+    "optional": true,
+    "kind": "string",
+    "default": "",
+    "label": {
+     "en": "Scale statistics by source",
+     "ru": "Статистика масштабов по источникам"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
    }
   ]
  },
@@ -12914,6 +12961,20 @@
     "label": {
      "en": "Excluded areas (water, built-up areas, etc.)",
      "ru": "Площади исключения (вода, застройка и др.)"
+    }
+   },
+   {
+    "key": "ZONES",
+    "optional": true,
+    "kind": "string",
+    "default": "",
+    "label": {
+     "en": "Chains of at least three traces, gaps preserved",
+     "ru": "Цепочки из трёх и более линий без заполнения разрывов"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
     }
    }
   ]
@@ -13107,6 +13168,20 @@
      "ru": "Минимальная вытянутость (0–1)"
     },
     "default": 0.35
+   },
+   {
+    "key": "TURN",
+    "optional": true,
+    "kind": "string",
+    "default": "",
+    "label": {
+     "en": "Maximum turn between adjacent rose axes, degrees",
+     "ru": "Максимальный разворот осей соседних роз, °"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
    }
   ]
  },
@@ -13270,6 +13345,34 @@
      "en": "Usable window area, %",
      "ru": "Доступная площадь окна, %"
     }
+   },
+   {
+    "key": "CLASSES",
+    "optional": true,
+    "kind": "string",
+    "default": "",
+    "label": {
+     "en": "Density class (Kopylov, 1–6)",
+     "ru": "Класс плотности по Копылову (1–6)"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "IMPACT",
+    "optional": true,
+    "kind": "string",
+    "default": "",
+    "label": {
+     "en": "Length removed by infrastructure mask, %",
+     "ru": "Доля длины, исключённая по дорогам и просекам, %"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
    }
   ]
  },
@@ -13427,6 +13530,20 @@
      "en": "Usable window area, %",
      "ru": "Доступная площадь окна, %"
     }
+   },
+   {
+    "key": "TOPOLOGY",
+    "optional": true,
+    "kind": "string",
+    "default": "",
+    "label": {
+     "en": "Network endpoints and nodes I, Y, X, V, M",
+     "ru": "Концы и узлы сети I, Y, X, V, M"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
    }
   ]
  },
@@ -13503,6 +13620,44 @@
     "hint": {
      "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
      "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "CENTRES",
+    "optional": true,
+    "kind": "string",
+    "default": "",
+    "label": {
+     "en": "Ring centres per square kilometre",
+     "ru": "Плотность центров колец, шт./км²"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "RADII",
+    "optional": true,
+    "kind": "string",
+    "default": "",
+    "label": {
+     "en": "Mean radius by centre location, m",
+     "ru": "Средний радиус по центрам, м"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "RING_STEP",
+    "optional": false,
+    "kind": "number",
+    "default": 1000,
+    "label": {
+     "en": "Centre grid spacing, m",
+     "ru": "Шаг карты центров, м"
     }
    }
   ]
@@ -13650,6 +13805,24 @@
     "label": {
      "en": "Excluded areas (water, built-up areas, etc.)",
      "ru": "Площади исключения (вода, застройка и др.)"
+    }
+   },
+   {
+    "key": "MAGNETIC",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Magnetic field, band 1",
+     "ru": "Магнитное поле, канал 1"
+    }
+   },
+   {
+    "key": "GRAVITY",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Gravity field, band 1",
+     "ru": "Гравитационное поле, канал 1"
     }
    }
   ]
@@ -13881,6 +14054,43 @@
      "ru": "Порог градиента границ, процентиль"
     },
     "default": 90
+   },
+   {
+    "key": "RANK",
+    "optional": true,
+    "kind": "string",
+    "default": "",
+    "label": {
+     "en": "Structural anomaly rank (1–6)",
+     "ru": "Ранг структурной аномалии (1–6)"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "PREVIOUS",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Another index on the same grid (0–100)",
+     "ru": "Индекс другого расчёта на той же сетке (0–100)"
+    }
+   },
+   {
+    "key": "STABILITY",
+    "optional": true,
+    "kind": "string",
+    "default": "",
+    "label": {
+     "en": "Index stability, %",
+     "ru": "Устойчивость индекса, %"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
    }
   ]
  },
