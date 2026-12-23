@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -26,10 +27,10 @@ def check(cli, plugin, folder):
         print(name, list(outputs), flush=True)
         assert outputs and all(p.stat().st_size > 0 for p in outputs.values())
         assert all(o.get("added") or name == "rose" for o in reply["outputs"]), reply
-        counts = {"demo": 3, "extract": 8, "merge": 3, "nodes": 3, "rings": 2, "compare": 3}
+        counts = {"demo": 3, "density": 3, "extract": 8, "merge": 3, "nodes": 3, "rings": 2, "compare": 3}
         for path in outputs.values():
             if path.suffix == ".gpkg":
-                with sqlite3.connect(path.as_uri() + "?mode=ro", uri=True) as db:
+                with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
                     table, epsg = db.execute("SELECT table_name, srs_id FROM gpkg_contents WHERE data_type='features'").fetchone()
                     assert epsg == 32640
                     count, = db.execute('SELECT count(*) FROM "' + table.replace('"', '""') + '"').fetchone()
@@ -45,6 +46,10 @@ def check(cli, plugin, folder):
     rose = run("rose", q_input="OUTPUT", q_bins=18, q_output=str(folder / "rose.html"))
     assert rose["OUTPUT"] == folder / "rose.html" and "<svg" in rose["OUTPUT"].read_text("utf8")
     run("density", q_input="OUTPUT", q_cell=625)
+    masked = run("density", q_input="OUTPUT", file_mask=str(demo["OUTPUT"]),
+                 q_mask_width=10, q_mask_angle=10, q_mask_cover=50, q_cell=625,
+                 q_excluded=str(folder / "removed.gpkg"))
+    assert set(masked) == {"GRID", "EXCLUDED"}
     run("nodes", q_input="OUTPUT", q_cell=625)
     run("rings", q_input="RING_GRID", q_band=1, q_min_radius=500, q_max_radius=2000, q_support=50)
     run("compare", q_input="OUTPUT", extra_network="H2", extra_network2="H3",

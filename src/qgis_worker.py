@@ -58,6 +58,11 @@ def run(request):
         return {"schema": schema}
     directory = Path(request["directory"])
     params = request["params"]
+    if request["algorithm"].startswith("lineament_") and not algorithm.parameterDefinition("MASK"):
+        if params.get("MASK") or params.get("OSM_MASK") or params.get("EXCLUDED"):
+            raise ValueError("Update Isoliner for QGIS for road filtering / Обновите Изолайнер в QGIS для исключения дорог")
+        for key in ("MASK", "OSM_MASK", "MASK_WIDTH", "MASK_ANGLE", "MASK_COVER", "EXCLUDED"):
+            params.pop(key, None)
     # SGS always writes a probability grid when the user supplies a threshold.
     if request["algorithm"] == "sgsim" and params.get("THRESHOLD") not in (None, "") and not params.get("OUT_PROB"):
         params["OUT_PROB"] = "TEMPORARY_OUTPUT" if request.get("form") else True

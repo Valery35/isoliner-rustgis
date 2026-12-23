@@ -12622,6 +12622,64 @@
     }
    },
    {
+    "key": "MASK",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Roads, clearings and other artificial lines",
+     "ru": "Дороги, просеки и другие искусственные линии"
+    }
+   },
+   {
+    "key": "OSM_MASK",
+    "optional": false,
+    "kind": "bool",
+    "label": {
+     "en": "Exclude OSM roads, clearings, railways, power lines, pipelines and canals",
+     "ru": "Исключать дороги, просеки, железные дороги, ЛЭП, трубопроводы и каналы из OSM"
+    },
+    "default": false
+   },
+   {
+    "key": "MASK_WIDTH",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Distance from centreline, m",
+     "ru": "Расстояние до оси, м"
+    },
+    "default": 20
+   },
+   {
+    "key": "MASK_ANGLE",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Direction tolerance, degrees",
+     "ru": "Допуск направления, градусы"
+    },
+    "default": 15
+   },
+   {
+    "key": "MASK_COVER",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Minimum overlap with artificial lines, %",
+     "ru": "Минимальная доля совпадения с искусственными линиями, %"
+    },
+    "default": 0
+   },
+   {
+    "key": "EXCLUDED",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Excluded sections",
+     "ru": "Исключённые участки"
+    }
+   },
+   {
     "key": "BAND",
     "optional": false,
     "kind": "integer",
@@ -12696,6 +12754,64 @@
     "label": {
      "en": "Lineament network",
      "ru": "Сеть линеаментов"
+    }
+   },
+   {
+    "key": "MASK",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Roads, clearings and other artificial lines",
+     "ru": "Дороги, просеки и другие искусственные линии"
+    }
+   },
+   {
+    "key": "OSM_MASK",
+    "optional": false,
+    "kind": "bool",
+    "label": {
+     "en": "Exclude OSM roads, clearings, railways, power lines, pipelines and canals",
+     "ru": "Исключать дороги, просеки, железные дороги, ЛЭП, трубопроводы и каналы из OSM"
+    },
+    "default": false
+   },
+   {
+    "key": "MASK_WIDTH",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Distance from centreline, m",
+     "ru": "Расстояние до оси, м"
+    },
+    "default": 20
+   },
+   {
+    "key": "MASK_ANGLE",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Direction tolerance, degrees",
+     "ru": "Допуск направления, градусы"
+    },
+    "default": 15
+   },
+   {
+    "key": "MASK_COVER",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Minimum overlap with artificial lines, %",
+     "ru": "Минимальная доля совпадения с искусственными линиями, %"
+    },
+    "default": 0
+   },
+   {
+    "key": "EXCLUDED",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Excluded sections",
+     "ru": "Исключённые участки"
     }
    },
    {
@@ -12776,6 +12892,64 @@
     }
    },
    {
+    "key": "MASK",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Roads, clearings and other artificial lines",
+     "ru": "Дороги, просеки и другие искусственные линии"
+    }
+   },
+   {
+    "key": "OSM_MASK",
+    "optional": false,
+    "kind": "bool",
+    "label": {
+     "en": "Exclude OSM roads, clearings, railways, power lines, pipelines and canals",
+     "ru": "Исключать дороги, просеки, железные дороги, ЛЭП, трубопроводы и каналы из OSM"
+    },
+    "default": false
+   },
+   {
+    "key": "MASK_WIDTH",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Distance from centreline, m",
+     "ru": "Расстояние до оси, м"
+    },
+    "default": 20
+   },
+   {
+    "key": "MASK_ANGLE",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Direction tolerance, degrees",
+     "ru": "Допуск направления, градусы"
+    },
+    "default": 15
+   },
+   {
+    "key": "MASK_COVER",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Minimum overlap with artificial lines, %",
+     "ru": "Минимальная доля совпадения с искусственными линиями, %"
+    },
+    "default": 0
+   },
+   {
+    "key": "EXCLUDED",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Excluded sections",
+     "ru": "Исключённые участки"
+    }
+   },
+   {
     "key": "BINS",
     "optional": false,
     "kind": "integer",
@@ -12823,6 +12997,64 @@
     }
    },
    {
+    "key": "MASK",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Roads, clearings and other artificial lines",
+     "ru": "Дороги, просеки и другие искусственные линии"
+    }
+   },
+   {
+    "key": "OSM_MASK",
+    "optional": false,
+    "kind": "bool",
+    "label": {
+     "en": "Exclude OSM roads, clearings, railways, power lines, pipelines and canals",
+     "ru": "Исключать дороги, просеки, железные дороги, ЛЭП, трубопроводы и каналы из OSM"
+    },
+    "default": false
+   },
+   {
+    "key": "MASK_WIDTH",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Distance from centreline, m",
+     "ru": "Расстояние до оси, м"
+    },
+    "default": 20
+   },
+   {
+    "key": "MASK_ANGLE",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Direction tolerance, degrees",
+     "ru": "Допуск направления, градусы"
+    },
+    "default": 15
+   },
+   {
+    "key": "MASK_COVER",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Minimum overlap with artificial lines, %",
+     "ru": "Минимальная доля совпадения с искусственными линиями, %"
+    },
+    "default": 0
+   },
+   {
+    "key": "EXCLUDED",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Excluded sections",
+     "ru": "Исключённые участки"
+    }
+   },
+   {
     "key": "CELL",
     "optional": false,
     "kind": "number",
@@ -12867,6 +13099,64 @@
     "label": {
      "en": "Lineament network",
      "ru": "Сеть линеаментов"
+    }
+   },
+   {
+    "key": "MASK",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Roads, clearings and other artificial lines",
+     "ru": "Дороги, просеки и другие искусственные линии"
+    }
+   },
+   {
+    "key": "OSM_MASK",
+    "optional": false,
+    "kind": "bool",
+    "label": {
+     "en": "Exclude OSM roads, clearings, railways, power lines, pipelines and canals",
+     "ru": "Исключать дороги, просеки, железные дороги, ЛЭП, трубопроводы и каналы из OSM"
+    },
+    "default": false
+   },
+   {
+    "key": "MASK_WIDTH",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Distance from centreline, m",
+     "ru": "Расстояние до оси, м"
+    },
+    "default": 20
+   },
+   {
+    "key": "MASK_ANGLE",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Direction tolerance, degrees",
+     "ru": "Допуск направления, градусы"
+    },
+    "default": 15
+   },
+   {
+    "key": "MASK_COVER",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Minimum overlap with artificial lines, %",
+     "ru": "Минимальная доля совпадения с искусственными линиями, %"
+    },
+    "default": 0
+   },
+   {
+    "key": "EXCLUDED",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Excluded sections",
+     "ru": "Исключённые участки"
     }
    },
    {
@@ -13008,6 +13298,64 @@
     }
    },
    {
+    "key": "MASK",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Roads, clearings and other artificial lines",
+     "ru": "Дороги, просеки и другие искусственные линии"
+    }
+   },
+   {
+    "key": "OSM_MASK",
+    "optional": false,
+    "kind": "bool",
+    "label": {
+     "en": "Exclude OSM roads, clearings, railways, power lines, pipelines and canals",
+     "ru": "Исключать дороги, просеки, железные дороги, ЛЭП, трубопроводы и каналы из OSM"
+    },
+    "default": false
+   },
+   {
+    "key": "MASK_WIDTH",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Distance from centreline, m",
+     "ru": "Расстояние до оси, м"
+    },
+    "default": 20
+   },
+   {
+    "key": "MASK_ANGLE",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Direction tolerance, degrees",
+     "ru": "Допуск направления, градусы"
+    },
+    "default": 15
+   },
+   {
+    "key": "MASK_COVER",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Minimum overlap with artificial lines, %",
+     "ru": "Минимальная доля совпадения с искусственными линиями, %"
+    },
+    "default": 0
+   },
+   {
+    "key": "EXCLUDED",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Excluded sections",
+     "ru": "Исключённые участки"
+    }
+   },
+   {
     "key": "OTHERS",
     "optional": false,
     "kind": "string",
@@ -13085,6 +13433,64 @@
     "label": {
      "en": "Lineament network",
      "ru": "Сеть линеаментов"
+    }
+   },
+   {
+    "key": "MASK",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Roads, clearings and other artificial lines",
+     "ru": "Дороги, просеки и другие искусственные линии"
+    }
+   },
+   {
+    "key": "OSM_MASK",
+    "optional": false,
+    "kind": "bool",
+    "label": {
+     "en": "Exclude OSM roads, clearings, railways, power lines, pipelines and canals",
+     "ru": "Исключать дороги, просеки, железные дороги, ЛЭП, трубопроводы и каналы из OSM"
+    },
+    "default": false
+   },
+   {
+    "key": "MASK_WIDTH",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Distance from centreline, m",
+     "ru": "Расстояние до оси, м"
+    },
+    "default": 20
+   },
+   {
+    "key": "MASK_ANGLE",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Direction tolerance, degrees",
+     "ru": "Допуск направления, градусы"
+    },
+    "default": 15
+   },
+   {
+    "key": "MASK_COVER",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Minimum overlap with artificial lines, %",
+     "ru": "Минимальная доля совпадения с искусственными линиями, %"
+    },
+    "default": 0
+   },
+   {
+    "key": "EXCLUDED",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Excluded sections",
+     "ru": "Исключённые участки"
     }
    },
    {
