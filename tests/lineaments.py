@@ -1,0 +1,57 @@
+"""Exercise all ten commands using RustGIS CLI and installed QGIS Isoliner."""
+import json
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import tempfile
+
+
+def check(cli, plugin, folder):
+    project = folder / "demo.rgis"
+
+    def run(name, **params):
+        command = "plugin:isoliner/processing-lineament-" + name
+        args = [cli, "run", "--no-plugins", "--plugin", plugin]
+        if name != "demo":
+            args.extend(["--project", project])
+        args.extend(["--cmd", command + "=" + json.dumps(params)])
+        if name == "demo":
+            args.extend(["--save", project])
+        result = subprocess.run(args, capture_output=True, timeout=180)
+        if result.returncode:
+            raise RuntimeError((result.stderr + result.stdout).decode("utf8", "replace")[-1400:])
+        reply = json.loads(result.stdout)
+        outputs = {o["key"]: Path(o["path"]) for o in reply["outputs"]}
+        print(name, list(outputs), flush=True)
+        assert outputs and all(p.stat().st_size > 0 for p in outputs.values())
+        assert all(o.get("added") or name == "rose" for o in reply["outputs"]), reply
+        counts = {"demo": 3, "extract": 8, "merge": 3, "nodes": 3, "rings": 2, "compare": 3}
+        for path in outputs.values():
+            if path.suffix == ".gpkg":
+                with sqlite3.connect(path.as_uri() + "?mode=ro", uri=True) as db:
+                    table, epsg = db.execute("SELECT table_name, srs_id FROM gpkg_contents WHERE data_type='features'").fetchone()
+                    assert epsg == 32640
+                    count, = db.execute('SELECT count(*) FROM "' + table.replace('"', '""') + '"').fetchone()
+                    assert count == counts[name], (name, count)
+        return outputs
+
+    demo = run("demo", q_extent="450000,460000,6420000,6430000 [EPSG:32640]", q_seed=42, q_noise=.35)
+    assert set(demo) == {"GRID", "RING_GRID", "OUTPUT", "H2", "H3"}
+    assert len(json.loads(project.read_text("utf8"))["maps"][0]["layers"]) == 5
+    run("shade", q_input="GRID", q_band=1)
+    extracted = run("extract", q_input="GRID", q_band=1, q_percentile=95, q_smooth=2, q_min_pixels=12)
+    run("merge", file_input=str(extracted["OUTPUT"]), q_gap=625, q_offset=50, q_angle=10, q_min_length=0)
+    rose = run("rose", q_input="OUTPUT", q_bins=18, q_output=str(folder / "rose.html"))
+    assert rose["OUTPUT"] == folder / "rose.html" and "<svg" in rose["OUTPUT"].read_text("utf8")
+    run("density", q_input="OUTPUT", q_cell=625)
+    run("nodes", q_input="OUTPUT", q_cell=625)
+    run("rings", q_input="RING_GRID", q_band=1, q_min_radius=500, q_max_radius=2000, q_support=50)
+    run("compare", q_input="OUTPUT", extra_network="H2", extra_network2="H3",
+        q_distance=125, q_angle=10, q_cover=60)
+    run("anomaly", q_input="OUTPUT", q_cell=625, q_length_w=1, q_node_w=1, q_direction_w=1)
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        check(sys.argv[1], Path(sys.argv[2]).resolve(), Path(tmp))

@@ -12552,5 +12552,712 @@
     }
    }
   ]
+ },
+ {
+  "code": "10.01",
+  "name": "processing_lineament_shade",
+  "title": {
+   "en": "Multi-azimuth hillshade",
+   "ru": "Многоазимутальная отмывка"
+  },
+  "help": {
+   "en": "Run with QGIS Processing. Select input files and output destinations.",
+   "ru": "Расчёт через QGIS Processing. Выберите входные файлы и укажите выходы."
+  },
+  "params": [
+   {
+    "key": "INPUT",
+    "optional": false,
+    "kind": "file",
+    "label": {
+     "en": "Surface",
+     "ru": "Поверхность"
+    }
+   },
+   {
+    "key": "BAND",
+    "optional": false,
+    "kind": "integer",
+    "default": 1,
+    "label": {
+     "en": "Raster band",
+     "ru": "Канал растра"
+    }
+   },
+   {
+    "key": "GRID",
+    "optional": false,
+    "kind": "string",
+    "default": "TEMPORARY_OUTPUT",
+    "label": {
+     "en": "Eight hillshade directions",
+     "ru": "Отмывка по восьми азимутам"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   }
+  ]
+ },
+ {
+  "code": "10.02",
+  "name": "processing_lineament_extract",
+  "title": {
+   "en": "Automatic lineament extraction",
+   "ru": "Автоматическое выделение линеаментов"
+  },
+  "help": {
+   "en": "Run with QGIS Processing. Select input files and output destinations.",
+   "ru": "Расчёт через QGIS Processing. Выберите входные файлы и укажите выходы."
+  },
+  "params": [
+   {
+    "key": "INPUT",
+    "optional": false,
+    "kind": "file",
+    "label": {
+     "en": "Surface",
+     "ru": "Поверхность"
+    }
+   },
+   {
+    "key": "BAND",
+    "optional": false,
+    "kind": "integer",
+    "default": 1,
+    "label": {
+     "en": "Raster band",
+     "ru": "Канал растра"
+    }
+   },
+   {
+    "key": "PERCENTILE",
+    "optional": false,
+    "kind": "number",
+    "default": 95,
+    "label": {
+     "en": "Gradient threshold, percentile",
+     "ru": "Порог градиента, процентиль"
+    }
+   },
+   {
+    "key": "SMOOTH",
+    "optional": false,
+    "kind": "integer",
+    "default": 2,
+    "label": {
+     "en": "Smoothing passes",
+     "ru": "Число сглаживаний"
+    }
+   },
+   {
+    "key": "MIN_PIXELS",
+    "optional": false,
+    "kind": "integer",
+    "default": 12,
+    "label": {
+     "en": "Minimum length, cells",
+     "ru": "Минимальная длина, ячеек"
+    }
+   },
+   {
+    "key": "OUTPUT",
+    "optional": false,
+    "kind": "string",
+    "default": "TEMPORARY_OUTPUT",
+    "label": {
+     "en": "Candidate lineaments",
+     "ru": "Кандидаты в линеаменты"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   }
+  ]
+ },
+ {
+  "code": "10.03",
+  "name": "processing_lineament_merge",
+  "title": {
+   "en": "Merge and filter lineaments",
+   "ru": "Объединение и фильтрация линеаментов"
+  },
+  "help": {
+   "en": "Run with QGIS Processing. Select input files and output destinations.",
+   "ru": "Расчёт через QGIS Processing. Выберите входные файлы и укажите выходы."
+  },
+  "params": [
+   {
+    "key": "INPUT",
+    "optional": false,
+    "kind": "file",
+    "label": {
+     "en": "Lineament network",
+     "ru": "Сеть линеаментов"
+    }
+   },
+   {
+    "key": "GAP",
+    "optional": false,
+    "kind": "number",
+    "default": 100,
+    "label": {
+     "en": "Maximum gap, m",
+     "ru": "Максимальный разрыв, м"
+    }
+   },
+   {
+    "key": "ANGLE",
+    "optional": false,
+    "kind": "number",
+    "default": 10,
+    "label": {
+     "en": "Bearing tolerance, degrees",
+     "ru": "Допуск азимута, градусы"
+    }
+   },
+   {
+    "key": "OFFSET",
+    "optional": false,
+    "kind": "number",
+    "default": 20,
+    "label": {
+     "en": "Lateral offset, m",
+     "ru": "Поперечное смещение, м"
+    }
+   },
+   {
+    "key": "MIN_LENGTH",
+    "optional": false,
+    "kind": "number",
+    "default": 0,
+    "label": {
+     "en": "Minimum merged length, m",
+     "ru": "Минимальная длина после объединения, м"
+    }
+   },
+   {
+    "key": "OUTPUT",
+    "optional": false,
+    "kind": "string",
+    "default": "TEMPORARY_OUTPUT",
+    "label": {
+     "en": "Merged lineaments",
+     "ru": "Объединённые линеаменты"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   }
+  ]
+ },
+ {
+  "code": "10.04",
+  "name": "processing_lineament_rose",
+  "title": {
+   "en": "Lineament orientation rose",
+   "ru": "Роза направлений линеаментов"
+  },
+  "help": {
+   "en": "Run with QGIS Processing. Select input files and output destinations.",
+   "ru": "Расчёт через QGIS Processing. Выберите входные файлы и укажите выходы."
+  },
+  "params": [
+   {
+    "key": "INPUT",
+    "optional": false,
+    "kind": "file",
+    "label": {
+     "en": "Lineament network",
+     "ru": "Сеть линеаментов"
+    }
+   },
+   {
+    "key": "BINS",
+    "optional": false,
+    "kind": "integer",
+    "default": 18,
+    "label": {
+     "en": "Sectors per 180°",
+     "ru": "Число секторов на 180°"
+    }
+   },
+   {
+    "key": "OUTPUT",
+    "optional": false,
+    "kind": "string",
+    "default": "TEMPORARY_OUTPUT",
+    "label": {
+     "en": "Roses and orientation table",
+     "ru": "Розы и таблица направлений"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   }
+  ]
+ },
+ {
+  "code": "10.05",
+  "name": "processing_lineament_density",
+  "title": {
+   "en": "Lineament density",
+   "ru": "Плотность линеаментов"
+  },
+  "help": {
+   "en": "Run with QGIS Processing. Select input files and output destinations.",
+   "ru": "Расчёт через QGIS Processing. Выберите входные файлы и укажите выходы."
+  },
+  "params": [
+   {
+    "key": "INPUT",
+    "optional": false,
+    "kind": "file",
+    "label": {
+     "en": "Lineament network",
+     "ru": "Сеть линеаментов"
+    }
+   },
+   {
+    "key": "CELL",
+    "optional": false,
+    "kind": "number",
+    "default": 250,
+    "label": {
+     "en": "Square side, m",
+     "ru": "Сторона квадрата, м"
+    }
+   },
+   {
+    "key": "GRID",
+    "optional": false,
+    "kind": "string",
+    "default": "TEMPORARY_OUTPUT",
+    "label": {
+     "en": "Line density, km/km²",
+     "ru": "Плотность линий, км/км²"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   }
+  ]
+ },
+ {
+  "code": "10.06",
+  "name": "processing_lineament_nodes",
+  "title": {
+   "en": "Intersection nodes and density",
+   "ru": "Узлы пересечения и их плотность"
+  },
+  "help": {
+   "en": "Run with QGIS Processing. Select input files and output destinations.",
+   "ru": "Расчёт через QGIS Processing. Выберите входные файлы и укажите выходы."
+  },
+  "params": [
+   {
+    "key": "INPUT",
+    "optional": false,
+    "kind": "file",
+    "label": {
+     "en": "Lineament network",
+     "ru": "Сеть линеаментов"
+    }
+   },
+   {
+    "key": "CELL",
+    "optional": false,
+    "kind": "number",
+    "default": 250,
+    "label": {
+     "en": "Square side, m",
+     "ru": "Сторона квадрата, м"
+    }
+   },
+   {
+    "key": "GRID",
+    "optional": false,
+    "kind": "string",
+    "default": "TEMPORARY_OUTPUT",
+    "label": {
+     "en": "Node density, nodes/km²",
+     "ru": "Плотность узлов, шт./км²"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "OUTPUT",
+    "optional": true,
+    "kind": "string",
+    "default": "TEMPORARY_OUTPUT",
+    "label": {
+     "en": "Intersection nodes",
+     "ru": "Узлы пересечения"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   }
+  ]
+ },
+ {
+  "code": "10.07",
+  "name": "processing_lineament_rings",
+  "title": {
+   "en": "Ring structure detection",
+   "ru": "Выделение кольцевых структур"
+  },
+  "help": {
+   "en": "Run with QGIS Processing. Select input files and output destinations.",
+   "ru": "Расчёт через QGIS Processing. Выберите входные файлы и укажите выходы."
+  },
+  "params": [
+   {
+    "key": "INPUT",
+    "optional": false,
+    "kind": "file",
+    "label": {
+     "en": "Surface",
+     "ru": "Поверхность"
+    }
+   },
+   {
+    "key": "BAND",
+    "optional": false,
+    "kind": "integer",
+    "default": 1,
+    "label": {
+     "en": "Raster band",
+     "ru": "Канал растра"
+    }
+   },
+   {
+    "key": "MIN_RADIUS",
+    "optional": false,
+    "kind": "number",
+    "default": 200,
+    "label": {
+     "en": "Minimum radius, m",
+     "ru": "Минимальный радиус, м"
+    }
+   },
+   {
+    "key": "MAX_RADIUS",
+    "optional": false,
+    "kind": "number",
+    "default": 800,
+    "label": {
+     "en": "Maximum radius, m",
+     "ru": "Максимальный радиус, м"
+    }
+   },
+   {
+    "key": "SUPPORT",
+    "optional": false,
+    "kind": "number",
+    "default": 50,
+    "label": {
+     "en": "Minimum arc, % of circumference",
+     "ru": "Минимальная дуга, % окружности"
+    }
+   },
+   {
+    "key": "OUTPUT",
+    "optional": false,
+    "kind": "string",
+    "default": "TEMPORARY_OUTPUT",
+    "label": {
+     "en": "Rings and arcs",
+     "ru": "Кольца и дуги"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   }
+  ]
+ },
+ {
+  "code": "10.08",
+  "name": "processing_lineament_compare",
+  "title": {
+   "en": "Compare networks across horizons",
+   "ru": "Сопоставление сетей разных горизонтов"
+  },
+  "help": {
+   "en": "Run with QGIS Processing. Select input files and output destinations.",
+   "ru": "Расчёт через QGIS Processing. Выберите входные файлы и укажите выходы."
+  },
+  "params": [
+   {
+    "key": "INPUT",
+    "optional": false,
+    "kind": "file",
+    "label": {
+     "en": "Lineament network",
+     "ru": "Сеть линеаментов"
+    }
+   },
+   {
+    "key": "OTHERS",
+    "optional": false,
+    "kind": "string",
+    "label": {
+     "en": "Other horizon networks",
+     "ru": "Сети других горизонтов"
+    },
+    "hint": {
+     "en": "One value per line or separated by semicolons",
+     "ru": "Значения по одному на строку или через ;"
+    }
+   },
+   {
+    "key": "DISTANCE",
+    "optional": false,
+    "kind": "number",
+    "default": 50,
+    "label": {
+     "en": "Corridor half-width, m",
+     "ru": "Полуширина коридора, м"
+    }
+   },
+   {
+    "key": "ANGLE",
+    "optional": false,
+    "kind": "number",
+    "default": 10,
+    "label": {
+     "en": "Bearing tolerance, degrees",
+     "ru": "Допуск азимута, градусы"
+    }
+   },
+   {
+    "key": "COVER",
+    "optional": false,
+    "kind": "number",
+    "default": 60,
+    "label": {
+     "en": "Minimum overlap, %",
+     "ru": "Минимальная доля совпадения, %"
+    }
+   },
+   {
+    "key": "OUTPUT",
+    "optional": false,
+    "kind": "string",
+    "default": "TEMPORARY_OUTPUT",
+    "label": {
+     "en": "Horizon agreement",
+     "ru": "Согласованность горизонтов"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   }
+  ]
+ },
+ {
+  "code": "10.09",
+  "name": "processing_lineament_anomaly",
+  "title": {
+   "en": "Composite structural anomaly map",
+   "ru": "Комплексная карта структурных аномалий"
+  },
+  "help": {
+   "en": "Run with QGIS Processing. Select input files and output destinations.",
+   "ru": "Расчёт через QGIS Processing. Выберите входные файлы и укажите выходы."
+  },
+  "params": [
+   {
+    "key": "INPUT",
+    "optional": false,
+    "kind": "file",
+    "label": {
+     "en": "Lineament network",
+     "ru": "Сеть линеаментов"
+    }
+   },
+   {
+    "key": "CELL",
+    "optional": false,
+    "kind": "number",
+    "default": 250,
+    "label": {
+     "en": "Square side, m",
+     "ru": "Сторона квадрата, м"
+    }
+   },
+   {
+    "key": "LENGTH_W",
+    "optional": false,
+    "kind": "number",
+    "default": 1,
+    "label": {
+     "en": "Line density weight",
+     "ru": "Вес плотности линий"
+    }
+   },
+   {
+    "key": "NODE_W",
+    "optional": false,
+    "kind": "number",
+    "default": 1,
+    "label": {
+     "en": "Node density weight",
+     "ru": "Вес плотности узлов"
+    }
+   },
+   {
+    "key": "DIRECTION_W",
+    "optional": false,
+    "kind": "number",
+    "default": 1,
+    "label": {
+     "en": "Directional diversity weight",
+     "ru": "Вес разнообразия направлений"
+    }
+   },
+   {
+    "key": "GRID",
+    "optional": false,
+    "kind": "string",
+    "default": "TEMPORARY_OUTPUT",
+    "label": {
+     "en": "Structural anomaly index",
+     "ru": "Индекс структурных аномалий"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   }
+  ]
+ },
+ {
+  "code": "10.10",
+  "name": "processing_lineament_demo",
+  "title": {
+   "en": "Lineament analysis example (demo)",
+   "ru": "Пример линеаментного анализа (демо)"
+  },
+  "help": {
+   "en": "Run with QGIS Processing. Select input files and output destinations.",
+   "ru": "Расчёт через QGIS Processing. Выберите входные файлы и укажите выходы."
+  },
+  "params": [
+   {
+    "key": "EXTENT",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Area (extent)",
+     "ru": "Область (экстент)"
+    },
+    "hint": {
+     "en": "xmin, xmax, ymin, ymax [EPSG:code]",
+     "ru": "xmin, xmax, ymin, ymax [EPSG:код]"
+    }
+   },
+   {
+    "key": "SEED",
+    "optional": false,
+    "kind": "integer",
+    "default": 42,
+    "label": {
+     "en": "Random seed",
+     "ru": "Начальное число генератора"
+    }
+   },
+   {
+    "key": "NOISE",
+    "optional": false,
+    "kind": "number",
+    "default": 0.35,
+    "label": {
+     "en": "Noise standard deviation, m",
+     "ru": "Стандартное отклонение шума, м"
+    }
+   },
+   {
+    "key": "GRID",
+    "optional": false,
+    "kind": "string",
+    "default": "TEMPORARY_OUTPUT",
+    "label": {
+     "en": "Synthetic scarp surface",
+     "ru": "Учебная поверхность с уступами"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "OUTPUT",
+    "optional": false,
+    "kind": "string",
+    "default": "TEMPORARY_OUTPUT",
+    "label": {
+     "en": "Reference lineaments",
+     "ru": "Эталонные линеаменты"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "RING_GRID",
+    "optional": true,
+    "kind": "string",
+    "default": "TEMPORARY_OUTPUT",
+    "label": {
+     "en": "Ring and arc surface",
+     "ru": "Поверхность с кольцом и дугой"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "H2",
+    "optional": true,
+    "kind": "string",
+    "default": "TEMPORARY_OUTPUT",
+    "label": {
+     "en": "Second horizon network",
+     "ru": "Сеть второго горизонта"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "H3",
+    "optional": true,
+    "kind": "string",
+    "default": "TEMPORARY_OUTPUT",
+    "label": {
+     "en": "Third horizon network",
+     "ru": "Сеть третьего горизонта"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   }
+  ]
  }
 ]

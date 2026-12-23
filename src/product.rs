@@ -108,6 +108,24 @@ pub mod tab {
                         Item::Command("model-manifest-qgis"),
                     ],
                 }),
+                Item::Menu(&Menu {
+                    label: l("10. Lineament analysis", "10. Линеаментный анализ"),
+                    icon: Some("relief"),
+                    help: None,
+                    layout: None,
+                    items: &[
+                        Item::Command("processing-lineament-shade"),
+                        Item::Command("processing-lineament-extract"),
+                        Item::Command("processing-lineament-merge"),
+                        Item::Command("processing-lineament-rose"),
+                        Item::Command("processing-lineament-density"),
+                        Item::Command("processing-lineament-nodes"),
+                        Item::Command("processing-lineament-rings"),
+                        Item::Command("processing-lineament-compare"),
+                        Item::Command("processing-lineament-anomaly"),
+                        Item::Command("processing-lineament-demo"),
+                    ],
+                }),
                 Item::Menu(&HELP),
             ],
         }],
@@ -540,6 +558,7 @@ pub(crate) fn qgis_group(code: &str) -> Option<(&'static str, &'static str)> {
         7 => ("7. Fractal analysis", "7. Фрактальный анализ"),
         8 => ("8. Data exchange", "8. Обмен данными"),
         9 => ("9. Subsidence", "9. Оседания"),
+        10 => ("10. Lineament analysis", "10. Линеаментный анализ"),
         _ => return None,
     })
 }

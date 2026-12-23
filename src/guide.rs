@@ -135,8 +135,12 @@ fn render(manifest: &J, lang: Lang) -> String {
         "<h2>Начало работы</h2><p>На вкладке Isoliner команды работают со слоями открытого проекта. Панель «Инструменты» содержит формы для векторных слоёв, таблиц и файлов. В RustGIS 0.10.0 на пустой карте можно создать таблицу примеров LandXML (8.03) или загрузить первый слой OSM (2.02), если в рамке есть объекты. В RustGIS 0.9.0 сначала добавьте слой в проект. Файловые формы возвращают таблицу путей. Чтобы открыть результат на карте, выберите «Добавить данные».</p><h2>Примеры</h2><ul><li>От точек к горизонталям. Постройте грид по точкам с числовым полем <a href=\"#tool-1.01\">кригингом 1.01</a>, затем подайте полученный растр в <a href=\"#tool-1.04\">1.04</a> и задайте шаг изолиний в единицах значений растра.</li><li>От ЦМР к водосбору. Подготовьте ЦМР командой <a href=\"#tool-2.04\">2.04</a>, затем используйте <a href=\"#tool-6.01\">6.01</a> для расчёта направления и аккумуляции стока и <a href=\"#tool-6.03\">6.03</a> для выделения бассейнов по ЦМР.</li><li>Профиль рельефа. Откройте ЦМР и линию трассы, затем запустите <a href=\"#tool-4.01\">разрез по линии 4.01</a>. Для учебного набора используйте <a href=\"#tool-4.10\">демо 4.10</a>.</li></ul><h2>Указатель инструментов</h2>",
         "<h2>Getting started</h2><p>Commands on the Isoliner tab work with layers in the current project. The Tools pane provides forms for vector layers, tables and files. In RustGIS 0.10.0, start with an empty map to create the LandXML example table (8.03) or fetch the first OSM layer (2.02) for an extent containing features. In RustGIS 0.9.0, add a layer first. File-based forms return a table of paths. Use Add Data to open an output on the map.</p><h2>Examples</h2><ul><li>From points to contours. Grid a numeric field from a point layer with <a href=\"#tool-1.01\">kriging 1.01</a>, then feed the raster into <a href=\"#tool-1.04\">1.04</a> and set the contour interval in raster value units.</li><li>From a DEM to basins. Prepare the DEM with <a href=\"#tool-2.04\">2.04</a>, use <a href=\"#tool-6.01\">6.01</a> to calculate flow direction and accumulation, and use <a href=\"#tool-6.03\">6.03</a> to delineate basins from the DEM.</li><li>Terrain profile. Open a DEM and a route line, then run the <a href=\"#tool-4.01\">section along a line 4.01</a>. For sample data, run <a href=\"#tool-4.10\">demo 4.10</a>.</li></ul><h2>Tool reference</h2>",
     ));
+    html.push_str(tr(lang,
+        "<p>10. Линеаментный анализ. Установите Isoliner 5.13.67 или новее в QGIS. На ленте откройте 10.10. Для примера задайте 450000,460000,6420000,6430000 [EPSG:32640]. Подайте GRID в 10.02, а полученные линии в 10.03 с разрывом 625 м и смещением 50 м. Сравните с OUTPUT. В 10.08 сопоставьте OUTPUT с H2 и H3.</p>",
+        "<p>10. Lineament analysis. Install Isoliner 5.13.67 or later in QGIS. From the ribbon run 10.10 with 450000,460000,6420000,6430000 [EPSG:32640]. Use GRID in 10.02, then merge the resulting lines in 10.03 with a 625 m gap and 50 m offset. Check against OUTPUT. In 10.08 compare OUTPUT with H2 and H3.</p>",
+    ));
     html.push_str("<nav>");
-    for section in 1..=9 {
+    for section in 1..=10 {
         if let Some((en, ru)) = qgis_group(&section.to_string()) {
             let _ = write!(
                 html,
@@ -153,7 +157,9 @@ fn render(manifest: &J, lang: Lang) -> String {
     }
     html.push_str("</nav>");
     let mut current_section = "";
-    for (code, variants) in cards {
+    let mut ordered: Vec<_> = cards.into_iter().collect();
+    ordered.sort_by_key(|(code, _)| (code.len(), *code));
+    for (code, variants) in ordered {
         let section = code.split('.').next().unwrap_or("");
         if section != current_section
             && let Some((en, ru)) = qgis_group(code)
@@ -211,8 +217,8 @@ mod tests {
             assert!(guide.contains(&format!("<html lang=\"{language}\">")));
             assert!(guide.contains(&format!("href=\"{other_file}\"")));
             assert!(guide.contains(requirement));
-            assert_eq!(guide.matches("<article>").count(), 80);
-            assert!(guide.matches("id=\"tool-").count() >= 79);
+            assert_eq!(guide.matches("<article>").count(), 90);
+            assert!(guide.matches("id=\"tool-").count() >= 89);
             for anchor in guide.split("href=\"#").skip(1) {
                 let id = anchor.split('"').next().unwrap();
                 assert_eq!(guide.matches(&format!("id=\"{id}\"")).count(), 1, "{id}");

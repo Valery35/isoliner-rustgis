@@ -51,6 +51,8 @@ def run(request):
     algorithm = registry.algorithmById("isoliner:" + request["algorithm"])
     if algorithm is None:
         raise ValueError("Algorithm is absent in the installed Isoliner version")
+    if request["algorithm"] == "lineament_demo" and not algorithm.parameterDefinition("EXTENT"):
+        raise ValueError("Update Isoliner for QGIS to 5.13.67 or later")
     schema = describe(algorithm)
     if request["params"] is None:
         return {"schema": schema}

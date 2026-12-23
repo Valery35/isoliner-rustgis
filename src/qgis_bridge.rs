@@ -74,7 +74,7 @@ pub(crate) fn form_parameters(id: &str, values: &J) -> Result<J, String> {
             continue;
         }
         let value = match field["kind"].as_str() {
-            Some("rasterLayer" | "vectorLayer" | "pointLayer" | "polygonLayer") => {
+            Some("lineLayer" | "rasterLayer" | "vectorLayer" | "pointLayer" | "polygonLayer") => {
                 json!({"layer":value, "raster":field["kind"] == "rasterLayer"})
             }
             Some("choice") => {
@@ -97,6 +97,30 @@ pub(crate) fn form_parameters(id: &str, values: &J) -> Result<J, String> {
             _ => value.clone(),
         };
         params.insert(key.to_ascii_uppercase(), value);
+    }
+    if id == "processing-lineament-compare" {
+        let mut others = Vec::new();
+        if let Some(J::String(paths)) = params.remove("OTHERS") {
+            for path in paths.split([';', '\n']).map(str::trim).filter(|s| !s.is_empty()) {
+                if !Path::new(path).is_absolute() || !Path::new(path).is_file() {
+                    return Err(format!("OTHERS: {path}"));
+                }
+                others.push(json!(path));
+            }
+        }
+        for key in ["extra_network", "extra_network2"] {
+            if let Some(layer) = values[key].as_str().filter(|s| !s.trim().is_empty()) {
+                if values["q_input"] == layer && values["file_input"].as_str().unwrap_or("").is_empty() {
+                    return Err("Select a different comparison layer / Выберите другой горизонт".into());
+                }
+                let item = json!({"layer":layer, "raster":false});
+                if !others.contains(&item) { others.push(item); }
+            }
+        }
+        if others.is_empty() {
+            return Err("Select a comparison network / Выберите сеть другого горизонта".into());
+        }
+        params.insert("OTHERS".into(), J::Array(others));
     }
     Ok(J::Object(params))
 }
@@ -247,6 +271,7 @@ fn run_inner(
     file_form: bool,
 ) -> Result<J, String> {
     let root = find_qgis()?;
+    let lineaments = id.starts_with("processing-lineament-");
     let plugin_parent = env::var_os("ISOLINER_QGIS_PLUGIN_PARENT")
         .map(PathBuf::from)
         .or_else(|| {
@@ -256,11 +281,15 @@ fn run_inner(
                 .ok()
                 .map(|value| PathBuf::from(value.trim().trim_start_matches('﻿')))
         })
+        .filter(|p| !lineaments || p.join("grid_isolines/lineaments.py").is_file())
         .or_else(|| {
-            env::var_os("APPDATA")
-                .map(|p| PathBuf::from(p).join("QGIS/QGIS3/profiles/default/python/plugins"))
+            let base = PathBuf::from(env::var_os("APPDATA")?).join("QGIS");
+            ["QGIS4", "QGIS3"].iter().map(|v| base.join(v).join("profiles/default/python/plugins"))
+                .find(|p| p.join("grid_isolines/provider.py").is_file()
+                    && (!lineaments || p.join("grid_isolines/lineaments.py").is_file()))
         })
-        .ok_or("Cannot locate the QGIS plugin directory")?;
+        .ok_or(if lineaments { "Install QGIS and Isoliner 5.13.67+ / Установите QGIS и Изолайнер 5.13.67 или новее" }
+               else { "Cannot locate the QGIS plugin directory" })?;
     if !plugin_parent.join("grid_isolines/provider.py").is_file() {
         return Err("Install Isoliner in QGIS or set ISOLINER_QGIS_PLUGIN_PARENT".into());
     }
@@ -279,7 +308,7 @@ fn run_inner(
             serde_json::from_str::<J>(s).map_err(|e| e.to_string())?
         }
         J::Object(_) => p["parameters"].clone(),
-        J::Null | J::String(_) if from_form => form_parameters(id, p)?,
+        J::Null | J::String(_) if from_form || lineaments => form_parameters(id, p)?,
         J::Null | J::String(_) => J::Null,
         _ => return Err("Parameters must be a JSON object".into()),
     };
@@ -296,7 +325,7 @@ fn run_inner(
                 ("COMP", "COMP_BAND"),
             ],
             "exceedance-probability" => &[("ESTIMATE", "BAND_EST"), ("STDERR", "BAND_SE")],
-            "raster-to-isolines" => &[("INPUT", "BAND")],
+            "raster-to-isolines" | "lineament-shade" | "lineament-extract" | "lineament-rings" => &[("INPUT", "BAND")],
             "box-counting" | "fractal-dimension" => &[("RASTER", "BAND")],
             "kriging-external-drift" => &[("DRIFT_RASTER", "DRIFT_BAND")],
             _ => &[],
@@ -329,7 +358,7 @@ fn run_inner(
     if show_sections {
         fs::write(dir.join("section_vectors.py"), include_str!("section_vectors.py")).map_err(|e| e.to_string())?;
     }
-    let payload = json!({"algorithm":algorithm,"directory":dir,"plugin_parent":plugin_parent,"params":params,"project":p["project"],"form":from_form || file_form,"file_form":file_form, "show_sections":show_sections, "overpass_endpoints":crate::topobase::ENDPOINTS});
+    let payload = json!({"algorithm":algorithm,"directory":dir,"plugin_parent":plugin_parent,"params":params,"project":p["project"],"form":from_form || file_form || lineaments,"file_form":file_form, "show_sections":show_sections, "overpass_endpoints":crate::topobase::ENDPOINTS});
     fs::write(&request, payload.to_string()).map_err(|e| e.to_string())?;
     fs::write(&script, include_str!("qgis_worker.py")).map_err(|e| e.to_string())?;
     let python_home = python_home(&root)?;

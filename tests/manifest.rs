@@ -105,6 +105,20 @@ fn manifest_tools_follow_tools_json() {
         }
     }
     assert_eq!(group_by_number.len(), 9);
+    assert!(tools.len() <= 64, "RustGIS 0.12 MAX_TOOLS");
+    let section = m["commands"].as_array().unwrap().iter()
+        .filter(|c| c["id"].as_str().unwrap().starts_with("processing-lineament-"))
+        .collect::<Vec<_>>();
+    assert_eq!(section.len(), 10);
+    for cmd in section {
+        assert!(m["tab"].to_string().contains(&cmd["id"].to_string()));
+        assert!(m["i18n"]["ru"][cmd["label"].as_str().unwrap()].is_string());
+        for field in cmd["form"].as_array().unwrap() {
+            if field["kind"] == "file" {
+                assert_eq!(field["mode"], "save");
+            }
+        }
+    }
     check_tab(&m);
     let mut visible = std::collections::BTreeSet::new();
     for tool in &tools {
@@ -118,7 +132,7 @@ fn manifest_tools_follow_tools_json() {
             assert!(visible.insert(label.split_whitespace().next().unwrap()), "duplicate: {label}");
         }
     }
-    assert_eq!(visible.len(), 80);
+    assert_eq!(visible.len(), 90);
     for code in visible {
         let hits = tools.iter().chain(m["commands"].as_array().unwrap()).filter(|entry| {
             let title = entry["name"].as_str().or(entry["label"].as_str()).unwrap();
@@ -191,7 +205,7 @@ fn check_tab(m: &J) {
     assert_eq!(groups.len(), 1);
     let menus = groups[0]["items"].as_array().unwrap();
     let labels: Vec<_> = menus.iter().map(|m| m["menu"].as_str().unwrap()).collect();
-    assert_eq!(labels, ["2. Topography", "3. Additional tools", "4. Section", "5. Geological model", "Help"]);
+    assert_eq!(labels, ["2. Topography", "3. Additional tools", "4. Section", "5. Geological model", "10. Lineament analysis", "Help"]);
     let commands: Vec<&str> = m["commands"]
         .as_array()
         .unwrap()

@@ -472,5 +472,65 @@
     "name": "9.03 Пример мульды (демо)",
     "group_var": "GROUP_SUBS",
     "group": "9. Сдвижения"
+  },
+  {
+    "class": "LineamentShadeAlgorithm",
+    "name": "10.01 Многоазимутальная отмывка",
+    "group_var": null,
+    "group": "10. Линеаментный анализ"
+  },
+  {
+    "class": "LineamentExtractAlgorithm",
+    "name": "10.02 Автоматическое выделение линеаментов",
+    "group_var": null,
+    "group": "10. Линеаментный анализ"
+  },
+  {
+    "class": "LineamentMergeAlgorithm",
+    "name": "10.03 Объединение и фильтрация линеаментов",
+    "group_var": null,
+    "group": "10. Линеаментный анализ"
+  },
+  {
+    "class": "LineamentRoseAlgorithm",
+    "name": "10.04 Роза направлений линеаментов",
+    "group_var": null,
+    "group": "10. Линеаментный анализ"
+  },
+  {
+    "class": "LineamentDensityAlgorithm",
+    "name": "10.05 Плотность линеаментов",
+    "group_var": null,
+    "group": "10. Линеаментный анализ"
+  },
+  {
+    "class": "LineamentNodesAlgorithm",
+    "name": "10.06 Узлы пересечения и их плотность",
+    "group_var": null,
+    "group": "10. Линеаментный анализ"
+  },
+  {
+    "class": "LineamentRingsAlgorithm",
+    "name": "10.07 Выделение кольцевых структур",
+    "group_var": null,
+    "group": "10. Линеаментный анализ"
+  },
+  {
+    "class": "LineamentCompareAlgorithm",
+    "name": "10.08 Сопоставление сетей разных горизонтов",
+    "group_var": null,
+    "group": "10. Линеаментный анализ"
+  },
+  {
+    "class": "LineamentAnomalyAlgorithm",
+    "name": "10.09 Комплексная карта структурных аномалий",
+    "group_var": null,
+    "group": "10. Линеаментный анализ"
+  },
+  {
+    "class": "LineamentDemoAlgorithm",
+    "name": "10.10 Пример линеаментного анализа (демо)",
+    "group_var": null,
+    "group": "10. Линеаментный анализ"
   }
 ]
