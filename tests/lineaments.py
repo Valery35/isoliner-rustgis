@@ -26,7 +26,7 @@ def check(cli, plugin, folder):
         outputs = {o["key"]: Path(o["path"]) for o in reply["outputs"]}
         print(name, list(outputs), flush=True)
         assert outputs and all(p.stat().st_size > 0 for p in outputs.values())
-        assert all(o.get("added") or name == "rose" for o in reply["outputs"]), reply
+        assert all(o.get("added") or (name == "rose" and o["key"] == "OUTPUT") for o in reply["outputs"]), reply
         counts = {"demo": 3, "density": 3, "extract": 8, "merge": 3, "nodes": 3, "rings": 2, "compare": 3}
         for path in outputs.values():
             if path.suffix == ".gpkg":
@@ -34,7 +34,10 @@ def check(cli, plugin, folder):
                     table, epsg = db.execute("SELECT table_name, srs_id FROM gpkg_contents WHERE data_type='features'").fetchone()
                     assert epsg == 32640
                     count, = db.execute('SELECT count(*) FROM "' + table.replace('"', '""') + '"').fetchone()
-                    assert count == counts[name], (name, count)
+                    if path.parent == folder and path.name != "removed.gpkg":
+                        assert count > 0, (name, path)
+                    else:
+                        assert count == counts[name], (name, count)
         return outputs
 
     demo = run("demo", q_extent="450000,460000,6420000,6430000 [EPSG:32640]", q_seed=42, q_noise=.35)
@@ -42,10 +45,19 @@ def check(cli, plugin, folder):
     assert len(json.loads(project.read_text("utf8"))["maps"][0]["layers"]) == 5
     run("shade", q_input="GRID", q_band=1)
     extracted = run("extract", q_input="GRID", q_band=1, q_percentile=95, q_smooth=2, q_min_pixels=12)
+    scaled = run("extract", q_input="GRID", q_band=1, q_percentile=95, q_smooth=2,
+                 q_min_pixels=12, q_levels=3, q_form="Scarps and edges",
+                 q_output=str(folder / "scales.gpkg"))
+    assert "OUTPUT" in scaled
     run("merge", file_input=str(extracted["OUTPUT"]), q_gap=625, q_offset=50, q_angle=10, q_min_length=0)
-    rose = run("rose", q_input="OUTPUT", q_bins=18, q_output=str(folder / "rose.html"))
+    rose = run("rose", q_input="OUTPUT", q_bins=18, q_output=str(folder / "rose.html"),
+               q_cell=500, q_window=750, q_roses=str(folder / "roses.gpkg"),
+               q_axes=str(folder / "axes.gpkg"))
+    assert {"ROSES", "AXES"} <= rose.keys()
     assert rose["OUTPUT"] == folder / "rose.html" and "<svg" in rose["OUTPUT"].read_text("utf8")
-    run("density", q_input="OUTPUT", q_cell=625)
+    window = run("density", q_input="OUTPUT", q_cell=625, q_window=750, q_azimuth=90,
+                 q_half_angle=30, q_coverage=str(folder / "coverage.tif"))
+    assert set(window)=={"GRID", "COVERAGE"}
     masked = run("density", q_input="OUTPUT", file_mask=str(demo["OUTPUT"]),
                  q_mask_width=10, q_mask_angle=10, q_mask_cover=50, q_cell=625,
                  q_excluded=str(folder / "removed.gpkg"))
@@ -54,7 +66,10 @@ def check(cli, plugin, folder):
     run("rings", q_input="RING_GRID", q_band=1, q_min_radius=500, q_max_radius=2000, q_support=50)
     run("compare", q_input="OUTPUT", extra_network="H2", extra_network2="H3",
         q_distance=125, q_angle=10, q_cover=60)
-    run("anomaly", q_input="OUTPUT", q_cell=625, q_length_w=1, q_node_w=1, q_direction_w=1)
+    stats = run("anomaly", q_input="OUTPUT", q_cell=625, q_length_w=1, q_node_w=1, q_direction_w=1,
+                q_window=750, q_grad=str(folder / "grad.tif"), q_cross=str(folder / "cross.tif"),
+                q_elong=str(folder / "elong.tif"), q_boundaries=str(folder / "edges.gpkg"))
+    assert set(stats) == {"GRID", "GRAD", "CROSS", "ELONG", "BOUNDARIES"}
 
 
 if __name__ == "__main__":

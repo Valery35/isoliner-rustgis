@@ -63,6 +63,15 @@ def run(request):
             raise ValueError("Update Isoliner for QGIS for road filtering / Обновите Изолайнер в QGIS для исключения дорог")
         for key in ("MASK", "OSM_MASK", "MASK_WIDTH", "MASK_ANGLE", "MASK_COVER", "EXCLUDED"):
             params.pop(key, None)
+    if request["algorithm"].startswith("lineament_") and not algorithm.parameterDefinition("AREA_MASK"):
+        defaults = {'FORM': 0, 'LEVELS': 1, 'PERSIST': 0, 'WINDOW': 0, 'VALID_PCT': 50, 'AZIMUTH': 0, 'HALF_ANGLE': 90, 'MIN_AXIS': 0.35, 'EDGE_PCT': 90}
+        for key in list(params):
+            if key in defaults and params[key] == defaults[key]:
+                params.pop(key)
+        if params.keys() & {'HALF_ANGLE', 'VALID_PCT', 'LEVELS', 'WINDOW', 'AZIMUTH', 'AXES', 'AREA_MASK', 'FORM', 'COVERAGE', 'GRAD', 'PERSIST', 'ELONG', 'CROSS', 'BOUNDARIES', 'EDGE_PCT', 'ROSES', 'MIN_AXIS'}:
+            raise ValueError("Update Isoliner in QGIS for local analysis / Обновите Изолайнер в QGIS для локального анализа")
+        if request["algorithm"] == "lineament_rose":
+            params.pop("CELL", None)
     # SGS always writes a probability grid when the user supplies a threshold.
     if request["algorithm"] == "sgsim" and params.get("THRESHOLD") not in (None, "") and not params.get("OUT_PROB"):
         params["OUT_PROB"] = "TEMPORARY_OUTPUT" if request.get("form") else True

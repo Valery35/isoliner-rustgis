@@ -12732,6 +12732,45 @@
      "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
      "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
     }
+   },
+   {
+    "key": "AREA_MASK",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Excluded areas (water, built-up areas, etc.)",
+     "ru": "Площади исключения (вода, застройка и др.)"
+    }
+   },
+   {
+    "key": "FORM",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Structure type",
+     "ru": "Тип структур"
+    },
+    "default": 0
+   },
+   {
+    "key": "LEVELS",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Scale count (factor 2)",
+     "ru": "Число масштабов (шаг ×2)"
+    },
+    "default": 1
+   },
+   {
+    "key": "PERSIST",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Minimum persistence, %",
+     "ru": "Минимальная устойчивость, %"
+    },
+    "default": 0
    }
   ]
  },
@@ -12867,6 +12906,15 @@
      "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
      "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
     }
+   },
+   {
+    "key": "AREA_MASK",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Excluded areas (water, built-up areas, etc.)",
+     "ru": "Площади исключения (вода, застройка и др.)"
+    }
    }
   ]
  },
@@ -12972,6 +13020,93 @@
      "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
      "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
     }
+   },
+   {
+    "key": "AREA_MASK",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Excluded areas (water, built-up areas, etc.)",
+     "ru": "Площади исключения (вода, застройка и др.)"
+    }
+   },
+   {
+    "key": "CELL",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Local rose spacing, m",
+     "ru": "Шаг локальных роз, м"
+    },
+    "default": 250
+   },
+   {
+    "key": "WINDOW",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Window radius, m (0 for square)",
+     "ru": "Радиус окна, м (0 — квадрат)"
+    },
+    "default": 0
+   },
+   {
+    "key": "VALID_PCT",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Minimum usable area, %",
+     "ru": "Минимум доступной площади, %"
+    },
+    "default": 50
+   },
+   {
+    "key": "AZIMUTH",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Selection bearing from north, °",
+     "ru": "Азимут отбора от севера, °"
+    },
+    "default": 0
+   },
+   {
+    "key": "HALF_ANGLE",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Selection tolerance ±°, 90 for all directions",
+     "ru": "Допуск отбора ±°, 90 — все направления"
+    },
+    "default": 90
+   },
+   {
+    "key": "ROSES",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Local length roses",
+     "ru": "Локальные розы по длине"
+    }
+   },
+   {
+    "key": "AXES",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Elongation lines",
+     "ru": "Линии вытянутости"
+    }
+   },
+   {
+    "key": "MIN_AXIS",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Minimum elongation (0–1)",
+     "ru": "Минимальная вытянутость (0–1)"
+    },
+    "default": 0.35
    }
   ]
  },
@@ -13076,6 +13211,64 @@
     "hint": {
      "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
      "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "AREA_MASK",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Excluded areas (water, built-up areas, etc.)",
+     "ru": "Площади исключения (вода, застройка и др.)"
+    }
+   },
+   {
+    "key": "WINDOW",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Window radius, m (0 for square)",
+     "ru": "Радиус окна, м (0 — квадрат)"
+    },
+    "default": 0
+   },
+   {
+    "key": "VALID_PCT",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Minimum usable area, %",
+     "ru": "Минимум доступной площади, %"
+    },
+    "default": 50
+   },
+   {
+    "key": "AZIMUTH",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Selection bearing from north, °",
+     "ru": "Азимут отбора от севера, °"
+    },
+    "default": 0
+   },
+   {
+    "key": "HALF_ANGLE",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Selection tolerance ±°, 90 for all directions",
+     "ru": "Допуск отбора ±°, 90 — все направления"
+    },
+    "default": 90
+   },
+   {
+    "key": "COVERAGE",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Usable window area, %",
+     "ru": "Доступная площадь окна, %"
     }
    }
   ]
@@ -13195,6 +13388,44 @@
     "hint": {
      "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
      "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "AREA_MASK",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Excluded areas (water, built-up areas, etc.)",
+     "ru": "Площади исключения (вода, застройка и др.)"
+    }
+   },
+   {
+    "key": "WINDOW",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Window radius, m (0 for square)",
+     "ru": "Радиус окна, м (0 — квадрат)"
+    },
+    "default": 0
+   },
+   {
+    "key": "VALID_PCT",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Minimum usable area, %",
+     "ru": "Минимум доступной площади, %"
+    },
+    "default": 50
+   },
+   {
+    "key": "COVERAGE",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Usable window area, %",
+     "ru": "Доступная площадь окна, %"
     }
    }
   ]
@@ -13411,6 +13642,15 @@
      "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
      "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
     }
+   },
+   {
+    "key": "AREA_MASK",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Excluded areas (water, built-up areas, etc.)",
+     "ru": "Площади исключения (вода, застройка и др.)"
+    }
    }
   ]
  },
@@ -13546,6 +13786,101 @@
      "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
      "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
     }
+   },
+   {
+    "key": "AREA_MASK",
+    "optional": true,
+    "kind": "file",
+    "label": {
+     "en": "Excluded areas (water, built-up areas, etc.)",
+     "ru": "Площади исключения (вода, застройка и др.)"
+    }
+   },
+   {
+    "key": "WINDOW",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Window radius, m (0 for square)",
+     "ru": "Радиус окна, м (0 — квадрат)"
+    },
+    "default": 0
+   },
+   {
+    "key": "VALID_PCT",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Minimum usable area, %",
+     "ru": "Минимум доступной площади, %"
+    },
+    "default": 50
+   },
+   {
+    "key": "AZIMUTH",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Selection bearing from north, °",
+     "ru": "Азимут отбора от севера, °"
+    },
+    "default": 0
+   },
+   {
+    "key": "HALF_ANGLE",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Selection tolerance ±°, 90 for all directions",
+     "ru": "Допуск отбора ±°, 90 — все направления"
+    },
+    "default": 90
+   },
+   {
+    "key": "GRAD",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Density gradient, km/km² per km",
+     "ru": "Градиент плотности, км/км² на км"
+    }
+   },
+   {
+    "key": "ELONG",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Orientation elongation (0–1)",
+     "ru": "Вытянутость направлений (0–1)"
+    }
+   },
+   {
+    "key": "CROSS",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Orthogonal pattern strength (0–1)",
+     "ru": "Крестообразность направлений (0–1)"
+    }
+   },
+   {
+    "key": "BOUNDARIES",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Candidate block boundaries",
+     "ru": "Возможные границы блоков"
+    }
+   },
+   {
+    "key": "EDGE_PCT",
+    "optional": false,
+    "kind": "number",
+    "label": {
+     "en": "Boundary gradient percentile",
+     "ru": "Порог градиента границ, процентиль"
+    },
+    "default": 90
    }
   ]
  },
