@@ -1,5 +1,13 @@
 # Isoliner для RustGIS
 
+## Isoliner 0.1.54 для RustGIS · предварительная сборка Windows
+
+В этой сборке все десять команд раздела 10 запускают QGIS Processing. Для автономной установки RustGIS этот раздел пока недоступен. [Обновление в каталоге приостановлено](https://github.com/opengeos/rustgis-plugins/pull/153).
+
+Для проверки возможностей RustGIS без подключения плагинов выполните `python tests/native_geolibre.py` с установленным GeoLibre и доступным через PATH rustgis-cli. Скрипт проверяет разбиение пересекающихся линий, степени узлов и создание растра плотности. Он не запускает раздел 10.
+
+Пожелания к RustGIS касаются [маски площади при расчёте плотности](https://github.com/opengeos/RustGIS/issues/5593), [векторных отрезков по снимкам](https://github.com/opengeos/RustGIS/issues/5595) и [сохранения координаты Z](https://github.com/opengeos/RustGIS/issues/5596).
+
 ## Isoliner 0.1.53 для RustGIS · Windows
 
 - 10.02 выделяет долины и хребты раздельно. Можно сравнить до шести масштабов. Поле stable_pct показывает долю масштабов, на которых линия повторяется, включая исходный.
