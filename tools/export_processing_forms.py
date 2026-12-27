@@ -46,6 +46,8 @@ def parameter(p):
         if kind == "crs" and hasattr(default, "authid"):
             default = default.authid()
         kind = "string"
+    elif kind == "expression":
+        kind = "string"
     elif kind != "string":
         raise ValueError(kind)
     field["kind"] = kind

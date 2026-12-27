@@ -12614,11 +12614,21 @@
   "params": [
    {
     "key": "INPUT",
-    "optional": false,
+    "optional": true,
     "kind": "file",
     "label": {
      "en": "Surface",
      "ru": "Поверхность"
+    }
+   },
+   {
+    "key": "BAND",
+    "optional": true,
+    "kind": "integer",
+    "default": 1,
+    "label": {
+     "en": "Raster band",
+     "ru": "Канал растра"
     }
    },
    {
@@ -12634,59 +12644,54 @@
     "key": "OSM_MASK",
     "optional": false,
     "kind": "bool",
+    "default": false,
     "label": {
      "en": "Exclude OSM roads, clearings, railways, power lines, pipelines and canals",
      "ru": "Исключать дороги, просеки, железные дороги, ЛЭП, трубопроводы и каналы из OSM"
-    },
-    "default": false
+    }
    },
    {
     "key": "MASK_WIDTH",
     "optional": false,
     "kind": "number",
+    "default": 20,
     "label": {
      "en": "Distance from centreline, m",
      "ru": "Расстояние до оси, м"
-    },
-    "default": 20
+    }
    },
    {
     "key": "MASK_ANGLE",
     "optional": false,
     "kind": "number",
+    "default": 15,
     "label": {
      "en": "Direction tolerance, degrees",
      "ru": "Допуск направления, градусы"
-    },
-    "default": 15
+    }
    },
    {
     "key": "MASK_COVER",
     "optional": false,
     "kind": "number",
+    "default": 0,
     "label": {
      "en": "Minimum overlap with artificial lines, %",
      "ru": "Минимальная доля совпадения с искусственными линиями, %"
-    },
-    "default": 0
+    }
    },
    {
     "key": "EXCLUDED",
     "optional": true,
     "kind": "string",
+    "default": "",
     "label": {
      "en": "Excluded sections",
      "ru": "Исключённые участки"
-    }
-   },
-   {
-    "key": "BAND",
-    "optional": false,
-    "kind": "integer",
-    "default": 1,
-    "label": {
-     "en": "Raster band",
-     "ru": "Канал растра"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
     }
    },
    {
@@ -12745,32 +12750,47 @@
    {
     "key": "FORM",
     "optional": false,
-    "kind": "number",
+    "multiple": false,
+    "kind": "enum",
+    "default": 0,
     "label": {
      "en": "Structure type",
      "ru": "Тип структур"
     },
-    "default": 0
+    "options": [
+     {
+      "en": "Scarps and edges",
+      "ru": "Уступы и границы"
+     },
+     {
+      "en": "Valleys",
+      "ru": "Долины"
+     },
+     {
+      "en": "Ridges",
+      "ru": "Хребты"
+     }
+    ]
    },
    {
     "key": "LEVELS",
     "optional": false,
-    "kind": "number",
+    "kind": "integer",
+    "default": 1,
     "label": {
      "en": "Scale count (factor 2)",
      "ru": "Число масштабов (шаг ×2)"
-    },
-    "default": 1
+    }
    },
    {
     "key": "PERSIST",
     "optional": false,
     "kind": "number",
+    "default": 0,
     "label": {
      "en": "Minimum persistence, %",
      "ru": "Минимальная устойчивость, %"
-    },
-    "default": 0
+    }
    },
    {
     "key": "SECOND",
@@ -12818,6 +12838,160 @@
      "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
      "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
     }
+   },
+   {
+    "key": "WEAK_PCT",
+    "optional": false,
+    "kind": "number",
+    "default": 100,
+    "label": {
+     "en": "Continuation threshold, % of primary threshold",
+     "ru": "Порог продолжения, % от основного"
+    }
+   },
+   {
+    "key": "NATURAL",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Natural features instead of raster (lines, polygons, points)",
+     "ru": "Природные объекты вместо растра (линии, полигоны, точки)"
+    },
+    "hint": {
+     "en": "One value per line or separated by semicolons",
+     "ru": "Значения по одному на строку или через ;"
+    }
+   },
+   {
+    "key": "WORK_CRS",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Projected CRS in metres for vector data",
+     "ru": "Метрическая проекция для векторов"
+    }
+   },
+   {
+    "key": "KIND_FIELD",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Class field (empty for OSM tags)",
+     "ru": "Поле класса (пусто = по тегам OSM)"
+    }
+   },
+   {
+    "key": "REJECT",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "QGIS expression to exclude features",
+     "ru": "Выражение QGIS для исключения объектов"
+    }
+   },
+   {
+    "key": "SPAN",
+    "optional": false,
+    "kind": "number",
+    "default": 300,
+    "label": {
+     "en": "Window length along a line, m",
+     "ru": "Длина окна на линии, м"
+    }
+   },
+   {
+    "key": "STRIDE",
+    "optional": false,
+    "kind": "number",
+    "default": 30,
+    "label": {
+     "en": "Search step, m",
+     "ru": "Шаг поиска, м"
+    }
+   },
+   {
+    "key": "DEVIATION",
+    "optional": false,
+    "kind": "number",
+    "default": 15,
+    "label": {
+     "en": "Deviation from chord, m",
+     "ru": "Отклонение от хорды, м"
+    }
+   },
+   {
+    "key": "SINUOSITY",
+    "optional": false,
+    "kind": "number",
+    "default": 1.05,
+    "label": {
+     "en": "Maximum length to chord ratio",
+     "ru": "Предел отношения длины к хорде"
+    }
+   },
+   {
+    "key": "INNER",
+    "optional": false,
+    "kind": "integer",
+    "default": 3,
+    "label": {
+     "en": "Minimum interior vertices",
+     "ru": "Минимум внутренних вершин"
+    }
+   },
+   {
+    "key": "POINT_GAP",
+    "optional": false,
+    "kind": "number",
+    "default": 500,
+    "label": {
+     "en": "Maximum spacing of consecutive points, m",
+     "ru": "Расстояние между соседними точками цепочки, м"
+    }
+   },
+   {
+    "key": "ASPECT",
+    "optional": false,
+    "kind": "number",
+    "default": 0,
+    "label": {
+     "en": "Minimum polygon aspect ratio for axis (0 disables)",
+     "ru": "Минимальное удлинение полигона для оси (0 = отключить)"
+    }
+   },
+   {
+    "key": "REVIEW",
+    "optional": true,
+    "kind": "string",
+    "default": "",
+    "label": {
+     "en": "Review artificial lines, sparse vertices and inferred axes",
+     "ru": "На проверку - искусственные линии, редкие вершины и оси точек"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "AUTO_SCALE",
+    "optional": false,
+    "kind": "bool",
+    "default": false,
+    "label": {
+     "en": "Select scales automatically from window length",
+     "ru": "Автоматически выбрать масштабы по длине окна"
+    }
+   },
+   {
+    "key": "LIGHT_MIN",
+    "optional": false,
+    "kind": "integer",
+    "default": 0,
+    "label": {
+     "en": "Minimum matching hillshades out of eight (0 disables)",
+     "ru": "Минимум совпадающих отмывок из восьми (0 = отключить)"
+    }
    }
   ]
  },
@@ -12855,49 +13029,63 @@
     "key": "OSM_MASK",
     "optional": false,
     "kind": "bool",
+    "default": false,
     "label": {
      "en": "Exclude OSM roads, clearings, railways, power lines, pipelines and canals",
      "ru": "Исключать дороги, просеки, железные дороги, ЛЭП, трубопроводы и каналы из OSM"
-    },
-    "default": false
+    }
    },
    {
     "key": "MASK_WIDTH",
     "optional": false,
     "kind": "number",
+    "default": 20,
     "label": {
      "en": "Distance from centreline, m",
      "ru": "Расстояние до оси, м"
-    },
-    "default": 20
+    }
    },
    {
     "key": "MASK_ANGLE",
     "optional": false,
     "kind": "number",
+    "default": 15,
     "label": {
      "en": "Direction tolerance, degrees",
      "ru": "Допуск направления, градусы"
-    },
-    "default": 15
+    }
    },
    {
     "key": "MASK_COVER",
     "optional": false,
     "kind": "number",
+    "default": 0,
     "label": {
      "en": "Minimum overlap with artificial lines, %",
      "ru": "Минимальная доля совпадения с искусственными линиями, %"
-    },
-    "default": 0
+    }
    },
    {
     "key": "EXCLUDED",
     "optional": true,
     "kind": "string",
+    "default": "",
     "label": {
      "en": "Excluded sections",
      "ru": "Исключённые участки"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "INCLUDE",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "QGIS expression to select input lines",
+     "ru": "Выражение QGIS для отбора исходных линий"
     }
    },
    {
@@ -12971,6 +13159,111 @@
     "label": {
      "en": "Chains of at least three traces, gaps preserved",
      "ru": "Цепочки из трёх и более линий без заполнения разрывов"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "CHECK_TOL",
+    "optional": false,
+    "kind": "number",
+    "default": 1,
+    "label": {
+     "en": "Endpoint check tolerance, m",
+     "ru": "Допуск проверки концов, м"
+    }
+   },
+   {
+    "key": "ISSUES",
+    "optional": true,
+    "kind": "string",
+    "default": "",
+    "label": {
+     "en": "Gaps, overshoots and overlaps before merging",
+     "ru": "Разрывы, перебеги и наложения до объединения"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "ADDITIONAL",
+    "optional": true,
+    "kind": "string",
+    "label": {
+     "en": "Additional networks to search for continuations",
+     "ru": "Дополнительные сети для поиска продолжений"
+    },
+    "hint": {
+     "en": "One value per line or separated by semicolons",
+     "ru": "Значения по одному на строку или через ;"
+    }
+   },
+   {
+    "key": "STRICT",
+    "optional": false,
+    "kind": "bool",
+    "default": false,
+    "label": {
+     "en": "Check end tangents and keep ambiguous ends separate",
+     "ru": "Проверять касательные и оставлять спорные концы раздельно"
+    }
+   },
+   {
+    "key": "OBSERVED",
+    "optional": false,
+    "kind": "bool",
+    "default": false,
+    "label": {
+     "en": "Keep only observed segments without bridges",
+     "ru": "Сохранять только наблюдаемые части без перемычек"
+    }
+   },
+   {
+    "key": "DUP_WIDTH",
+    "optional": false,
+    "kind": "number",
+    "default": 0,
+    "label": {
+     "en": "Duplicate removal corridor, m (0 disables)",
+     "ru": "Коридор удаления дублей, м (0 = отключить)"
+    }
+   },
+   {
+    "key": "DUP_PCT",
+    "optional": false,
+    "kind": "number",
+    "default": 90,
+    "label": {
+     "en": "Minimum overlap of shorter trace, %",
+     "ru": "Минимальное перекрытие короткой линии, %"
+    }
+   },
+   {
+    "key": "DUPLICATES",
+    "optional": true,
+    "kind": "string",
+    "default": "",
+    "label": {
+     "en": "Removed overlapping portions",
+     "ru": "Исключённые совпадающие участки"
+    },
+    "hint": {
+     "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",
+     "ru": "Путь нового результата или TEMPORARY_OUTPUT. Пустое поле пропускает необязательный результат."
+    }
+   },
+   {
+    "key": "LINKS",
+    "optional": true,
+    "kind": "string",
+    "default": "",
+    "label": {
+     "en": "Proposed links and rejection reasons",
+     "ru": "Предложенные перемычки и причины отказа"
     },
     "hint": {
      "en": "New output path or TEMPORARY_OUTPUT. Leave optional outputs blank to skip.",

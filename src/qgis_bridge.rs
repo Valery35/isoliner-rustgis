@@ -98,6 +98,30 @@ pub(crate) fn form_parameters(id: &str, values: &J) -> Result<J, String> {
         };
         params.insert(key.to_ascii_uppercase(), value);
     }
+    let layer_list = match id {
+        "processing-lineament-extract" => Some(("NATURAL", "more_natural")),
+        "processing-lineament-merge" => Some(("ADDITIONAL", "more_additional")),
+        _ => None,
+    };
+    if let Some((key, extra)) = layer_list {
+        let mut layers: Vec<J> = params.remove(key).into_iter().collect();
+        if let Some(text) = values[extra].as_str() {
+            for entry in text.split([';', '\n']).map(str::trim).filter(|s| !s.is_empty()) {
+                let path = Path::new(entry);
+                if path.is_absolute() {
+                    if !path.is_file() {
+                        return Err(format!("{key}: {entry}"));
+                    }
+                    layers.push(json!(entry));
+                } else {
+                    layers.push(json!({"layer": entry, "raster": false}));
+                }
+            }
+        }
+        if !layers.is_empty() {
+            params.insert(key.into(), J::Array(layers));
+        }
+    }
     if id == "processing-lineament-compare" {
         let mut others = Vec::new();
         if let Some(J::String(paths)) = params.remove("OTHERS") {
@@ -263,6 +287,17 @@ pub(crate) fn run(host: &mut dyn Call, id: &str, p: &J, lang: Lang) -> Result<J,
     run_inner(host, id, p, lang, false)
 }
 
+fn supports_section_z(version: &str) -> bool {
+    let mut parts = version.split('.');
+    match (parts.next(), parts.next()) {
+        (Some(major), Some(minor)) => matches!(
+            (major.parse::<u32>(), minor.parse::<u32>()),
+            (Ok(1..), Ok(_)) | (Ok(0), Ok(13..))
+        ),
+        _ => false,
+    }
+}
+
 fn run_inner(
     host: &mut dyn Call,
     id: &str,
@@ -301,7 +336,7 @@ fn run_inner(
             .is_some_and(|s| s.trim().is_empty()))
         && p.as_object().is_some_and(|obj| {
             obj.keys()
-                .any(|key| key.starts_with("q_") || key.starts_with("file_"))
+                .any(|key| key.starts_with("q_") || key.starts_with("file_") || matches!(key.as_str(), "more_natural" | "more_additional"))
         });
     let mut params = match &p["parameters"] {
         J::String(s) if !s.trim().is_empty() => {
@@ -441,6 +476,16 @@ fn run_inner(
         lines.retain(|line| !line.starts_with("Results: {"));
     }
     for item in &mut outputs {
+        if item["engineering_section"] == true && !file_form
+            && host.call("host.info", json!({})).ok().is_some_and(|info| {
+                info["rustgis"].as_str().is_some_and(supports_section_z)
+            })
+            && host.call("info.project", json!({"includeFields":false})).ok()
+                .is_some_and(|info| info["coordinateSystem"]["crs"] == "ENGINEERING")
+        {
+            item["importable"] = json!(true);
+            item["reason"] = J::Null;
+        }
         let Some(path) = item["path"].as_str() else {
             continue;
         };
@@ -554,4 +599,56 @@ fn run_inner(
         answer["maps"] = json!(maps);
     }
     Ok(answer)
+}
+
+#[cfg(test)]
+mod form_tests {
+    use super::form_parameters;
+    use serde_json::json;
+
+    #[test]
+    fn engineering_import_requires_native_z_support() {
+        for version in ["", "unknown", "0.9.0", "0.12.9"] {
+            assert!(!super::supports_section_z(version));
+        }
+        for version in ["0.13.0", "0.14.1", "1.0.0"] {
+            assert!(super::supports_section_z(version));
+        }
+    }
+
+    #[test]
+    fn multilayer_inputs_keep_order_and_export_project_layers() -> Result<(), String> {
+        let file = std::fs::canonicalize("Cargo.toml").unwrap();
+        for (id, key) in [("extract", "natural"), ("merge", "additional")] {
+            let id = format!("processing-lineament-{id}");
+            let values = json!({
+                format!("q_{key}"): "Primary",
+                format!("more_{key}"): format!("Second; {}\nThird", file.display())
+            });
+            let params = form_parameters(&id, &values)?;
+            assert_eq!(params[&key.to_uppercase()], json!([
+                {"layer":"Primary","raster":false}, {"layer":"Second","raster":false},
+                file, {"layer":"Third","raster":false}
+            ]));
+            assert!(form_parameters(&id, &json!({
+                format!("more_{key}"): file.join("missing")
+            })).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn lineament_options_reach_processing_with_native_types() -> Result<(), String> {
+        assert_eq!(
+            form_parameters("processing-lineament-extract", &json!({"q_weak_pct": 60}))?,
+            json!({"WEAK_PCT": 60})
+        );
+        for observed in [false, true] {
+            assert_eq!(
+                form_parameters("processing-lineament-merge", &json!({"q_observed": observed}))?,
+                json!({"OBSERVED": observed})
+            );
+        }
+        Ok(())
+    }
 }

@@ -51,6 +51,65 @@ def check(cli, plugin, folder):
                  q_second_lines=str(folder/"other.gpkg"), q_stats=str(folder/"stats.csv"))
     assert {"OUTPUT","SECOND_LINES","STATS"} <= scaled.keys()
     run("merge", file_input=str(extracted["OUTPUT"]), q_gap=625, q_offset=50, q_angle=10, q_min_length=0)
+    # A 64 x 64 elevation step tapers from 20 m to 6 m along its edge.
+    weak_step = Path(__file__).resolve().parent / "data" / "weak_continuation.tif"
+    for threshold, expected_length in [(100, 190), (60, 470)]:
+        result = run("extract", file_input=str(weak_step), q_percentile=99, q_smooth=0,
+                     q_min_pixels=4, q_weak_pct=threshold,
+                     q_output=str(folder / f"edge-{threshold}.gpkg"))["OUTPUT"]
+        with closing(sqlite3.connect(result.as_uri() + "?mode=ro", uri=True)) as db:
+            table, = db.execute("SELECT table_name FROM gpkg_geometry_columns").fetchone()
+            assert db.execute('SELECT len_m FROM "' + table.replace('"', '""') +
+                              '"').fetchall() == [(expected_length,)]
+    fragments = folder / "fragments.geojson"
+    fragments.write_text(json.dumps({
+        "type": "FeatureCollection",
+        "crs": {"type": "name", "properties": {"name": "EPSG:32640"}},
+        "features": [
+            {"type": "Feature", "properties": {}, "geometry": {"type": "LineString",
+             "coordinates": [[500000 + 55 * i, 6300000], [500050 + 55 * i, 6300000]]}}
+            for i in range(3)
+        ],
+    }), encoding="utf-8")
+    observed = run("merge", file_input=str(fragments), q_gap=10, q_observed=True,
+                   q_output=str(folder / "observed.gpkg"))["OUTPUT"]
+    with closing(sqlite3.connect(observed.as_uri() + "?mode=ro", uri=True)) as db:
+        table, = db.execute("SELECT table_name FROM gpkg_geometry_columns").fetchone()
+        rows = db.execute('SELECT len_m,n_parts,obs_m,gap_m FROM "' +
+                          table.replace('"', '""') + '"').fetchall()
+        assert rows == [(50, 3, 150, 10)] * 3, rows
+    habitat = folder / "habitat.geojson"
+    habitat.write_text(json.dumps({
+        "type": "FeatureCollection",
+        "crs": {"type": "name", "properties": {"name": "EPSG:32640"}},
+        "features": [
+            {"type": "Feature", "properties": {"kind": kind},
+             "geometry": {"type": "LineString", "coordinates": [
+                 [500000 + 10 * j, 6300000 + 100 * i] for j in range(40)]}}
+            for i, kind in enumerate(["river", "ditch"])
+        ],
+    }), encoding="utf-8")
+    natural = run("extract", more_natural=str(habitat), q_work_crs="EPSG:32640",
+                  q_kind_field="kind", q_reject="\"kind\" = 'ditch'", q_span=100,
+                  q_stride=10, q_deviation=15, q_sinuosity=1.05, q_inner=3,
+                  q_point_gap=500, q_aspect=0, q_review=str(folder / "review.gpkg"),
+                  q_output=str(folder / "natural.gpkg"))
+    lit = run("extract", file_input=str(weak_step), q_auto_scale=True, q_light_min=1,
+              q_span=100, q_percentile=99, q_min_pixels=4, q_output=str(folder / "lit.gpkg"))
+    audited = run("merge", file_input=str(fragments), more_additional=str(habitat),
+                  q_strict=True, q_observed=True, q_check_tol=10, q_dup_width=1,
+                  q_dup_pct=90, q_duplicates=str(folder / "duplicates.gpkg"),
+                  q_issues=str(folder / "issues.gpkg"), q_output=str(folder / "audited.gpkg"))
+    linked = run("merge", file_input=str(fragments), q_include="$length >= 50",
+                 q_gap=10, q_strict=True, q_observed=True, q_links=str(folder / "links.gpkg"),
+                 q_output=str(folder / "linked.gpkg"))
+    for result, counts in [(natural, {"OUTPUT": 1, "REVIEW": 1}), (lit, {"OUTPUT": 1}),
+                           (audited, {"OUTPUT": 2, "DUPLICATES": 3, "ISSUES": 7}),
+                           (linked, {"OUTPUT": 3, "LINKS": 2})]:
+        for key, expected in counts.items():
+            with closing(sqlite3.connect(result[key].as_uri() + "?mode=ro", uri=True)) as db:
+                actual, = db.execute("SELECT feature_count FROM gpkg_ogr_contents").fetchone()
+                assert actual == expected, (key, actual, expected)
     rose = run("rose", q_input="OUTPUT", q_bins=18, q_output=str(folder / "rose.html"),
                q_cell=500, q_window=750, q_roses=str(folder / "roses.gpkg"),
                q_axes=str(folder / "axes.gpkg"), q_turn=str(folder/"turn.tif"))

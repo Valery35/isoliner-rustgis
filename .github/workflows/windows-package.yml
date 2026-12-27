@@ -1,7 +1,7 @@
 name: Windows package
 on:
   push:
-    branches: [main, 'work/rustgis-0.10-empty-map']
+    branches: ['release/isoliner-0.1.55']
     paths:
       - 'src/**'
       - 'tests/**'
@@ -46,7 +46,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: package
-    if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish windows]')
+    if: github.ref == 'refs/heads/release/isoliner-0.1.55' && contains(github.event.head_commit.message, '[publish windows]')
     permissions:
       contents: write
     runs-on: ubuntu-latest

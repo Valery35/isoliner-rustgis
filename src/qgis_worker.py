@@ -76,13 +76,33 @@ def run(request):
     if request["algorithm"] == "sgsim" and params.get("THRESHOLD") not in (None, "") and not params.get("OUT_PROB"):
         params["OUT_PROB"] = "TEMPORARY_OUTPUT" if request.get("form") else True
     definitions = {p.name(): p for p in algorithm.parameterDefinitions()}
+    # Old providers can run the original workflow with untouched form defaults.
+    # An explicitly requested unsupported feature must identify the missing key.
+    lineament_defaults = {
+        "lineament_extract": {
+            "NATURAL": None, "WORK_CRS": None, "KIND_FIELD": None, "REJECT": None,
+            "SPAN": 300, "STRIDE": 30, "DEVIATION": 15, "SINUOSITY": 1.05,
+            "INNER": 3, "POINT_GAP": 500, "ASPECT": 0, "REVIEW": "",
+            "AUTO_SCALE": False, "LIGHT_MIN": 0,
+        },
+        "lineament_merge": {
+            "INCLUDE": None, "CHECK_TOL": 1, "ISSUES": "", "ADDITIONAL": None,
+            "STRICT": False, "DUP_WIDTH": 0, "DUP_PCT": 90, "DUPLICATES": "", "LINKS": "",
+        },
+    }
+    for key, default in lineament_defaults.get(request["algorithm"], {}).items():
+        if key not in definitions and key in params:
+            if params[key] in (None, "", [], default):
+                del params[key]
+            else:
+                raise ValueError(f"{key}: Update Isoliner in QGIS / Обновите Изолайнер в QGIS")
     if request["algorithm"].startswith("lineament_"):
-        for key, default in (("BAND2", 1), ("RING_STEP", 1000)):
+        for key, default in (("BAND2", 1), ("RING_STEP", 1000), ("WEAK_PCT", 100), ("OBSERVED", False)):
             if key not in definitions and params.get(key) == default:
                 params.pop(key)
         if (params.keys() - definitions.keys()) & {"SECOND", "SECOND_LINES", "STATS", "ZONES",
                 "TURN", "CLASSES", "IMPACT", "TOPOLOGY", "CENTRES", "RADII", "MAGNETIC",
-                "GRAVITY", "RANK", "PREVIOUS", "STABILITY", "BAND2", "RING_STEP"}:
+                "GRAVITY", "RANK", "PREVIOUS", "STABILITY", "BAND2", "RING_STEP", "WEAK_PCT", "OBSERVED"}:
             raise ValueError("Update Isoliner in QGIS / Обновите Изолайнер в QGIS")
     unknown = sorted(params.keys() - definitions.keys())
     if unknown:
@@ -220,15 +240,24 @@ def run(request):
             if not (path.is_relative_to(directory.resolve()) or requested_path in destinations
                     or path.parent in folders):
                 continue
+            engineering_section = False
             importable = False
             reason = "file output"
             if path.suffix.lower() in (".tif", ".tiff", ".gpkg", ".geojson", ".shp"):
                 layer = (QgsRasterLayer(str(path), key) if path.suffix.lower() in (".tif", ".tiff")
                          else QgsVectorLayer(str(path), key, "ogr"))
                 crs = layer.crs()
-                # Drawings with engineering coordinates are kept as files.
+                # Only the host can confirm that the active map uses local metres.
                 if not layer.isValid():
                     reason = "file could not be opened as a map layer"
+                elif (request["algorithm"] == "section_unproject" and key == "OUTPUT"
+                      and path.suffix.lower() == ".gpkg" and crs.isValid()
+                      and crs.toWkt().startswith('LOCAL_CS["Engineering (local metres)",')
+                      and crs.mapUnits() == Qgis.DistanceUnit.Meters
+                      and QgsWkbTypes.hasZ(layer.wkbType())
+                      and not QgsWkbTypes.hasM(layer.wkbType())):
+                    engineering_section = True
+                    reason = "automatic import requires an engineering map in RustGIS 0.13 or later"
                 elif not crs.isValid() or not crs.authid().startswith("EPSG:"):
                     reason = "layer has no EPSG coordinate system"
                 elif isinstance(layer, QgsVectorLayer) and (QgsWkbTypes.hasZ(layer.wkbType()) or QgsWkbTypes.hasM(layer.wkbType())):
@@ -238,6 +267,8 @@ def run(request):
                     importable = True
             label = definitions[key].description() if key in definitions else key
             outputs.append(dict(key=key, label=label, path=str(path), importable=importable, reason=reason))
+            if engineering_section:
+                outputs[-1]["engineering_section"] = True
     values = {key: value for key, value in result.items()
               if isinstance(value, (int, float)) and math.isfinite(value)}
     result = dict(outputs=outputs, values=values, messages=feedback.messages)
