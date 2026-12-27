@@ -341,3 +341,13 @@ fn desktop_destinations_are_optional_paths() {
     }
     assert!(used > 100);
 }
+
+#[test]
+fn merge_additional_network_uses_supported_layer_selector() {
+    let m: J = serde_json::from_slice(&std::fs::read(path()).unwrap()).unwrap();
+    let merge = m["commands"].as_array().unwrap().iter()
+        .find(|cmd| cmd["id"] == "processing-lineament-merge").unwrap();
+    let input = merge["form"].as_array().unwrap().iter()
+        .find(|field| field["name"] == "q_additional").unwrap();
+    assert_eq!(input["kind"], "vectorLayer");
+}
