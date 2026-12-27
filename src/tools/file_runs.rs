@@ -1,15 +1,34 @@
-use crate::{
-    geotiff,
-    product::Isoliner,
-    raster_cmd::run_dir,
-    tools::Values,
-};
+use crate::{geotiff, product::Isoliner, raster_cmd::run_dir, tools::Values};
 use rustgis_kit::{Call, Lang, Product, catalog::Tool};
 use serde_json::{Value as J, json};
 use std::{fs, path::PathBuf};
 
 /// Commands that can run on selected files without reading the active project.
 pub const COMMANDS: &[&str] = &[
+    "minimum-curvature",
+    "kriging-2d",
+    "stack-check",
+    "trace-attitude",
+    "section-along-line",
+    "lineament-merge",
+    "contour-residual",
+    "gauge-report",
+    "ditch-catchment",
+    "downhill-trace",
+    "breakline-pairs",
+    "topo2raster",
+    "mba-grid",
+    "variogram-map",
+    "landxml-write",
+    "surface-graft",
+    "snap-elevations",
+    "lineament-shade",
+    "lineament-extract",
+    "lineament-rose",
+    "lineament-density",
+    "lineament-nodes",
+    "lineament-compare",
+    "lineament-demo",
     "slope-aspect",
     "probability-threshold",
     "fold-map",
@@ -84,7 +103,11 @@ pub fn extend(tools: &mut Vec<Tool>) -> Result<(), String> {
                     required = true;
                     "file"
                 }
-                Some("text") => "string",
+                Some("vectorLayer" | "pointLayer" | "polygonLayer") => {
+                    extensions = vec!["geojson", "json"];
+                    "file"
+                }
+                Some("field" | "numericField" | "text") => "string",
                 Some("choice") => "enum",
                 Some("number") if p["integer"] == true => "integer",
                 Some("number") => "number",
@@ -136,7 +159,7 @@ pub fn extend(tools: &mut Vec<Tool>) -> Result<(), String> {
         );
         let tool: Tool = serde_json::from_value(json!({
             "name":format!("{}_file",id.replace('-',"_")),"code":code,
-            "title":{"en":format!("{} (files)",en.replace('\n'," ")),"ru":format!("{ru} (файлы)")},
+            "title":{"en":format!("{}",en.replace('\n'," ")),"ru":format!("{ru}")},
             "help":{"en":help_en,"ru":help_ru},"params":params
         }))
         .map_err(|e| e.to_string())?;
@@ -166,6 +189,20 @@ impl Call for FileResults {
                     self.first_raster = Some(staged.clone());
                 }
                 Ok(json!({"path":staged}))
+            }
+            "host.features" => {
+                let path = p["layer"].as_str().ok_or("Select a GeoJSON file")?;
+                let data: J = serde_json::from_slice(&fs::read(path).map_err(|e| e.to_string())?)
+                    .map_err(|e| e.to_string())?;
+                if data["type"] != "FeatureCollection" || !data["features"].is_array() {
+                    return Err("Expected GeoJSON FeatureCollection".into());
+                }
+                if let Some(target) = p["crs"].as_str().filter(|s|s.starts_with("EPSG:"))
+                    && let Some(source) = data["crs"]["properties"]["name"].as_str()
+                    && source.rsplit(':').next() != target.rsplit(':').next() {
+                    return Err(format!("Reproject {path} to {target} first"));
+                }
+                Ok(data)
             }
             "layer.addData" => {
                 let path = PathBuf::from(p["path"].as_str().ok_or("Missing output path")?);
@@ -206,7 +243,11 @@ pub fn run(
         }
     }
     let mut disk = FileResults::default();
-    let reply = product.command(&mut disk, &json!({"id":command,"params":params}), lang);
+    let reply = if command.starts_with("lineament-") {
+        json!({"ok":crate::lineaments::run(command,&J::Object(params))?})
+    } else {
+        product.command(&mut disk, &json!({"id":command,"params":params}), lang)
+    };
     if let Some(error) = reply["error"].as_str() {
         return Err(error.to_owned());
     }

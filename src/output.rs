@@ -155,19 +155,19 @@ pub(crate) fn stage_vector(
     if !ext.eq_ignore_ascii_case("gpkg") {
         return Err(format!("{key}: select a .gpkg or .geojson file"));
     }
-    let qgis = crate::qgis_bridge::find_qgis()?;
     let path = dir.join(format!("{key}.gpkg"));
-    let mut cmd = std::process::Command::new(qgis.join("bin/ogr2ogr.exe"));
-    cmd.env("GDAL_DATA", qgis.join("apps/gdal/share/gdal"))
-        .env("PROJ_DATA", qgis.join("share/proj"))
-        .args(["-f", "GPKG", "-nln"])
-        .arg(target.file_stem().ok_or("Missing file name")?);
-    if table {
-        cmd.args(["-nlt", "NONE"]);
+    let installed = std::env::var_os("LOCALAPPDATA").map(std::path::PathBuf::from)
+        .map(|dir| dir.join("Programs/RustGIS/rustgis-cli.exe"))
+        .filter(|file| file.is_file());
+    let cli = std::env::var_os("ISOLINER_RUSTGIS_CLI").map(PathBuf::from).or(installed).unwrap_or_else(|| "rustgis-cli".into());
+    let mut cmd = std::process::Command::new(cli);
+    #[cfg(windows)] {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000);
     }
-    let result = cmd
-        .arg(&path)
-        .arg(source)
+    let export = if table {"share.exportTable"} else {"share.exportLayer"};
+    let result = cmd.args(["run","--no-plugins","--data"]).arg(source)
+        .arg("--cmd").arg(format!("{export}={}",serde_json::json!({"path":path,"tableName":target.file_stem().and_then(|x|x.to_str())})))
         .output()
         .map_err(|e| e.to_string())?;
     if !result.status.success() {

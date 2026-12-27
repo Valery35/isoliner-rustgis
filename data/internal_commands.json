@@ -85,5 +85,174 @@
 { "id": "variogram-map", "label": "1.07 Variogram\nmap", "help": "1.07 Variogram map: the surface gamma(hx, hy) from points, with optional declustering weights. The anisotropy azimuth, ratio and range are printed in the report.", "icon": "relief", "timeout": 3600, "params": "{\"input\": point layer, \"zfield\": value field, \"weight_field\": optional declustering weights, \"n_bins\": bins per half-axis, \"maxlag\": maximum lag (0 = half-diagonal), \"min_pairs\": minimum pairs per cell} (adds the variogram map raster, answers report and messages)", "form": [{ "name": "input", "label": "Point layer", "kind": "pointLayer", "required": true }, { "name": "zfield", "label": "Value field Z", "kind": "numericField", "required": true }, { "name": "weight_field", "label": "Declustering weights (optional)", "kind": "numericField" }, { "name": "n_bins", "label": "Bins per half-axis", "kind": "number", "default": 15, "integer": true }, { "name": "maxlag", "label": "Maximum lag (0 = half-diagonal)", "kind": "number", "default": 0.0 }, { "name": "min_pairs", "label": "Minimum pairs per cell", "kind": "number", "default": 5, "integer": true }] },
 { "id": "fractal-dimension", "label": "7.01 Fractal\ndimension", "help": "7.01 Fractal dimension of a surface by the variogram method: in a sliding window the log-log slope of the variogram gives the Hurst exponent H, and D = 3 - H. Smooth areas are near 2, rugged and noisy ones closer to 3. Output is a float32 GeoTIFF of D, and H as a second raster with the check box, nodata -9999. The window is a half-radius in cells: it is 2r+1 cells wide. The raster should be in a metric CRS.", "icon": "chart", "timeout": 3600, "params": "{\"input\": surface raster, \"window\": window half-radius in cells, \"max_lag\": number of variogram lags, \"with_h\": write H as a second raster} (adds the D raster and, optionally, H, answers report and messages)", "form": [{ "name": "input", "label": "Surface (raster)", "kind": "rasterLayer", "required": true }, { "name": "window", "label": "Window half-radius, cells", "kind": "number", "default": 8, "integer": true }, { "name": "max_lag", "label": "Variogram lags, count", "kind": "number", "default": 4, "integer": true }, { "name": "with_h", "label": "Write H as a second raster", "kind": "bool", "default": false }] },
 { "id": "box-counting", "label": "7.02 Box-counting\nmask", "help": "7.02 Box-counting of a mask: the raster is binarised by a threshold (an object is a value above it), the mask is covered with boxes of decreasing size, and the slope of log N against log(1/size) gives one dimension D for the whole mask. A line gives about 1, a solid patch about 2, and rugged replacement contours lie in between. The table of sizes and counts is printed in the report.", "icon": "chart", "timeout": 3600, "params": "{\"input\": mask raster, \"threshold\": object is a value above the threshold} (answers report and messages)", "form": [{ "name": "input", "label": "Mask raster", "kind": "rasterLayer", "required": true }, { "name": "threshold", "label": "Threshold (object: value > threshold)", "kind": "number", "default": 0.5 }] },
-{ "id": "surface-graft", "label": "1.12 Surface\ngraft", "help": "1.12 Graft of a detailed surface into a regional one: a detailed survey into an open DEM, a cluster of exploration holes into a regional roof model, a detailed assay patch into a total content map. The systematic mismatch is removed over the overlap ring around the graft zone (median or a tilted plane), then the surfaces are blended with a weight: 1 inside the zone, 0 beyond the buffer, smooth in between. The buffer is set in regional cells. The graft zone must be narrower than the detailed coverage, otherwise there is no ring to remove the mismatch over. Output is a float32 GeoTIFF, nodata -9999. Layers must share the raster CRS.", "icon": "catalog", "timeout": 3600, "params": "{\"fine\": detailed surface raster, \"regional\": regional surface raster, \"mask\": graft zone polygons, \"width_cells\": transition width in regional cells, \"shift\": median/plane/none, \"extent_mode\": regional/fine/manual, \"extent\": manual extent xmin,ymin,xmax,ymax, \"cell\": result cell (0 = detailed), \"max_cells\": size limit in million cells, \"min_overlap\": minimum overlap cells} (adds the grafted surface raster, answers report and messages)", "form": [{ "name": "fine", "label": "Detailed surface (raster)", "kind": "rasterLayer", "required": true }, { "name": "regional", "label": "Regional surface (raster)", "kind": "rasterLayer", "required": true }, { "name": "mask", "label": "Graft zone (polygons)", "kind": "polygonLayer", "required": true }, { "name": "width_cells", "label": "Transition width, regional cells", "kind": "number", "default": 4.0 }, { "name": "shift", "label": "Systematic mismatch removal", "kind": "choice", "choices": ["Median over the ring", "Tilted plane over the ring", "Do not remove"], "default": "Median over the ring" }, { "name": "extent_mode", "label": "Result extent", "kind": "choice", "choices": ["Regional surface", "Detailed surface", "Manual"], "default": "Regional surface" }, { "name": "extent", "label": "Manual extent: xmin,ymin,xmax,ymax", "kind": "text" }, { "name": "cell", "label": "Result cell (0 = as in the detailed surface)", "kind": "number", "default": 0.0 }, { "name": "max_cells", "label": "Size limit, million cells", "kind": "number", "default": 50.0 }, { "name": "min_overlap", "label": "Minimum overlap cells", "kind": "number", "default": 200, "integer": true }] }
+{ "id": "surface-graft", "label": "1.12 Surface\ngraft", "help": "1.12 Graft of a detailed surface into a regional one: a detailed survey into an open DEM, a cluster of exploration holes into a regional roof model, a detailed assay patch into a total content map. The systematic mismatch is removed over the overlap ring around the graft zone (median or a tilted plane), then the surfaces are blended with a weight: 1 inside the zone, 0 beyond the buffer, smooth in between. The buffer is set in regional cells. The graft zone must be narrower than the detailed coverage, otherwise there is no ring to remove the mismatch over. Output is a float32 GeoTIFF, nodata -9999. Layers must share the raster CRS.", "icon": "catalog", "timeout": 3600, "params": "{\"fine\": detailed surface raster, \"regional\": regional surface raster, \"mask\": graft zone polygons, \"width_cells\": transition width in regional cells, \"shift\": median/plane/none, \"extent_mode\": regional/fine/manual, \"extent\": manual extent xmin,ymin,xmax,ymax, \"cell\": result cell (0 = detailed), \"max_cells\": size limit in million cells, \"min_overlap\": minimum overlap cells} (adds the grafted surface raster, answers report and messages)", "form": [{ "name": "fine", "label": "Detailed surface (raster)", "kind": "rasterLayer", "required": true }, { "name": "regional", "label": "Regional surface (raster)", "kind": "rasterLayer", "required": true }, { "name": "mask", "label": "Graft zone (polygons)", "kind": "polygonLayer", "required": true }, { "name": "width_cells", "label": "Transition width, regional cells", "kind": "number", "default": 4.0 }, { "name": "shift", "label": "Systematic mismatch removal", "kind": "choice", "choices": ["Median over the ring", "Tilted plane over the ring", "Do not remove"], "default": "Median over the ring" }, { "name": "extent_mode", "label": "Result extent", "kind": "choice", "choices": ["Regional surface", "Detailed surface", "Manual"], "default": "Regional surface" }, { "name": "extent", "label": "Manual extent: xmin,ymin,xmax,ymax", "kind": "text" }, { "name": "cell", "label": "Result cell (0 = as in the detailed surface)", "kind": "number", "default": 0.0 }, { "name": "max_cells", "label": "Size limit, million cells", "kind": "number", "default": 50.0 }, { "name": "min_overlap", "label": "Minimum overlap cells", "kind": "number", "default": 200, "integer": true }] },
+{
+  "id": "snap-elevations",
+  "label": "2.18 Sample elevations at points",
+  "help": "2.18 Snap elevations: reads the DEM at every point of a layer and writes the elevation into a z field, keeping the other attributes. Points outside the raster get an empty z.",
+  "icon": "table",
+  "timeout": 3600,
+  "params": "{\"points\": point layer, \"dem\": DEM raster, \"sampling\": bilinear or nearest} (adds the point layer with elevations, answers report and messages)",
+  "form": [
+    {
+      "name": "points",
+      "label": "Point layer",
+      "kind": "pointLayer",
+      "required": true
+    },
+    {
+      "name": "dem",
+      "label": "DEM raster",
+      "kind": "rasterLayer",
+      "required": true
+    },
+    {
+      "name": "sampling",
+      "label": "Raster sampling",
+      "kind": "choice",
+      "choices": [
+        "Bilinear",
+        "Nearest"
+      ],
+      "default": "Bilinear"
+    }
+  ]
+},
+{
+  "id": "lineament-shade",
+  "label": "10.01 Hillshade at 45 degrees elevation",
+  "help": "Hillshade at 45 degrees elevation. Use projected coordinates in metres. All input edges are included.",
+  "form": [
+    {
+      "kind": "rasterLayer",
+      "name": "dem",
+      "label": "DEM",
+      "required": true,
+      "default": null
+    },
+    {
+      "kind": "number",
+      "name": "azimuth",
+      "label": "Light azimuth",
+      "required": false,
+      "default": 315
+    }
+  ]
+},
+{
+  "id": "lineament-extract",
+  "label": "10.02 Extract straight edges of lines and polygons",
+  "help": "Extract straight edges of lines and polygons. Use projected coordinates in metres. All input edges are included.",
+  "form": [
+    {
+      "kind": "vectorLayer",
+      "name": "lines",
+      "label": "Projected lines or polygons",
+      "required": true,
+      "default": null
+    },
+    {
+      "kind": "number",
+      "name": "minimum",
+      "label": "Minimum edge length",
+      "required": false,
+      "default": 0
+    }
+  ]
+},
+{
+  "id": "lineament-rose",
+  "label": "10.04 Axial rose by segment length and count (CSV)",
+  "help": "Axial rose by segment length and count (CSV). Use projected coordinates in metres. All input edges are included.",
+  "form": [
+    {
+      "kind": "vectorLayer",
+      "name": "lines",
+      "label": "Projected lines or polygons",
+      "required": true,
+      "default": null
+    }
+  ]
+},
+{
+  "id": "lineament-density",
+  "label": "10.05 Length density in occupied squares",
+  "help": "Length outside exclusion polygons per full square area.",
+  "form": [
+    {
+      "kind": "vectorLayer",
+      "name": "lines",
+      "label": "Projected lines or polygons",
+      "required": true,
+      "default": null
+    },
+    {
+      "kind": "number",
+      "name": "cell",
+      "label": "Square side",
+      "required": false,
+      "default": 50
+    },
+    {
+      "name": "mask",
+      "kind": "polygonLayer",
+      "label": "Exclude polygons (roads and clearings)"
+    }
+  ]
+},
+{
+  "id": "lineament-nodes",
+  "label": "10.06 Segment intersections including endpoint contacts",
+  "help": "Segment intersections including endpoint contacts. Use projected coordinates in metres. All input edges are included.",
+  "form": [
+    {
+      "kind": "vectorLayer",
+      "name": "lines",
+      "label": "Projected lines or polygons",
+      "required": true,
+      "default": null
+    }
+  ]
+},
+{
+  "id": "lineament-compare",
+  "label": "10.08 Minimum angle to any reference segment",
+  "help": "Minimum angle to any reference segment. Use projected coordinates in metres. All input edges are included.",
+  "form": [
+    {
+      "kind": "vectorLayer",
+      "name": "lines",
+      "label": "Projected lines or polygons",
+      "required": true,
+      "default": null
+    },
+    {
+      "kind": "vectorLayer",
+      "name": "reference",
+      "label": "Reference segments",
+      "required": true,
+      "default": null
+    }
+  ]
+},
+{
+  "id": "lineament-demo",
+  "label": "10.10 Three intersecting lines",
+  "help": "Three intersecting lines. Use projected coordinates in metres. All input edges are included.",
+  "form": []
+},
+{
+  "id": "lineament-merge",
+  "label": "10.03 Join collinear edges at shared endpoints",
+  "help": "Join straight continuations at degree-two vertices.",
+  "form": [
+    {
+      "kind": "vectorLayer",
+      "name": "lines",
+      "label": "Projected lines or polygons",
+      "required": true,
+      "default": null
+    }
+  ]
+}
 ]

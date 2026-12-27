@@ -15,7 +15,6 @@ use rustgis_kit::Call;
 use serde_json::{Value, json};
 
 mod cog;
-mod project;
 
 const BUCKET_URL: &str = "https://copernicus-dem-30m.s3.amazonaws.com";
 const DEFAULT_CELL: f64 = 30.0;
@@ -349,10 +348,7 @@ pub(crate) fn download_dem(host: &mut dyn Call, params: &Value) -> Result<Value,
     };
     let name = format!("{source} DEM");
     let projected_path = dir.join("projected.tif");
-    let mut result = if let Ok(root) = crate::qgis_bridge::find_qgis() {
-        project::project(&root, &paths, &projected_path, epsg, cell, bounds, source)?;
-        project::add(host,&projected_path,&name,epsg)?
-    } else {
+    let mut result = {
         let source = if let [path] = paths.as_slice() {
             host.call(
                 "layer.addData",

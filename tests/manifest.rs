@@ -37,8 +37,12 @@ fn manifest_tools_follow_tools_json() {
     ru.extend(tab_ru);
     if std::env::var_os("ISOLINER_MANIFEST").is_some() {
         let text = std::fs::read_to_string(path()).unwrap();
-        let text = rustgis_kit::manifest::splice_all(&text, &tools, Some(&tab), &ru).unwrap();
-        std::fs::write(path(), text).unwrap();
+        let text = isoliner_rustgis::product::manifest(&kit, &text).unwrap();
+        std::fs::write(
+            path(),
+            serde_json::to_string_pretty(&serde_json::from_str::<J>(&text).unwrap()).unwrap(),
+        )
+        .unwrap();
     }
     let m: J = serde_json::from_slice(&std::fs::read(path()).unwrap()).unwrap();
     assert_eq!(
@@ -104,56 +108,31 @@ fn manifest_tools_follow_tools_json() {
             assert!(summary.contains("result table"));
         }
     }
-    assert_eq!(group_by_number.len(), 9);
-    assert!(tools.len() <= 64, "RustGIS 0.12 MAX_TOOLS");
-    let section = m["commands"].as_array().unwrap().iter()
-        .filter(|c| c["id"].as_str().unwrap().starts_with("processing-lineament-"))
-        .collect::<Vec<_>>();
-    assert_eq!(section.len(), 10);
-    for cmd in section {
-        assert!(m["tab"].to_string().contains(&cmd["id"].to_string()));
-        assert!(m["i18n"]["ru"][cmd["label"].as_str().unwrap()].is_string());
-        for field in cmd["form"].as_array().unwrap() {
-            if field["kind"] == "file" {
-                assert_eq!(field["mode"], "save");
-            }
-        }
-    }
+    assert!((65..=1024).contains(&tools.len()));
+    assert!(serde_json::to_vec(&m).unwrap().len() <= 512 * 1024);
+    assert!(
+        tools
+            .iter()
+            .all(|t| !t["id"].as_str().unwrap().starts_with("processing-"))
+    );
     check_tab(&m);
     let mut visible = std::collections::BTreeSet::new();
     for tool in &tools {
         let title = tool["name"].as_str().unwrap();
-        assert!(visible.insert(title.split_whitespace().next().unwrap()), "duplicate: {title}");
+        assert!(
+            visible.insert(title.split_whitespace().next().unwrap()),
+            "duplicate: {title}"
+        );
         assert!(!title.contains("(files)") && !title.contains("full QGIS form"));
     }
     for command in m["commands"].as_array().unwrap() {
         let label = command["label"].as_str().unwrap();
         if label.starts_with(|c: char| c.is_ascii_digit()) {
-            assert!(visible.insert(label.split_whitespace().next().unwrap()), "duplicate: {label}");
+            assert!(
+                visible.insert(label.split_whitespace().next().unwrap()),
+                "duplicate: {label}"
+            );
         }
-    }
-    assert_eq!(visible.len(), 90);
-    for code in visible {
-        let hits = tools.iter().chain(m["commands"].as_array().unwrap()).filter(|entry| {
-            let title = entry["name"].as_str().or(entry["label"].as_str()).unwrap();
-            title.contains(code) || m["i18n"]["ru"][title].as_str().unwrap_or("").contains(code)
-                || entry["id"].as_str().unwrap().contains(code)
-        }).count();
-        assert_eq!(hits, 1, "Search matches multiple labels for {code}");
-    }
-    let codes: std::collections::BTreeSet<_> = m["commands"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .chain(m["tools"].as_array().unwrap())
-        .filter_map(|entry| entry["label"].as_str().or_else(|| entry["name"].as_str()))
-        .filter_map(|label| label.split_whitespace().next())
-        .collect();
-    let qgis: J = serde_json::from_str(include_str!("../tools/qgis_algs.json")).unwrap();
-    for algorithm in qgis.as_array().unwrap() {
-        let label = algorithm["name"].as_str().unwrap();
-        let code = label.split_whitespace().next().unwrap();
-        assert!(codes.contains(code), "нет точки входа для {label}");
     }
     assert!(
         m["panel"]["items"]
@@ -205,7 +184,16 @@ fn check_tab(m: &J) {
     assert_eq!(groups.len(), 1);
     let menus = groups[0]["items"].as_array().unwrap();
     let labels: Vec<_> = menus.iter().map(|m| m["menu"].as_str().unwrap()).collect();
-    assert_eq!(labels, ["2. Topography", "3. Additional tools", "4. Section", "5. Geological model", "10. Lineament analysis", "Help"]);
+    assert_eq!(
+        labels,
+        [
+            "2. Topography",
+            "3. Additional tools",
+            "4. Section",
+            "5. Geological model",
+            "Help"
+        ]
+    );
     let commands: Vec<&str> = m["commands"]
         .as_array()
         .unwrap()
@@ -277,40 +265,6 @@ fn check_tab(m: &J) {
 }
 
 #[test]
-fn public_processing_forms_cover_every_qgis_parameter() {
-    let source: Vec<rustgis_kit::catalog::Tool> =
-        serde_json::from_str(include_str!("../data/processing_forms.json")).unwrap();
-    let m: J = serde_json::from_slice(&std::fs::read(path()).unwrap()).unwrap();
-    for algorithm in source {
-        let code = format!("{} ", algorithm.code);
-        let mut entries = m["tools"].as_array().unwrap().iter()
-            .map(|entry| (&entry["name"], &entry["params"]))
-            .chain(m["commands"].as_array().unwrap().iter()
-                .map(|entry| (&entry["label"], &entry["form"])))
-            .filter(|(title, _)| title.as_str().is_some_and(|label| label.starts_with(&code)));
-        let (_, fields) = entries.next().unwrap();
-        assert!(entries.next().is_none(), "Duplicate search result for {code}");
-        let names: Vec<_> = fields.as_array().unwrap().iter()
-            .filter_map(|field| field["name"].as_str())
-            .map(|name| name.strip_prefix("q_").unwrap_or(name)).collect();
-        for param in &algorithm.params {
-            let key = param.key.as_str();
-            let equivalent: &[&str] = match (algorithm.code.as_str(), key) {
-                ("2.01" | "2.02", "EXTENT") => &["west", "south", "east", "north"],
-                ("2.01", "TARGET_CRS") => &["target_epsg"],
-                ("2.01", "GEM15_BAND") => &["gem_band"],
-                ("2.02", k) if k.starts_with("GET_") => &[&k[4..]],
-                _ => &[key],
-            };
-            for expected in equivalent {
-                assert!(names.iter().any(|name| name.eq_ignore_ascii_case(expected)),
-                    "Missing {code}{key} ({expected})");
-            }
-        }
-    }
-}
-
-#[test]
 fn desktop_destinations_are_optional_paths() {
     let manifest: J = serde_json::from_slice(&std::fs::read(path()).unwrap()).unwrap();
     let outputs: std::collections::BTreeMap<String, String> =
@@ -324,14 +278,22 @@ fn desktop_destinations_are_optional_paths() {
             let ext = outputs.get(&key);
             if ext.is_some() {
                 used += 1;
-                assert!(field["mode"] == "save" || field["kind"] == "folder", "{key}");
+                assert!(
+                    field["mode"] == "save" || field["kind"] == "folder",
+                    "{key}"
+                );
             }
             if field["mode"] == "save" {
                 assert_eq!(field["kind"], "file");
                 assert_ne!(field["required"], true);
                 assert_ne!(field["default"], "TEMPORARY_OUTPUT");
                 if let Some(ext) = ext {
-                    assert!(field["extensions"].as_array().unwrap().contains(&json!(ext)));
+                    assert!(
+                        field["extensions"]
+                            .as_array()
+                            .unwrap()
+                            .contains(&json!(ext))
+                    );
                 }
             }
             if field["kind"] == "folder" {
@@ -339,5 +301,6 @@ fn desktop_destinations_are_optional_paths() {
             }
         }
     }
-    assert!(used > 100);
+    assert_eq!(used, outputs.len());
+    assert!(used >= 18);
 }

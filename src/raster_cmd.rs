@@ -2530,18 +2530,19 @@ pub fn snap_elevations(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J,
         let Some(c) = f["geometry"]["coordinates"].as_array() else { continue };
         let (Some(x), Some(y)) = (c.first().and_then(J::as_f64), c.get(1).and_then(J::as_f64)) else { continue };
         let z = crate::section::sample_grid_points(&elevations, g.height, g.width, &gt, &[x], &[y], bilinear)[0];
-        let mut props = f["properties"].clone();
-        if let Some(o) = props.as_object_mut() {
-            o.insert("z".into(), if z.is_finite() { json!(z) } else { J::Null });
-        }
+        let mut result = f.clone();
+        if !result["properties"].is_object() {result["properties"] = json!({});}
         if z.is_finite() {
             got += 1;
+            result["properties"]["z"] = json!(z);
+            let mut xyz = c.clone();
+            if xyz.len() == 2 { xyz.push(json!(z)); } else { xyz[2] = json!(z); }
+            result["geometry"]["coordinates"] = json!(xyz);
+        } else {
+            result["properties"]["z"] = J::Null;
+            result["geometry"]["coordinates"] = json!([x,y]);
         }
-        features.push(json!({
-            "type": "Feature",
-            "geometry": {"type": "Point", "coordinates": [x, y]},
-            "properties": props
-        }));
+        features.push(result);
     }
     let name = t(lang, "Точки с высотами", "Points with elevations");
     let total = features.len();

@@ -1,5 +1,5 @@
 //! 4.03. Build section-coordinate and world-coordinate bed polygons from project layers.
-use crate::{geotiff, qgis_bridge, section::Surface};
+use crate::{geotiff, form, section::Surface};
 use rustgis_kit::{Call, Lang};
 use serde_json::{Value as J, json};
 use std::{
@@ -268,7 +268,7 @@ fn results_dir(run: &Path) -> Result<std::path::PathBuf, String> {
 }
 pub(crate) fn run(host: &mut dyn Call, params: &J, lang: Lang) -> Result<J, String> {
     let style = polygon_style(params)?;
-    let p = qgis_bridge::form_parameters("composition-on-section", params)?;
+    let p = form::form_parameters("composition-on-section", params)?;
     let dir = super::run_dir("composition-on-section")?;
     let (epsg, top) = raster(host, &dir, &p, "TOP")?;
     let (be, bottom) = raster(host, &dir, &p, "BOTTOM")?;

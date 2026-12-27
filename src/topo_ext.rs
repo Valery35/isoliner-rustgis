@@ -28,44 +28,6 @@ pub struct PeakPit {
     pub prominence: f64,
 }
 
-/// NumPy leaves the order of tied values up to the installed sorting backend.
-/// That order selects the representative of a flat summit in the QGIS provider.
-fn reference_order(group: &[&PeakPit], kind: Extremum) -> Option<Vec<usize>> {
-    use std::{
-        io::Write,
-        process::{Command, Stdio},
-    };
-    let root = crate::qgis_bridge::find_qgis().ok()?;
-    let python = crate::qgis_bridge::python_home(&root)
-        .ok()?
-        .join("python.exe");
-    let script = "import sys,numpy as n; a=n.frombuffer(sys.stdin.buffer.read(),dtype='<f8'); sys.stdout.buffer.write(n.argsort(a).astype('<u8').tobytes())";
-    let mut child = Command::new(python)
-        .args(["-I", "-c", script])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
-    let mut bytes = Vec::with_capacity(group.len() * 8);
-    for p in group {
-        let v = if kind == Extremum::Peak { -p.z } else { p.z };
-        bytes.extend_from_slice(&v.to_le_bytes());
-    }
-    child.stdin.take()?.write_all(&bytes).ok()?;
-    let result = child.wait_with_output().ok()?;
-    if !result.status.success() || result.stdout.len() != bytes.len() {
-        return None;
-    }
-    result
-        .stdout
-        .chunks_exact(8)
-        .map(|b| {
-            let index = u64::from_le_bytes(b.try_into().ok()?) as usize;
-            (index < group.len()).then_some(index)
-        })
-        .collect()
-}
 
 /// Sliding minimum and maximum along one axis. Each cell enters each queue once.
 fn window_range(
@@ -168,7 +130,6 @@ pub fn peaks_pits(
     let mut out = Vec::new();
     for kind in [Extremum::Peak, Extremum::Pit] {
         let mut group: Vec<_> = candidates.iter().filter(|p| p.kind == kind).collect();
-        let row_order = group.clone();
         group.sort_by(|a, b| {
             if kind == Extremum::Peak {
                 b.z.total_cmp(&a.z)
@@ -176,11 +137,6 @@ pub fn peaks_pits(
                 a.z.total_cmp(&b.z)
             }
         });
-        if group.windows(2).any(|p| p[0].z == p[1].z)
-            && let Some(order) = reference_order(&row_order, kind)
-        {
-            group = order.into_iter().map(|i| row_order[i]).collect();
-        }
         let mut taken = vec![false; rows * cols];
         for p in group {
             if taken[p.row * cols + p.col] {

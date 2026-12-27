@@ -30,15 +30,17 @@ jobs:
           Get-FileHash $pkg.FullName
           "pkg=$($pkg.FullName)" >> $env:GITHUB_ENV
           "version=$v" >> $env:GITHUB_ENV
-      - name: Check both empty maps with RustGIS 0.11.0
+      - name: Check both empty maps with RustGIS 0.13.0
         shell: pwsh
         run: |
           $zip = "$env:RUNNER_TEMP/rustgis.zip"
-          curl.exe -fsSL --retry 3 -o $zip https://github.com/opengeos/RustGIS/releases/download/v0.11.0/RustGIS-0.11.0-windows-x86_64-portable.zip
-          if ((Get-FileHash $zip).Hash -ne 'f7801e4fbe625783b99ad6058562f907bf31e93d16934e3f1210212f13448e3d') { throw 'RustGIS checksum mismatch' }
+          curl.exe -fsSL --retry 3 -o $zip https://github.com/opengeos/RustGIS/releases/download/v0.13.0/RustGIS-0.13.0-windows-x86_64-portable.zip
+          if ((Get-FileHash $zip).Hash -ne 'c718824dc0a3bc8944b228b73c617c33de04068a04a2e8267c73b2d3df2ed6a7') { throw 'RustGIS checksum mismatch' }
           Expand-Archive $zip "$env:RUNNER_TEMP/host"
           $cli = Get-ChildItem "$env:RUNNER_TEMP/host" -Filter rustgis-cli.exe -Recurse | Select-Object -First 1
           python tests/empty_map.py $cli.FullName "$env:RUNNER_TEMP/package"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/standalone.py $cli.FullName "$env:RUNNER_TEMP/package"
       - uses: actions/upload-artifact@v4
         with:
           name: isoliner-windows

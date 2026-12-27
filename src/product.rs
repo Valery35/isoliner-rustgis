@@ -66,7 +66,6 @@ pub mod tab {
                     items: &[
                         Item::Command("dem-glo30"),
                         Item::Panel,
-                        Item::Command("snap-elevations"),
                     ],
                 }),
                 Item::Menu(&Menu {
@@ -75,9 +74,6 @@ pub mod tab {
                     help: None,
                     layout: None,
                     items: &[
-                        Item::Command("categorical-indicator"),
-                        Item::Command("kriging-external-drift"),
-                        Item::Command("sgsim"),
                         Item::Command("point-display"),
                     ],
                 }),
@@ -87,44 +83,15 @@ pub mod tab {
                     help: None,
                     layout: None,
                     items: &[
-                        Item::Command("section-along-line-qgis"),
-                        Item::Command("drillholes-on-section"),
                         Item::Command("composition-on-section"),
-                        Item::Command("section-intersect-grids"),
-                        Item::Command("section-intersect-vectors"),
-                        Item::Command("section-intersect-tin"),
-                        Item::Command("section-project-objects"),
-                        Item::Command("section-unproject"),
-                        Item::Command("shaft-unwrap"),
                     ],
                 }),
                 Item::Menu(&Menu {
                     label: l("5. Geological model", "5. Геологическая модель"),
-                    icon: Some("point_layer"),
+                    icon: Some("table"),
                     help: None,
                     layout: None,
-                    items: &[
-                        Item::Command("stack-build"),
-                        Item::Command("model-manifest-qgis"),
-                    ],
-                }),
-                Item::Menu(&Menu {
-                    label: l("10. Lineament analysis", "10. Линеаментный анализ"),
-                    icon: Some("relief"),
-                    help: None,
-                    layout: None,
-                    items: &[
-                        Item::Command("processing-lineament-shade"),
-                        Item::Command("processing-lineament-extract"),
-                        Item::Command("processing-lineament-merge"),
-                        Item::Command("processing-lineament-rose"),
-                        Item::Command("processing-lineament-density"),
-                        Item::Command("processing-lineament-nodes"),
-                        Item::Command("processing-lineament-rings"),
-                        Item::Command("processing-lineament-compare"),
-                        Item::Command("processing-lineament-anomaly"),
-                        Item::Command("processing-lineament-demo"),
-                    ],
+                    items: &[Item::Command("model-manifest")],
                 }),
                 Item::Menu(&HELP),
             ],
@@ -153,6 +120,7 @@ pub fn catalog() -> Result<Catalog, String> {
     let titles: std::collections::HashMap<_, _> = catalog.tools.iter()
         .filter(|t| t.name.starts_with("processing_"))
         .map(|t| (t.code.clone(), t.title.clone())).collect();
+    catalog.tools.retain(|t|!t.name.starts_with("processing_"));
     for tool in &mut catalog.tools {
         let keys = crate::output::vector_keys(&tool.name);
         for param in &mut tool.params {
@@ -165,6 +133,7 @@ pub fn catalog() -> Result<Catalog, String> {
             }
         }
         if tools::PANE.contains(&tool.name.as_str())
+            && !tool.code.starts_with("10.")
             && let Some(title) = titles.get(&tool.code)
         {
             tool.title = title.clone();
@@ -219,10 +188,6 @@ impl Product for Isoliner {
     }
 
     fn compute(&self, tool: &Tool, values: &J, lang: Lang) -> Result<(J, Vec<String>), Failure> {
-        if let Some(algorithm) = tool.name.strip_prefix("processing_") {
-            return crate::qgis_bridge::run_file_form(algorithm, tool, values, lang)
-                .map_err(Failure::Run);
-        }
         if tool.name == "topobase_osm_tool" {
             return crate::topobase::tool(&tools::Values::new(tool, values, lang)).map_err(Failure::Run);
         }
@@ -245,12 +210,6 @@ impl Product for Isoliner {
 
     fn command(&self, host: &mut dyn Call, req: &J, lang: Lang) -> J {
         match req["id"].as_str().unwrap_or("") {
-            id if id.starts_with("processing-") => {
-                match crate::qgis_bridge::run(host, id, &req["params"], lang) {
-                    Ok(value) => json!({"ok":value}),
-                    Err(error) => json!({"error":error}),
-                }
-            }
             "point-display" => {
                 let p = &req["params"];
                 let shape = match p["display"].as_str() {
@@ -343,11 +302,6 @@ impl Product for Isoliner {
                 Ok(v) => json!({"ok": v}),
                 Err(e) => json!({"error": e}),
             },
-            id @ ("section-along-line" | "section-demo" | "model-manifest") if !req["params"]["parameters"].is_null() =>
-                match crate::qgis_bridge::run(host, id, &req["params"], lang) {
-                    Ok(v) => json!({"ok": v}),
-                    Err(e) => json!({"error": e}),
-                },
             "section-along-line" => match crate::raster_cmd::profiles::profile(host, &req["params"], lang) {
                 Ok(v) => json!({"ok": v}),
                 Err(e) => json!({"error": e}),
@@ -362,12 +316,6 @@ impl Product for Isoliner {
             },
             "composition-on-section" if crate::raster_cmd::composition::uses_layers(&req["params"]) => {
                 match crate::raster_cmd::composition::run(host, &req["params"], lang) {
-                    Ok(v) => json!({"ok": v}),
-                    Err(e) => json!({"error": e}),
-                }
-            }
-            id if crate::qgis_bridge::ALGORITHMS.contains(&id) => {
-                match crate::qgis_bridge::run(host, id, &req["params"], lang) {
                     Ok(v) => json!({"ok": v}),
                     Err(e) => json!({"error": e}),
                 }
@@ -640,7 +588,7 @@ pub fn tool_declarations(catalog: &Catalog) -> Result<(Vec<J>, Map<String, J>), 
         }
     }
     tools.sort_by(|a, b| {
-        let section = |t: &J| t["toolbox"].as_str().unwrap_or("").to_owned();
+        let section = |t: &J| t["name"].as_str().and_then(|x|x.split_once('.')).and_then(|(n,_)|n.parse::<u32>().ok()).unwrap_or_default();
         let code = |t: &J| t["id"].as_str().and_then(|id| codes.get(id)).copied().unwrap_or("");
         section(a).cmp(&section(b)).then_with(|| code(a).cmp(code(b)))
     });
@@ -662,5 +610,9 @@ pub fn manifest(catalog: &Catalog, base: &str) -> Result<String, String> {
         rustgis_kit::manifest::tab_section(&tab::TAB, catalog, &OPTIONS, &commands)
             .map_err(|e| e.to_string())?;
     ru.extend(tab_ru);
-    rustgis_kit::manifest::splice_all(base, &tools, Some(&tab), &ru)
+    let mut m = base_val;
+    m["tools"] = json!(tools);
+    m["tab"] = tab;
+    m["i18n"]["ru"].as_object_mut().ok_or("Missing translations")?.extend(ru);
+    serde_json::to_string(&m).map_err(|e|e.to_string())
 }

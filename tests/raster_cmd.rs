@@ -873,6 +873,8 @@ fn snap_elevations_writes_z() {
         ).unwrap();
         let layer = &host.layers.last().unwrap().1;
         assert_eq!(layer["features"][0]["properties"]["z"], expected);
+        assert_eq!(layer["features"][0]["geometry"]["coordinates"][2], expected);
+        assert_eq!(layer["features"][1]["geometry"]["coordinates"].as_array().unwrap().len(),2);
         assert!(layer["features"][1]["properties"]["z"].is_null());
         assert!(reply["report"].as_str().unwrap().contains("Elevation read at 1 of 9"));
     }
