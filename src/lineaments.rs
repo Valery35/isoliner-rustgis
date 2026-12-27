@@ -308,7 +308,7 @@ pub fn run(cmd: &str, p: &J) -> Result<J, String> {
             fs::write(&path, csv).map_err(|e| e.to_string())?;
             return Ok(json!({"messages":[path]}));
         }
-        "lineament-density" => {
+        "lineament-density" | "lineament-anomaly" => {
             let ss = if let Some(path) = p["mask"].as_str().filter(|s| !s.is_empty()) {
                 let fc: J = serde_json::from_slice(&fs::read(path).map_err(|e| e.to_string())?)
                     .map_err(|e| e.to_string())?;
@@ -353,10 +353,58 @@ pub fn run(cmd: &str, p: &J) -> Result<J, String> {
                     let index = |k: usize| {
                         ((a[k] + (b[k] - a[k]) * (t[0] + t[1]) / 2.) / size).floor() as i64
                     };
-                    *cells.entry((index(0), index(1))).or_insert(0.) += len([a, b]) * (t[1] - t[0]);
+                    let cell = cells.entry((index(0), index(1))).or_insert([0f64; 4]);
+                    let part = len([a, b]) * (t[1] - t[0]);
+                    let angle = 2. * az([a, b]).to_radians();
+                    cell[0] += part;
+                    cell[1] += part * angle.cos();
+                    cell[2] += part * angle.sin();
                 }
             }
-            for ((i, j), l) in cells {
+            let anomaly = cmd == "lineament-anomaly";
+            let weights =
+                ["length_w", "node_w", "direction_w"].map(|k| p[k].as_f64().unwrap_or(1.));
+            let total = weights.iter().sum::<f64>();
+            if anomaly {
+                if total <= 0. || weights.iter().any(|&v| v < 0.) {
+                    return Err("Use nonnegative weights with a positive sum".into());
+                }
+                if ss.len() > 6000 {
+                    return Err("Select at most 6000 segments".into());
+                }
+                let mut seen = std::collections::BTreeSet::new();
+                for (i, &s) in ss.iter().enumerate() {
+                    for &b in &ss[..i] {
+                        if let Some(pt) = intersection(s, b)
+                            && seen.insert(pt.map(|x| (x * 1e6).round() as i64))
+                        {
+                            let key = pt.map(|x| (x / size).floor() as i64);
+                            if let Some(v) = cells.get_mut(&(key[0], key[1])) {
+                                v[3] += 1.;
+                            }
+                            if seen.len() > 250000 {
+                                return Err("Too many nodes".into());
+                            }
+                        }
+                    }
+                }
+            }
+            let peak = |k: usize| cells.values().map(|v| v[k]).fold(0., f64::max);
+            let max_length = peak(0);
+            let max_nodes = peak(3).max(1.);
+            for ((i, j), [l, u, v, n]) in cells {
+                let mut props = json!({"length":l,"density":l/(size*size)});
+                if anomaly {
+                    let spread = (1. - u.hypot(v) / l).clamp(0., 1.);
+                    let index = 100.
+                        * (weights[0] * l / max_length
+                            + weights[1] * n / max_nodes
+                            + weights[2] * spread)
+                        / total;
+                    props["nodes"] = json!(n);
+                    props["dispersion"] = json!(spread);
+                    props["index"] = json!(index);
+                }
                 let (x, y) = (i as f64 * size, j as f64 * size);
                 out.push(feature(
                     "Polygon",
@@ -367,7 +415,7 @@ pub fn run(cmd: &str, p: &J) -> Result<J, String> {
                         [x, y + size],
                         [x, y]
                     ]]),
-                    json!({"length":l,"density":l/(size*size)}),
+                    props,
                 ));
             }
         }

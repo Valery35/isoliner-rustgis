@@ -41,6 +41,8 @@ jobs:
           python tests/empty_map.py $cli.FullName "$env:RUNNER_TEMP/package"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python tests/standalone.py $cli.FullName "$env:RUNNER_TEMP/package"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/workflows.py $cli.FullName "$env:RUNNER_TEMP/package"
       - uses: actions/upload-artifact@v4
         with:
           name: isoliner-windows

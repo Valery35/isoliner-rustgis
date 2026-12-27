@@ -64,8 +64,8 @@ pub(crate) fn run(
     if command == "about-history" {
         let text = tr(
             lang,
-            "0.2.0 — 65 автономных инструментов, восемь расчётов и примеров по линеаментам.\n0.1.33 — числовые разделы в панели инструментов, упрощённая вкладка, сведения о модуле.\n0.1.32 — 26 файловых инструментов.\n0.1.31 — профили разреза и манифест ролей без QGIS.\n0.1.30 — геологическая модель, гидрология и полный обмен LandXML через QGIS.",
-            "0.2.0 — 65 standalone tools including eight lineament tools.\n0.1.33 — numbered tool sections, a simpler ribbon and an About panel.\n0.1.32 — 26 file-based tools.\n0.1.31 — section profiles and a role manifest without QGIS.\n0.1.30 — geological modelling, hydrology and full LandXML workflows through QGIS.",
+            "0.2.1 — 87 инструментов, новые расчёты геостатистики, разрезов, гидрологии и линеаментов.\n0.2.0 — 65 автономных инструментов, восемь расчётов и примеров по линеаментам.\n0.1.33 — числовые разделы в панели инструментов, упрощённая вкладка, сведения о модуле.\n0.1.32 — 26 файловых инструментов.\n0.1.31 — профили разреза и манифест ролей без QGIS.\n0.1.30 — геологическая модель, гидрология и полный обмен LandXML через QGIS.",
+            "0.2.1 — 87 tools including geostatistics, sections, hydrology and structural analysis.\n0.2.0 — 65 standalone tools including eight lineament tools.\n0.1.33 — numbered tool sections, a simpler ribbon and an About panel.\n0.1.32 — 26 file-based tools.\n0.1.31 — section profiles and a role manifest without QGIS.\n0.1.30 — geological modelling, hydrology and full LandXML workflows through QGIS.",
         );
         return json!({"ok":{"text":text,"panel":{"items":{"details":{"label":tr(lang,"История изменений","Changes"),"text":text}}}}});
     }

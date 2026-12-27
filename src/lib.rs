@@ -44,6 +44,7 @@ mod guide;
 mod attitude;
 mod form;
 mod lineaments;
+mod native;
 mod model_manifest;
 mod survey_sections;
 pub mod fold;

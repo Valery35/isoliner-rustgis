@@ -5,6 +5,28 @@ use std::{fs, path::PathBuf};
 
 /// Commands that can run on selected files without reading the active project.
 pub const COMMANDS: &[&str] = &[
+    "terrain-example",
+    "beds-example",
+    "beds-build",
+    "beds-correct",
+    "river-example",
+    "river-rating",
+    "river-flood",
+    "circle-votes",
+    "lineament-anomaly",
+    "profile-grade",
+    "drawing-wells",
+    "drawing-grids",
+    "drawing-cross",
+    "drawing-tin",
+    "drawing-project",
+    "drawing-inverse",
+    "drawing-shaft",
+    "geo-example",
+    "geo-indicator",
+    "geo-drift",
+    "geo-sgs",
+    "geo-support",
     "minimum-curvature",
     "kriging-2d",
     "stack-check",
@@ -89,6 +111,10 @@ pub fn extend(tools: &mut Vec<Tool>) -> Result<(), String> {
             let mut required = p["required"] == true;
             let mut extensions = Vec::new();
             let kind = match p["kind"].as_str() {
+                Some("csv") => {
+                    extensions = vec!["csv"];
+                    "file"
+                }
                 Some("rasterLayer") => {
                     extensions = vec!["tif", "tiff"];
                     "file"
@@ -197,9 +223,10 @@ impl Call for FileResults {
                 if data["type"] != "FeatureCollection" || !data["features"].is_array() {
                     return Err("Expected GeoJSON FeatureCollection".into());
                 }
-                if let Some(target) = p["crs"].as_str().filter(|s|s.starts_with("EPSG:"))
+                if let Some(target) = p["crs"].as_str().filter(|s| s.starts_with("EPSG:"))
                     && let Some(source) = data["crs"]["properties"]["name"].as_str()
-                    && source.rsplit(':').next() != target.rsplit(':').next() {
+                    && source.rsplit(':').next() != target.rsplit(':').next()
+                {
                     return Err(format!("Reproject {path} to {target} first"));
                 }
                 Ok(data)
@@ -243,7 +270,15 @@ pub fn run(
         }
     }
     let mut disk = FileResults::default();
-    let reply = if command.starts_with("lineament-") {
+    let reply = if command.starts_with("geo-")
+        || command.starts_with("drawing-")
+        || command == "profile-grade"
+        || command.starts_with("beds-")
+        || matches!(command, "terrain-example" | "circle-votes")
+        || matches!(command, "river-flood" | "river-rating" | "river-example")
+    {
+        json!({"ok":crate::native::run(command,&J::Object(params))?})
+    } else if command.starts_with("lineament-") {
         json!({"ok":crate::lineaments::run(command,&J::Object(params))?})
     } else {
         product.command(&mut disk, &json!({"id":command,"params":params}), lang)

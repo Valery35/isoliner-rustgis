@@ -939,7 +939,7 @@ fn erf(x: f64) -> f64 {
 }
 
 /// Стандартная нормальная CDF Φ(x).
-fn normal_cdf(x: f64) -> f64 {
+pub(crate) fn normal_cdf(x: f64) -> f64 {
     0.5 * (1.0 + erf(x / std::f64::consts::SQRT_2))
 }
 

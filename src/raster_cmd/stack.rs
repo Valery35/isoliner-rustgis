@@ -5,6 +5,16 @@ use serde_json::{Value as J, json};
 
 fn split_name(name: &str) -> Option<(&str, usize)> {
     let name = name.trim();
+    let path = std::path::Path::new(name);
+    let name = if path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|s| s.eq_ignore_ascii_case("tif") || s.eq_ignore_ascii_case("tiff"))
+    {
+        path.file_stem()?.to_str()?
+    } else {
+        name
+    };
     let lower = name.to_lowercase();
     for (role, marks) in [
         (

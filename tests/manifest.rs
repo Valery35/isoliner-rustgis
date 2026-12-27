@@ -108,7 +108,7 @@ fn manifest_tools_follow_tools_json() {
             assert!(summary.contains("result table"));
         }
     }
-    assert!((65..=1024).contains(&tools.len()));
+    assert!((87..=1024).contains(&tools.len()));
     assert!(serde_json::to_vec(&m).unwrap().len() <= 512 * 1024);
     assert!(
         tools
@@ -141,6 +141,17 @@ fn manifest_tools_follow_tools_json() {
             .iter()
             .any(|item| item["command"] == "help-guide")
     );
+    // Coverage by number catches missing entry points, not feature parity.
+    let reference: J = serde_json::from_str(include_str!("../tools/qgis_algs.json")).unwrap();
+    for tool in reference.as_array().unwrap() {
+        let code = tool["name"]
+            .as_str()
+            .unwrap()
+            .split_whitespace()
+            .next()
+            .unwrap();
+        assert!(visible.contains(code), "Missing reference number {code}");
+    }
     // версия манифеста - версия крейта
     assert_eq!(m["version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(m["id"], "isoliner");

@@ -38,7 +38,7 @@
 {"id":"landxml-demo","label":"8.03 LandXML examples","help":"Create LandXML example files.","icon":"table","timeout":3600,"form":[{"name":"variants","label":"Variants (file names, separated by semicolons)","kind":"text","default":"all"},{"name":"folder","label":"Output folder","kind":"text","default":"TEMPORARY_OUTPUT"}]},
 {"id": "darcy-flux", "label": "3.05 Darcy flux", "help": "Compute groundwater flux from hydraulic head and K or T.", "icon": "chart", "timeout": 3600, "form": [{"name": "input", "label": "Head raster", "kind": "rasterLayer", "required": true}, {"name": "k", "label": "Hydraulic conductivity K", "kind": "rasterLayer"}, {"name": "transmissivity", "label": "Transmissivity T", "kind": "rasterLayer"}, {"name": "log_input", "label": "K and T as natural logs", "kind": "bool", "default": false}, {"name": "smooth", "label": "Gaussian sigma, cells", "kind": "number", "default": 0}, {"name": "step", "label": "Vector sampling step", "kind": "number", "default": 8}]},
 {"id": "subsidence-demo", "label": "9.03 Subsidence trough demo", "help": "Create subsidence and rate rasters with two benchmark profiles.", "icon": "chart", "timeout": 3600, "form": [{"name": "depth", "label": "Mining depth, m", "kind": "number", "default": 350}, {"name": "length", "label": "Excavation length, m", "kind": "number", "default": 1200}, {"name": "width", "label": "Excavation width, m", "kind": "number", "default": 900}, {"name": "eta", "label": "Maximum subsidence, m", "kind": "number", "default": 1}, {"name": "step", "label": "Benchmark step, m (0 = auto)", "kind": "number", "default": 0}, {"name": "period", "label": "Survey interval, months", "kind": "number", "default": 12}, {"name": "previous", "label": "Previous survey fraction", "kind": "number", "default": 0.9}, {"name": "cell", "label": "Cell size, m", "kind": "number", "default": 5}, {"name": "x", "label": "Centre easting", "kind": "number", "default": 500000}, {"name": "y", "label": "Centre northing", "kind": "number", "default": 6500000}, {"name": "epsg", "label": "WGS 84 UTM EPSG", "kind": "number", "default": 32640}, {"name": "temporary", "label": "Temporary boundary", "kind": "bool", "default": false}]},
-{"id": "stack-check", "label": "5.01 Stack consistency", "help": "Check gridded beds, in stratigraphic order. Use semicolons between layer names, e.g. A_top; A_bottom; B_top; B_bottom.", "icon": "chart", "timeout": 3600, "form": [{"name": "layers", "label": "Ordered raster names separated by semicolons", "kind": "text", "required": true}, {"name": "tolerance", "label": "Pinch-out tolerance, m", "kind": "number", "default": 0.1}, {"name": "mirror", "label": "Dissolution surface", "kind": "rasterLayer"}, {"name": "cut_tolerance", "label": "Cut tolerance, m", "kind": "number", "default": 0.5}]},
+{"id": "stack-check", "label": "5.01 Stack consistency", "help": "Use full paths in top-to-bottom order, e.g. A_top.tif and A_bottom.tif. Paste the contents of layers.txt from 5.03 or 5.04.", "icon": "chart", "timeout": 3600, "form": [{"name": "layers", "label": "Top and bottom GeoTIFF paths separated by semicolons", "kind": "text", "required": true}, {"name": "tolerance", "label": "Pinch-out tolerance, m", "kind": "number", "default": 0.1}, {"name": "mirror", "label": "Dissolution surface", "kind": "rasterLayer"}, {"name": "cut_tolerance", "label": "Cut tolerance, m", "kind": "number", "default": 0.5}]},
 {"id": "trace-attitude", "label": "4.12 Attitude from trace", "help": "Fit a plane to elevated traces in a projected metric coordinate system.", "icon": "chart", "timeout": 3600, "form": [{"name": "input", "label": "3D trace lines", "kind": "vectorLayer", "required": true}, {"name": "window", "label": "Window vertices (0 = whole trace)", "kind": "number", "default": 0}, {"name": "min_planarity", "label": "Minimum planarity", "kind": "number", "default": 0.15}]},
 {"id": "import-section-table", "label": "6.10 Import surveyed cross sections", "help": "Build elevation-bearing cross sections from survey rows, optionally along mapped lines.", "icon": "table", "timeout": 3600, "form": [{"name": "table", "label": "Survey table", "kind": "vectorLayer"}, {"name": "file", "label": "CSV file path", "kind": "text"}, {"name": "semicolon", "label": "Semicolon-delimited CSV", "kind": "bool", "default": false}, {"name": "lines", "label": "Mapped section lines", "kind": "vectorLayer"}, {"name": "section_field", "label": "Section name field", "kind": "text"}, {"name": "dist_field", "label": "Distance field", "kind": "text"}, {"name": "elev_field", "label": "Elevation field", "kind": "text"}, {"name": "km_field", "label": "Chainage field", "kind": "text"}, {"name": "line_field", "label": "Mapped section name field", "kind": "text"}, {"name": "epsg", "label": "Schematic UTM EPSG", "kind": "number", "default": 32640}, {"name": "x", "label": "Centre easting", "kind": "number", "default": 500000}, {"name": "y", "label": "Centre northing", "kind": "number", "default": 6500000}, {"name": "azimuth", "label": "Section azimuth", "kind": "number", "default": 90}, {"name": "spacing", "label": "Section spacing, m", "kind": "number", "default": 500}]},
 {"id":"dem-download","label":"2.01 Download DEM","icon":"table","timeout":3600,"help":"Set inputs and outputs below. An optional JSON object overrides the form.","form":[{"name":"q_source","label":"Источник рельефа","kind":"choice","choices":["Copernicus GLO-30 (DSM, поверхность)","GEDTM30 (DTM, без леса и построек)","Mapzen Terrain Tiles (сборка SRTM, ArcticDEM и национальных ЦМР)","GEM-15 (Google, 15 м, без России)"],"default":"Copernicus GLO-30 (DSM, поверхность)"},{"name":"q_extent","label":"Рамка загрузки","kind":"text","help":"xmin,xmax,ymin,ymax [EPSG:code]"},{"name":"q_target_crs","label":"Целевая СК (пусто = СК проекта или UTM по центру)","kind":"text","help":"EPSG:code or WKT"},{"name":"q_cell","label":"Размер ячейки, м","kind":"number","default":30.0},{"name":"q_smooth","label":"Сгладить рельеф (FPDEMS, сохраняет бровки)","kind":"bool","default":false},{"name":"q_smooth_filter","label":"Сглаживание: окно нормалей, ячеек","kind":"number","default":11},{"name":"q_smooth_diff","label":"Сглаживание: порог различия нормалей, град","kind":"number","default":15.0},{"name":"q_smooth_iter","label":"Сглаживание: количество проходов","kind":"number","default":2},{"name":"q_fill","label":"Гидрологическая коррекция (заполнение понижений)","kind":"bool","default":true},{"name":"q_epsilon","label":"Epsilon уклона при заполнении, м","kind":"number","default":0.001},{"name":"q_max_tiles","label":"Предел количества плиток 1x1 градус","kind":"number","default":25},{"name":"q_gem15_band","label":"Канал GEM-15","kind":"choice","choices":["DTM (рельеф без леса и построек)","DSM (поверхность по кронам и кровлям)"],"default":"DTM (рельеф без леса и построек)"},{"name":"q_output","label":"ЦМР (метрическая СК)","kind":"bool","default":true},{"name":"add_outputs","label":"Add georeferenced outputs to map","kind":"bool","default":true},{"name":"parameters","label":"QGIS parameters (JSON)","kind":"text"}]},
@@ -252,6 +252,732 @@
       "label": "Projected lines or polygons",
       "required": true,
       "default": null
+    }
+  ]
+},
+{
+  "id": "terrain-example",
+  "label": "2.07 Example relief",
+  "help": "Create a synthetic two-hill terrain in EPSG:32640.",
+  "form": [
+    {
+      "name": "cols",
+      "kind": "number",
+      "label": "Columns",
+      "required": false,
+      "default": 300,
+      "integer": true
+    },
+    {
+      "name": "rows",
+      "kind": "number",
+      "label": "Rows",
+      "required": false,
+      "default": 300,
+      "integer": true
+    },
+    {
+      "name": "cell",
+      "kind": "number",
+      "label": "Cell size in metres",
+      "required": false,
+      "default": 30
+    }
+  ]
+},
+{
+  "id": "beds-example",
+  "label": "5.02 Example beds and wells",
+  "help": "Generate roof.tif and wells.csv for 5.03 with three beds and a pinch-out.",
+  "form": []
+},
+{
+  "id": "beds-build",
+  "label": "5.03 Build beds down from terrain",
+  "help": "CSV columns x,y,A,B,… in stratigraphic order. Subtract IDW thickness estimates from the roof.",
+  "form": [
+    {
+      "name": "dem",
+      "kind": "rasterLayer",
+      "label": "Terrain in metres",
+      "required": true
+    },
+    {
+      "name": "file",
+      "kind": "text",
+      "label": "Well thicknesses (CSV)",
+      "required": true
+    }
+  ]
+},
+{
+  "id": "beds-correct",
+  "label": "5.04 Limit thickness by well statistics",
+  "help": "Paste paths from layers.txt in CSV bed order. Rebuild from the first top, limiting thickness to mean ± k sample SD. Zero thickness is preserved.",
+  "form": [
+    {
+      "name": "layers",
+      "kind": "text",
+      "label": "Top and bottom GeoTIFF paths separated by semicolons",
+      "required": true
+    },
+    {
+      "name": "file",
+      "kind": "text",
+      "label": "Well thicknesses (CSV)",
+      "required": true
+    },
+    {
+      "name": "sigma",
+      "kind": "number",
+      "label": "Standard deviations",
+      "required": false,
+      "default": 2
+    }
+  ]
+},
+{
+  "id": "river-example",
+  "label": "6.11 Example river",
+  "help": "Create a valley DEM and four profiles with a rectangular channel for 6.08 and 6.09.",
+  "form": []
+},
+{
+  "id": "river-rating",
+  "label": "6.08 Section rating curves",
+  "help": "CSV km,x,y,d,z,n in increasing station order. Use centre coordinates, distance across section, elevation and Manning roughness of the following segment.",
+  "form": [
+    {
+      "name": "file",
+      "kind": "text",
+      "label": "Section profiles (CSV)",
+      "required": true
+    },
+    {
+      "name": "slope",
+      "kind": "number",
+      "label": "Longitudinal slope (m/m)",
+      "required": false,
+      "default": 0.0004
+    },
+    {
+      "name": "step",
+      "kind": "number",
+      "label": "Water level step (m)",
+      "required": false,
+      "default": 0.1
+    }
+  ]
+},
+{
+  "id": "river-flood",
+  "label": "6.09 Inundation from rating curves",
+  "help": "Interpolate levels between section centres within curve limits. Return depth and connected inundated strips by row. Screening estimate only.",
+  "form": [
+    {
+      "name": "dem",
+      "kind": "rasterLayer",
+      "label": "Terrain in metres",
+      "required": true
+    },
+    {
+      "name": "file",
+      "kind": "text",
+      "label": "Rating curves from 6.08 (CSV)",
+      "required": true
+    },
+    {
+      "name": "discharge",
+      "kind": "number",
+      "label": "Discharge (m³/s)",
+      "required": false,
+      "default": 30
+    }
+  ]
+},
+{
+  "id": "circle-votes",
+  "label": "10.07 Detect rings and arcs",
+  "help": "Vote along DEM gradients and verify the longest supported arc. Minimum radius is three square pixels.",
+  "form": [
+    {
+      "name": "dem",
+      "kind": "rasterLayer",
+      "label": "Terrain in metres",
+      "required": true
+    },
+    {
+      "name": "low",
+      "kind": "number",
+      "label": "Minimum radius (m)",
+      "required": false,
+      "default": 100
+    },
+    {
+      "name": "high",
+      "kind": "number",
+      "label": "Maximum radius (m)",
+      "required": false,
+      "default": 300
+    },
+    {
+      "name": "support",
+      "kind": "number",
+      "label": "Minimum arc (%)",
+      "required": false,
+      "default": 50
+    }
+  ]
+},
+{
+  "id": "lineament-anomaly",
+  "label": "10.09 Structural anomaly index",
+  "help": "Relative line length, crossing density and axial dispersion in occupied squares. Index 0 to 100.",
+  "form": [
+    {
+      "name": "lines",
+      "kind": "vectorLayer",
+      "label": "Projected lines or polygons",
+      "required": true
+    },
+    {
+      "name": "cell",
+      "kind": "number",
+      "label": "Square side",
+      "required": false,
+      "default": 250
+    },
+    {
+      "name": "length_w",
+      "kind": "number",
+      "label": "Length weight",
+      "required": false,
+      "default": 1
+    },
+    {
+      "name": "node_w",
+      "kind": "number",
+      "label": "Node weight",
+      "required": false,
+      "default": 1
+    },
+    {
+      "name": "direction_w",
+      "kind": "number",
+      "label": "Dispersion weight",
+      "required": false,
+      "default": 1
+    },
+    {
+      "name": "mask",
+      "kind": "polygonLayer",
+      "label": "Exclude polygons (roads and clearings)",
+      "required": false,
+      "default": null
+    }
+  ]
+},
+{
+  "id": "profile-grade",
+  "label": "2.16 Grade breaklines from ties",
+  "help": "Use crossing contours, nearby contour ends or spot heights. Interpolate by distance and hold the nearest end value outside the ties.",
+  "form": [
+    {
+      "name": "axis",
+      "kind": "vectorLayer",
+      "label": "Breaklines",
+      "required": true
+    },
+    {
+      "name": "objects",
+      "kind": "vectorLayer",
+      "label": "Contours or spot heights",
+      "required": true
+    },
+    {
+      "name": "field",
+      "kind": "text",
+      "label": "Elevation field",
+      "required": false,
+      "default": "z"
+    },
+    {
+      "name": "tolerance",
+      "kind": "number",
+      "label": "Tie tolerance (m)",
+      "required": false,
+      "default": 1
+    }
+  ]
+},
+{
+  "id": "drawing-wells",
+  "label": "4.02 Vertical wells on section",
+  "help": "Point collars with hole_id, z and optional depth. Optional interval CSV header hole_id,from,to,bed.",
+  "form": [
+    {
+      "name": "axis",
+      "kind": "vectorLayer",
+      "label": "Section axis (GeoJSON)",
+      "required": true
+    },
+    {
+      "name": "index",
+      "kind": "number",
+      "label": "Feature number starting at 1",
+      "required": false,
+      "default": 1
+    },
+    {
+      "name": "objects",
+      "kind": "pointLayer",
+      "label": "Well collars",
+      "required": true
+    },
+    {
+      "name": "intervals",
+      "kind": "csv",
+      "label": "Interval CSV (optional)",
+      "required": false,
+      "default": null
+    },
+    {
+      "name": "distance",
+      "kind": "number",
+      "label": "Half width (m)",
+      "required": false,
+      "default": 50
+    },
+    {
+      "name": "vex",
+      "kind": "number",
+      "label": "Vertical exaggeration",
+      "required": false,
+      "default": 1
+    }
+  ]
+},
+{
+  "id": "drawing-grids",
+  "label": "4.04 Grid profiles on section",
+  "help": "Bilinear samples along the axis. Gaps split the profile.",
+  "form": [
+    {
+      "name": "axis",
+      "kind": "vectorLayer",
+      "label": "Section axis (GeoJSON)",
+      "required": true
+    },
+    {
+      "name": "index",
+      "kind": "number",
+      "label": "Feature number starting at 1",
+      "required": false,
+      "default": 1
+    },
+    {
+      "name": "layers",
+      "kind": "text",
+      "label": "GeoTIFF paths separated by semicolons",
+      "required": true
+    },
+    {
+      "name": "step",
+      "kind": "number",
+      "label": "Maximum spacing (m)",
+      "required": false,
+      "default": 5
+    },
+    {
+      "name": "vex",
+      "kind": "number",
+      "label": "Vertical exaggeration",
+      "required": false,
+      "default": 1
+    }
+  ]
+},
+{
+  "id": "drawing-cross",
+  "label": "4.05 Vector intersections",
+  "help": "Lines without Z give verticals, lines with Z give points, polygons give bands.",
+  "form": [
+    {
+      "name": "axis",
+      "kind": "vectorLayer",
+      "label": "Section axis (GeoJSON)",
+      "required": true
+    },
+    {
+      "name": "index",
+      "kind": "number",
+      "label": "Feature number starting at 1",
+      "required": false,
+      "default": 1
+    },
+    {
+      "name": "objects",
+      "kind": "vectorLayer",
+      "label": "Features (GeoJSON)",
+      "required": true
+    },
+    {
+      "name": "lower",
+      "kind": "number",
+      "label": "Lower elevation",
+      "required": false,
+      "default": 0
+    },
+    {
+      "name": "upper",
+      "kind": "number",
+      "label": "Upper elevation",
+      "required": false,
+      "default": 500
+    },
+    {
+      "name": "vex",
+      "kind": "number",
+      "label": "Vertical exaggeration",
+      "required": false,
+      "default": 1
+    }
+  ]
+},
+{
+  "id": "drawing-tin",
+  "label": "4.06 Triangle mesh section",
+  "help": "Slice closed triangular PolygonZ faces by vertical section planes.",
+  "form": [
+    {
+      "name": "axis",
+      "kind": "vectorLayer",
+      "label": "Section axis (GeoJSON)",
+      "required": true
+    },
+    {
+      "name": "index",
+      "kind": "number",
+      "label": "Feature number starting at 1",
+      "required": false,
+      "default": 1
+    },
+    {
+      "name": "objects",
+      "kind": "vectorLayer",
+      "label": "Features (GeoJSON)",
+      "required": true
+    },
+    {
+      "name": "vex",
+      "kind": "number",
+      "label": "Vertical exaggeration",
+      "required": false,
+      "default": 1
+    }
+  ]
+},
+{
+  "id": "drawing-project",
+  "label": "4.07 Project onto section",
+  "help": "Each vertex becomes chainage and scaled height. Off-axis distance is lost.",
+  "form": [
+    {
+      "name": "axis",
+      "kind": "vectorLayer",
+      "label": "Section axis (GeoJSON)",
+      "required": true
+    },
+    {
+      "name": "index",
+      "kind": "number",
+      "label": "Feature number starting at 1",
+      "required": false,
+      "default": 1
+    },
+    {
+      "name": "objects",
+      "kind": "vectorLayer",
+      "label": "Features (GeoJSON)",
+      "required": true
+    },
+    {
+      "name": "field",
+      "kind": "text",
+      "label": "Elevation field (blank for Z)",
+      "required": false,
+      "default": ""
+    },
+    {
+      "name": "vex",
+      "kind": "number",
+      "label": "Vertical exaggeration",
+      "required": false,
+      "default": 1
+    }
+  ]
+},
+{
+  "id": "drawing-inverse",
+  "label": "4.08 Restore XYZ from section",
+  "help": "Use the same axis and exaggeration. Positions are restored on the axis.",
+  "form": [
+    {
+      "name": "axis",
+      "kind": "vectorLayer",
+      "label": "Section axis (GeoJSON)",
+      "required": true
+    },
+    {
+      "name": "index",
+      "kind": "number",
+      "label": "Feature number starting at 1",
+      "required": false,
+      "default": 1
+    },
+    {
+      "name": "objects",
+      "kind": "vectorLayer",
+      "label": "Features (GeoJSON)",
+      "required": true
+    },
+    {
+      "name": "vex",
+      "kind": "number",
+      "label": "Vertical exaggeration",
+      "required": false,
+      "default": 1
+    }
+  ]
+},
+{
+  "id": "drawing-shaft",
+  "label": "4.09 Unroll shaft wall",
+  "help": "Sample grids clockwise from north. Horizontal distance is arc length.",
+  "form": [
+    {
+      "name": "axis",
+      "kind": "pointLayer",
+      "label": "Shaft centre",
+      "required": true
+    },
+    {
+      "name": "index",
+      "kind": "number",
+      "label": "Feature number starting at 1",
+      "required": false,
+      "default": 1
+    },
+    {
+      "name": "layers",
+      "kind": "text",
+      "label": "GeoTIFF paths separated by semicolons",
+      "required": true
+    },
+    {
+      "name": "radius",
+      "kind": "number",
+      "label": "Radius (m)",
+      "required": false,
+      "default": 5
+    },
+    {
+      "name": "angle",
+      "kind": "number",
+      "label": "Angular step (degrees)",
+      "required": false,
+      "default": 1
+    },
+    {
+      "name": "vex",
+      "kind": "number",
+      "label": "Vertical exaggeration",
+      "required": false,
+      "default": 1
+    }
+  ]
+},
+{
+  "id": "geo-example",
+  "label": "3.09 Example wells and drift",
+  "help": "80 samples with class, value and mass plus drift and reference grids.",
+  "form": [
+    {
+      "name": "seed",
+      "kind": "number",
+      "label": "Random seed",
+      "required": false,
+      "default": 42,
+      "integer": true
+    }
+  ]
+},
+{
+  "id": "geo-indicator",
+  "label": "3.01 Categorical indicator kriging",
+  "help": "Simple kriging of integer class indicators with class proportions as means. Outputs probabilities and most likely class.",
+  "form": [
+    {
+      "name": "objects",
+      "kind": "pointLayer",
+      "label": "Sample points",
+      "required": true
+    },
+    {
+      "name": "field",
+      "kind": "text",
+      "label": "Class field",
+      "required": false,
+      "default": "class"
+    },
+    {
+      "name": "dem",
+      "kind": "rasterLayer",
+      "label": "Grid template and mask",
+      "required": true
+    },
+    {
+      "name": "range_m",
+      "kind": "number",
+      "label": "Spherical range (m)",
+      "required": false,
+      "default": 200
+    },
+    {
+      "name": "neighbours",
+      "kind": "number",
+      "label": "Maximum neighbours",
+      "required": false,
+      "default": 12
+    }
+  ]
+},
+{
+  "id": "geo-drift",
+  "label": "3.02 External drift kriging",
+  "help": "One drift grid. Values at sample locations use the containing cell. Singular neighbourhoods return NoData.",
+  "form": [
+    {
+      "name": "objects",
+      "kind": "pointLayer",
+      "label": "Sample points",
+      "required": true
+    },
+    {
+      "name": "field",
+      "kind": "text",
+      "label": "Value field",
+      "required": false,
+      "default": "value"
+    },
+    {
+      "name": "dem",
+      "kind": "rasterLayer",
+      "label": "External drift",
+      "required": true
+    },
+    {
+      "name": "range_m",
+      "kind": "number",
+      "label": "Spherical range (m)",
+      "required": false,
+      "default": 200
+    },
+    {
+      "name": "neighbours",
+      "kind": "number",
+      "label": "Maximum neighbours",
+      "required": false,
+      "default": 12
+    }
+  ]
+},
+{
+  "id": "geo-sgs",
+  "label": "3.06 Sequential Gaussian simulation",
+  "help": "Conditional realisations using normal scores and random paths. One conditioning point per cell.",
+  "form": [
+    {
+      "name": "objects",
+      "kind": "pointLayer",
+      "label": "Sample points",
+      "required": true
+    },
+    {
+      "name": "field",
+      "kind": "text",
+      "label": "Value field",
+      "required": false,
+      "default": "value"
+    },
+    {
+      "name": "dem",
+      "kind": "rasterLayer",
+      "label": "Grid template and mask",
+      "required": true
+    },
+    {
+      "name": "range_m",
+      "kind": "number",
+      "label": "Spherical range (m)",
+      "required": false,
+      "default": 200
+    },
+    {
+      "name": "neighbours",
+      "kind": "number",
+      "label": "Maximum neighbours",
+      "required": false,
+      "default": 12
+    },
+    {
+      "name": "seed",
+      "kind": "number",
+      "label": "Random seed",
+      "required": false,
+      "default": 42,
+      "integer": true
+    },
+    {
+      "name": "count",
+      "kind": "number",
+      "label": "Realisations",
+      "required": false,
+      "default": 1,
+      "integer": true
+    }
+  ]
+},
+{
+  "id": "geo-support",
+  "label": "3.07 Variable support density",
+  "help": "Mass per km² on a square grid. Point prec and line half override sigma. Polygons use uniform allocation.",
+  "form": [
+    {
+      "name": "objects",
+      "kind": "vectorLayer",
+      "label": "Measurements",
+      "required": true
+    },
+    {
+      "name": "field",
+      "kind": "text",
+      "label": "Mass field",
+      "required": false,
+      "default": "mass"
+    },
+    {
+      "name": "dem",
+      "kind": "rasterLayer",
+      "label": "Grid template and mask",
+      "required": true
+    },
+    {
+      "name": "sigma",
+      "kind": "number",
+      "label": "Default sigma (m)",
+      "required": false,
+      "default": 50
     }
   ]
 }

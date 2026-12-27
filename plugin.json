@@ -418,10 +418,12 @@
       "10.05 Lineament density": "10.05 Плотность линеаментов",
       "10.06 Intersection nodes and density": "10.06 Узлы пересечения и их плотность",
       "10.06 Segment intersections including endpoint contacts": "10.06 Пересечения отрезков с учётом касаний концами",
+      "10.07 Detect rings and arcs": "10.07 Выделение колец и дуг",
       "10.07 Ring structure detection": "10.07 Выделение кольцевых структур",
       "10.08 Compare networks across horizons": "10.08 Сопоставление сетей разных горизонтов",
       "10.08 Minimum angle to any reference segment": "10.08 Минимальный угол к направлениям эталона",
       "10.09 Composite structural anomaly map": "10.09 Комплексная карта структурных аномалий",
+      "10.09 Structural anomaly index": "10.09 Комплексная карта структурных аномалий",
       "10.10 Lineament analysis example (demo)": "10.10 Пример линеаментного анализа",
       "10.10 Three intersecting lines": "10.10 Три пересекающиеся линии",
       "1st industrial bed (bands: roof, bottom, content, mineral type)": "Пласт 1-й пром. (каналы: кровля, подошва, содержание, минтип)",
@@ -456,6 +458,7 @@
       "2.06 Peaks and pits: local maxima and minima of the relief with a minimum prominence.\nUse Add Data to open the files listed in the result table.": "2.06 Вершины и ямы: локальные максимумы и минимумы рельефа с минимальным превышением.\nОткройте файлы из таблицы результатов через «Добавить данные».",
       "2.06 Peaks and pits: local maxima and minima of the relief with a minimum prominence. Found in a square window and added as two point layers with the elevation and the prominence.": "2.06 Вершины и ямы: локальные максимумы и минимумы рельефа с минимальным превышением. Ищутся в квадратном окне и добавляются двумя точечными слоями с отметкой и превышением.",
       "2.07 Demo relief": "2.07 Демо-рельеф",
+      "2.07 Example relief": "2.07 Демо-рельеф",
       "2.07 Terrain demo": "2.07 Демо-рельеф",
       "2.08 Split contours for validation": "2.08 Разделить горизонтали для проверки",
       "2.08 Split contours for validation (full QGIS form)": "2.08 Разделить горизонтали для проверки (полная форма QGIS)",
@@ -493,6 +496,7 @@
       "2.15 Demo quarry: a deterministic synthetic DEM with a pit and steep walls, for testing the relief tools without real data.": "2.15 Демо-карьер: детерминированная синтетическая ЦМР с воронкой и крутыми стенками для проверки инструментов рельефа без реальных данных.",
       "2.15 Demo quarry: a deterministic synthetic DEM with a pit and steep walls, for testing the relief tools without real data.\nUse Add Data to open the files listed in the result table.": "2.15 Демо-карьер: детерминированная синтетическая ЦМР с воронкой и крутыми стенками для проверки инструментов рельефа без реальных данных.\nОткройте файлы из таблицы результатов через «Добавить данные».",
       "2.15 Example open pit (demo)": "2.15 Пример карьера",
+      "2.16 Grade breaklines from ties": "2.16 Профилирование откосов",
       "2.16 Profile slopes": "2.16 Профилирование откосов",
       "2.16 Profiling of slopes": "2.16 Профилирование откосов",
       "2.17 Bridge\nremoval": "2.17 Снятие\nмостов",
@@ -509,7 +513,7 @@
       "3. Additional tools": "3. Дополнительные инструменты",
       "3.01 Categorical indicator kriging": "3.01 Категориальный индикаторный кригинг",
       "3.02 External Drift Kriging": "3.02 Кригинг с внешним дрейфом (External Drift)",
-      "3.02 External drift kriging": "3.02 Кригинг с внешним дрейфом (External Drift)",
+      "3.02 External drift kriging": "3.02 Кригинг с внешним дрейфом",
       "3.03 Exceedance probability map": "3.03 Карта вероятности превышения",
       "3.03 Exceedance probability map (full QGIS form)": "3.03 Карта вероятности превышения (полная форма QGIS)",
       "3.03 Probability\nof exceedance": "3.03 Вероятность\nпревышения",
@@ -524,12 +528,13 @@
       "3.05 Darcy flux": "3.05 Удельный расход (закон Дарси)",
       "3.05 Specific discharge (Darcy law)": "3.05 Удельный расход (закон Дарси)",
       "3.06 Gaussian simulation (SGS)": "3.06 Гауссова симуляция (SGS)",
-      "3.06 Sequential Gaussian simulation": "3.06 Гауссова симуляция (SGS)",
+      "3.06 Sequential Gaussian simulation": "3.06 Последовательная гауссова симуляция",
       "3.07 Density from measurements (variable support)": "3.07 Плотность по замерам (переменная опора)",
-      "3.07 Variable support density": "3.07 Плотность по замерам (переменная опора)",
+      "3.07 Variable support density": "3.07 Плотность по замерам с переменной опорой",
       "3.08 Example for density (demo)": "3.08 Пример для плотности",
       "3.08 Example for density (demo) (full QGIS form)": "3.08 Пример для плотности (демо) (полная форма QGIS)",
       "3.09 Example data for indicator and external drift kriging": "3.09 Пример данных для индикаторного кригинга и кригинга с дрейфом",
+      "3.09 Example wells and drift": "3.09 Пример скважин и внешнего дрейфа",
       "3.09 Indicator and drift demo": "3.09 Пример для 3.01 и 3.02 (демо)",
       "3D trace lines": "Трёхмерные линии следа",
       "4. Section": "4. Разрез",
@@ -539,20 +544,27 @@
       "4.01 Section profiles": "4.01 Профили по линии разреза",
       "4.02 Boreholes on sections (drilling model)": "4.02 Скважины на разрезе (модель бурения)",
       "4.02 Drillholes on section": "4.02 Скважины на разрезе (модель бурения)",
+      "4.02 Vertical wells on section": "4.02 Вертикальные скважины на разрезе",
       "4.03 Bed composition on section": "4.03 Состав пласта на разрезе",
       "4.03 Bed composition on the section": "4.03 Состав пласта на разрезе",
+      "4.04 Grid profiles on section": "4.04 Пересечение поверхностей с разрезом",
       "4.04 Intersect surfaces with the section": "4.04 Пересечение поверхностей с разрезом",
       "4.04 Raster intersection with section": "4.04 Пересечение поверхностей с разрезом",
       "4.05 Vector intersection with section": "4.05 Пересечение векторов с разрезом",
       "4.05 Vector intersection with the section": "4.05 Пересечение векторов с разрезом",
+      "4.05 Vector intersections": "4.05 Пересечение векторов с разрезом",
       "4.06 Intersect a TIN with the section": "4.06 Пересечение TIN с разрезом",
       "4.06 TIN intersection with section": "4.06 Пересечение TIN с разрезом",
+      "4.06 Triangle mesh section": "4.06 Пересечение TIN с разрезом",
       "4.07 Project objects onto section": "4.07 Проекция объектов на разрез",
       "4.07 Project objects onto the section": "4.07 Проекция объектов на разрез",
+      "4.07 Project onto section": "4.07 Проекция объектов на разрез",
+      "4.08 Restore XYZ from section": "4.08 Спроецировать с разреза",
       "4.08 Unproject from section": "4.08 Спроецировать с разреза",
       "4.08 Unproject from the section": "4.08 Спроецировать с разреза",
       "4.09 Shaft wall unwrap": "4.09 Развёртка стенки ствола (бета)",
       "4.09 Shaft wall unwrap (beta)": "4.09 Развёртка стенки ствола (бета)",
+      "4.09 Unroll shaft wall": "4.09 Развёртка стенки ствола",
       "4.10 Example for a section (demo)": "4.10 Пример для разреза",
       "4.10 Section demo": "4.10 Пример для разреза (демо)",
       "4.10 Section demo (QGIS)": "4.10 Пример для разреза (QGIS)",
@@ -568,12 +580,15 @@
       "5.01 Consistency of a bed stack": "5.01 Согласованность пачки пластов",
       "5.01 Consistency of a bed stack (full QGIS form)": "5.01 Согласованность пачки пластов (полная форма QGIS)",
       "5.01 Stack consistency": "5.01 Согласованность пачки пластов",
+      "5.02 Example beds and wells": "5.02 Пример пачки и скважин",
       "5.02 Example section (demo)": "5.02 Пример пачки пластов",
       "5.02 Geological stack demo": "5.02 Пример разреза (демо)",
       "5.03 Assembly of a stack from the relief": "5.03 Сборка пачки от рельефа",
+      "5.03 Build beds down from terrain": "5.03 Сборка пачки от рельефа",
       "5.03 Build stack from relief": "5.03 Сборка пачки от рельефа",
       "5.04 Correct stack by thickness statistics": "5.04 Коррекция пачки по статистике мощностей",
       "5.04 Correction of a stack by the statistics of thicknesses": "5.04 Коррекция пачки по статистике мощностей",
+      "5.04 Limit thickness by well statistics": "5.04 Коррекция пачки по статистике мощностей",
       "5.05 Layer role manifest": "5.05 Манифест ролей слоёв",
       "5.05 Model manifest": "5.05 Манифест модели",
       "5.05 Model manifest (QGIS)": "5.05 Манифест модели (QGIS)",
@@ -623,12 +638,15 @@
       "6.07 Flow lines from points, lines and outlines": "6.07 Линии стока от точек, линий и контуров",
       "6.07 Flow lines from points, lines and outlines (full QGIS form)": "6.07 Линии стока от точек, линий и контуров (полная форма QGIS)",
       "6.08 Cross-sections and rating curves": "6.08 Створы и кривые расходов",
+      "6.08 Section rating curves": "6.08 Створы и кривые расходов",
       "6.08 Sections and rating curves": "6.08 Створы и кривые расходов",
       "6.09 Flood extent": "6.09 Полигон затопления",
       "6.09 Flood extent polygon": "6.09 Полигон затопления",
+      "6.09 Inundation from rating curves": "6.09 Затопление по кривым расходов",
       "6.10 Import section tables": "6.10 Импорт таблиц створов",
       "6.10 Import section tables (full QGIS form)": "6.10 Импорт таблиц створов (полная форма QGIS)",
       "6.10 Import surveyed cross sections": "6.10 Импорт таблиц створов",
+      "6.11 Example river": "6.11 Пример реки",
       "6.11 Example river (demo)": "6.11 Пример реки",
       "6.11 River demo": "6.11 Пример реки (демо)",
       "7. Fractal analysis": "7. Фрактальный анализ",
@@ -660,6 +678,8 @@
       "8.03 Example LandXML (demo)": "8.03 Примеры файлов LandXML",
       "8.03 Example LandXML (demo) (full QGIS form)": "8.03 Пример LandXML (демо) (полная форма QGIS)",
       "8.03 LandXML examples": "8.03 Пример LandXML",
+      "80 samples with class, value and mass plus drift and reference grids.": "80 точек с полями class, value и mass, растр дрейфа и эталонная поверхность.",
+      "80 samples with class, value and mass plus drift and reference grids.\nUse Add Data to open the files listed in the result table.": "80 точек с полями class, value и mass, растр дрейфа и эталонная поверхность.\nОткройте файлы из таблицы результатов через «Добавить данные».",
       "9. Subsidence": "9. Оседания",
       "9.01 Subsidence\ntilt & curvature": "9.01 Наклоны и\nкривизна по оседаниям",
       "9.01 Tilt and curvature from subsidence": "9.01 Наклоны и кривизна по оседаниям",
@@ -698,6 +718,7 @@
       "Amount of the correction, m": "Величина правки, м",
       "An absolute file path takes precedence over the project layer and preserves the original fields and geometry.": "Полный путь к файлу имеет приоритет над слоем проекта и сохраняет исходные поля и геометрию.",
       "Analysis": "Анализ",
+      "Angular step (degrees)": "Угловой шаг, °",
       "Anisotropy (Y/X axis ratio)": "Анизотропия (отношение осей Y/X)",
       "Anisotropy (Y/X)": "Анизотропия (Y/X)",
       "Another index on the same grid (0–100)": "Индекс другого расчёта на той же сетке (0–100)",
@@ -758,6 +779,9 @@
       "Benchmarks for the check (points)": "Реперы для сверки (точки)",
       "Bicubic isoline smoothing (grid densification)": "Бикубическое сглаживание изолиний (сгущение грида)",
       "Bilinear": "Билинейно",
+      "Bilinear samples along the axis.": "Билинейная выборка по линии разреза.",
+      "Bilinear samples along the axis.\nUse Add Data to open the files listed in the result table.": "Билинейная выборка по линии разреза.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Bilinear samples along the axis. Gaps split the profile.": "Билинейная выборка по линии разреза. В пропусках профиль разрывается.",
       "Bins per half-axis": "Бинов на полуось",
       "Bins per half-axis (map detail)": "Бинов на полуось (детализация карты)",
       "Block discretization, N×N per cell": "Дискретизация блока, N×N на ячейку",
@@ -778,6 +802,7 @@
       "Box-counting directly over vectors: lines and polygon boundaries are covered by a grid of a decreasing size, the slope of log N versus log(1/size) gives the Minkowski dimension.": "Box-counting напрямую по векторам.",
       "Break the trace at a merge": "Обрывать трассу при слиянии",
       "Breakline candidates": "Кандидаты бровок и подошв",
+      "Breaklines": "Линии откосов",
       "Breaklines (lines, optional)": "Линии перегиба (необязательно)",
       "Bridge threshold": "Порог моста",
       "Bridge width for axes, m": "Ширина моста для осей, м",
@@ -790,7 +815,13 @@
       "Burn the trace into the relief (changes the hydrology)": "Врезать трассу в рельеф (меняет гидрологию)",
       "By the detailed surface": "По подробной поверхности",
       "By the regional surface": "По региональной поверхности",
+      "CSV columns x,y,A,B,… in stratigraphic order.": "CSV с полями x,y,A,B,… по порядку пластов сверху вниз.",
+      "CSV columns x,y,A,B,… in stratigraphic order.\nUse Add Data to open the files listed in the result table.": "CSV с полями x,y,A,B,… по порядку пластов сверху вниз.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "CSV columns x,y,A,B,… in stratigraphic order. Subtract IDW thickness estimates from the roof.": "CSV с полями x,y,A,B,… по порядку пластов сверху вниз. Мощности интерполируются методом обратных квадратов расстояний и вычитаются из кровли.",
       "CSV file path": "Путь к файлу CSV",
+      "CSV km,x,y,d,z,n in increasing station order.": "CSV по порядку створов.",
+      "CSV km,x,y,d,z,n in increasing station order.\nUse Add Data to open the files listed in the result table.": "CSV по порядку створов.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "CSV km,x,y,d,z,n in increasing station order. Use centre coordinates, distance across section, elevation and Manning roughness of the following segment.": "CSV по порядку створов. Поля km,x,y,d,z,n — километраж, координаты центра, расстояние поперёк створа, отметка и шероховатость Маннинга следующего отрезка.",
       "Candidate block boundaries": "Возможные границы блоков",
       "Candidate lineaments": "Кандидаты в линеаменты",
       "Candidate lines": "Линии-кандидаты",
@@ -810,6 +841,7 @@
       "Cell size (0 = auto)": "Размер ячейки (0 = авто)",
       "Cell size (0 = auto, min(extent)/50)": "Размер ячейки (0 = авто, min(охват)/50)",
       "Cell size for manual mode": "Размер ячейки для ручного режима",
+      "Cell size in metres": "Размер ячейки, м",
       "Cell size, m": "Размер ячейки, м",
       "Centre easting": "Восточная координата центра",
       "Centre grid spacing, m": "Шаг карты центров, м",
@@ -826,6 +858,7 @@
       "Choose a new destination or leave blank for temporary results.": "Выберите новое место сохранения или оставьте поле пустым для временного результата.",
       "Choose a new file. Leave blank to skip this output.": "Выберите новый файл. Пустое поле отключает этот результат.",
       "Choose a parent folder for a new subfolder. Leave blank for temporary results.": "Выберите папку для нового подкаталога. Пустое поле оставляет результаты во временной папке.",
+      "Class field": "Поле класса",
       "Cliffs (smoothing barriers)": "Обрывы (барьеры сглаживания)",
       "Cliffs and embankments": "Обрывы и насыпи",
       "Clip by the convex hull of the points": "Обрезать выпуклой оболочкой точек",
@@ -836,13 +869,16 @@
       "Coast (demo)": "Берег (демо)",
       "Coastline": "Береговая линия",
       "Collars (collar, points)": "Устья скважин (collar, точки)",
-      "Columns": "Столбцов",
+      "Columns": "Столбцы",
       "Compact int16 (for demo shipping)": "Компактный int16 (для поставки демо)",
       "Comparison layer": "Слой для сопоставления",
       "Compute groundwater flux from hydraulic head and K or T.": "Вычисляет удельный расход подземных вод по напору и коэффициенту фильтрации K или водопроводимости T.",
       "Compute groundwater flux from hydraulic head and K or T.\nUse Add Data to open the files listed in the result table.": "Вычисляет удельный расход подземных вод по напору и коэффициенту фильтрации K или водопроводимости T.\nОткройте файлы из таблицы результатов через «Добавить данные».",
       "Compute the stream length and the fall": "Считать длину водотока и падение",
       "Computes the dimension of every line by the divider (Richardson) method: the line is walked with chords of a decreasing span, the slope of log N versus log r gives D.": "Считает размерность каждой линии методом циркуля (Ричардсона): линия проходится хордами убывающего раствора, наклон log N от log r даёт D.",
+      "Conditional realisations using normal scores and random paths.": "Условные реализации в нормальных баллах со случайным порядком обхода.",
+      "Conditional realisations using normal scores and random paths.\nUse Add Data to open the files listed in the result table.": "Условные реализации в нормальных баллах со случайным порядком обхода.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Conditional realisations using normal scores and random paths. One conditioning point per cell.": "Условные реализации в нормальных баллах со случайным порядком обхода. Одна исходная точка на ячейку.",
       "Contact lines (demo)": "Линии контакта (демо)",
       "Contour confidence": "Уверенность горизонталей",
       "Contour elevation field": "Поле высоты горизонталей",
@@ -858,6 +894,7 @@
       "Contours for building": "Горизонтали для построения",
       "Contours for validation": "Горизонтали для проверки",
       "Contours from rasters": "Изолинии из растров",
+      "Contours or spot heights": "Горизонтали или высотные точки",
       "Contours to detect the interval": "Горизонтали для определения сечения",
       "Converging ditch": "Сходящаяся канава",
       "Coordinate reference system (empty = from the file)": "Система координат (пусто = из файла)",
@@ -865,6 +902,10 @@
       "Corridor width at a fault, cells (0 = do not cut)": "Ширина коридора у разлома, ячеек (0 = не вырезать)",
       "Create LandXML example files.": "Создаёт выбранный учебный файл LandXML или все десять примеров.",
       "Create LandXML example files.\nUse Add Data to open the files listed in the result table.": "Создаёт выбранный учебный файл LandXML или все десять примеров.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Create a synthetic two-hill terrain in EPSG:32640.": "Создаёт учебный рельеф с двумя холмами в EPSG:32640.",
+      "Create a synthetic two-hill terrain in EPSG:32640.\nUse Add Data to open the files listed in the result table.": "Создаёт учебный рельеф с двумя холмами в EPSG:32640.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Create a valley DEM and four profiles with a rectangular channel for 6.08 and 6.09.": "Создаёт ЦМР долины и четыре створа с прямоугольным руслом для 6.08 и 6.09.",
+      "Create a valley DEM and four profiles with a rectangular channel for 6.08 and 6.09.\nUse Add Data to open the files listed in the result table.": "Создаёт ЦМР долины и четыре створа с прямоугольным руслом для 6.08 и 6.09.\nОткройте файлы из таблицы результатов через «Добавить данные».",
       "Create six terrain surfaces and three section lines.": "Создаёт шесть учебных поверхностей и три линии разреза.",
       "Create six terrain surfaces and three section lines.\nUse Add Data to open the files listed in the result table.": "Создаёт шесть учебных поверхностей и три линии разреза.\nОткройте файлы из таблицы результатов через «Добавить данные».",
       "Create subsidence and rate rasters with two benchmark profiles.": "Создаёт растры оседания и его скорости, а также два профиля реперов.",
@@ -906,6 +947,7 @@
       "Declustering weight field (from 1.05)": "Поле весов декластеризации (из 1.05)",
       "Declustering weights (optional)": "Веса декластеризации (необязательно)",
       "Default roughness": "Шероховатость по умолчанию",
+      "Default sigma (m)": "Размытие по умолчанию, м",
       "Default sigma, m (0 = half-cell)": "Сигма по умолчанию, м (0 = полуячейка)",
       "Default slope": "Уклон по умолчанию",
       "Deformation measures": "Расчёт деформаций",
@@ -933,7 +975,9 @@
       "Difference raster (fill is positive)": "Растр разности (насыпь положительна)",
       "Direction tolerance, degrees": "Допуск направления, градусы",
       "Directional diversity weight": "Вес разнообразия направлений",
+      "Discharge (m³/s)": "Расход, м³/с",
       "Discharge, m3/s (if the level is not set)": "Расход, м³/с (если отметка не задана)",
+      "Dispersion weight": "Вес разнообразия направлений",
       "Displacement": "Разнести значки",
       "Display": "Отображение",
       "Dissolution level, the mirror (if any)": "Уровень растворения, зеркало (если есть)",
@@ -957,6 +1001,9 @@
       "Drop-per-cell threshold, fraction of the interval": "Порог перепада на ячейку, доля сечения",
       "Dump": "Отвал",
       "EPSG:code or WKT": "Код EPSG или WKT",
+      "Each vertex becomes chainage and scaled height.": "Каждая вершина переводится в расстояние по оси и масштабированную отметку.",
+      "Each vertex becomes chainage and scaled height.\nUse Add Data to open the files listed in the result table.": "Каждая вершина переводится в расстояние по оси и масштабированную отметку.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Each vertex becomes chainage and scaled height. Off-axis distance is lost.": "Каждая вершина переводится в расстояние по оси и масштабированную отметку. Боковое смещение теряется.",
       "Earthwork volume report (HTML)": "Ведомость объёмов (HTML)",
       "Earthwork volumes": "Объёмы земляных работ",
       "East longitude": "Восточная долгота",
@@ -965,6 +1012,7 @@
       "Electrical prospecting (rho_k, SP, IP)": "Электроразведка (ρк, ЕП, ВП)",
       "Elevation band": "Канал высот",
       "Elevation field": "Поле отметки",
+      "Elevation field (blank for Z)": "Поле высоты (пусто для Z)",
       "Elevation field (usually elev)": "Поле отметки (обычно elev)",
       "Elevation field name": "Имя поля отметки",
       "Elevation field of form sides (when there is no Z)": "Поле отметки сторон форм (если нет Z)",
@@ -1001,6 +1049,8 @@
       "Extent layer (empty = by contours)": "Слой охвата (пусто = по горизонталям)",
       "Extent layer (empty = by points)": "Слой охвата (пусто = по точкам)",
       "Extent of the result": "Охват результата",
+      "External drift": "Внешний дрейф",
+      "External drift (GeoTIFF)": "Внешний дрейф (GeoTIFF)",
       "Extract straight edges of lines and polygons.": "Прямые рёбра линий и полигонов.",
       "Extract straight edges of lines and polygons.\nUse Add Data to open the files listed in the result table.": "Прямые рёбра линий и полигонов.\nОткройте файлы из таблицы результатов через «Добавить данные».",
       "Extract straight edges of lines and polygons. Use projected coordinates in metres. All input edges are included.": "Прямые рёбра линий и полигонов. Используйте проекцию в метрах. Учитываются все входные рёбра.",
@@ -1011,6 +1061,8 @@
       "Faults (lines, barriers of influence)": "Разломы (линии, барьеры влияния)",
       "Faults (lines, break of isolines)": "Разломы (линии, разрыв изолиний)",
       "Faults (lines, break of the surface)": "Разломы (линии, разрыв поверхности)",
+      "Feature number starting at 1": "Номер объекта от 1",
+      "Features (GeoJSON)": "Объекты (GeoJSON)",
       "Features with the dimension": "Объекты с размерностью",
       "Field from_m (lines, interval)": "Поле from_m (линии, интервал)",
       "Field to_m (lines, interval)": "Поле to_m (линии, интервал)",
@@ -1052,7 +1104,10 @@
       "Gauges": "Створы",
       "Gaussian": "Гауссова",
       "Gaussian sigma, cells": "Сигма гауссова сглаживания, ячеек",
+      "Generate roof.tif and wells.csv for 5.03 with three beds and a pinch-out.": "Создаёт roof.tif и wells.csv для 5.03.",
+      "Generate roof.tif and wells.csv for 5.03 with three beds and a pinch-out.\nUse Add Data to open the files listed in the result table.": "Создаёт roof.tif и wells.csv для 5.03.\nОткройте файлы из таблицы результатов через «Добавить данные».",
       "Generates training objects for the fractal tools: a branching river network (the order field - tributary order), a catchment polygon with a rugged boundary and a separate coastline (midpoint displacement).": "Генерирует учебные объекты для фрактальных инструментов: ветвящуюся речную сеть (поле order - порядок притока), полигон водосбора с изрезанной границей и отдельную береговую линию (срединные смещения).",
+      "GeoTIFF paths separated by semicolons": "Пути GeoTIFF через точку с запятой",
       "Geophysical profiles": "Геофизические профили",
       "Gives each sample a weight inverse to the local density and computes a representative declustered mean.": "Даёт каждой пробе вес, обратный локальной плотности, и считает представительное декластеризованное среднее.",
       "Grade fields": "Поля содержаний",
@@ -1065,6 +1120,8 @@
       "Gravity field, band 1 (file)": "Гравитационное поле, канал 1 (файл)",
       "Grid (minimum curvature)": "Грид (минимальная кривизна)",
       "Grid offsets per size": "Сдвигов сетки на размер",
+      "Grid template and mask": "Образец сетки и маска",
+      "Grid template and mask (GeoTIFF)": "Образец сетки и маска (GeoTIFF)",
       "Grid-origin offsets (averaging)": "Смещений начала сетки (усреднение)",
       "Ground observations (demo)": "Наземные наблюдения (демо)",
       "Ground surface": "Поверхность «было»",
@@ -1073,6 +1130,7 @@
       "Grouping field (optional, e.g. survey type)": "Поле группировки (напр. вид разведки)",
       "Gully and ravine network": "Овражно-балочная сеть",
       "HTML report": "Отчёт HTML",
+      "Half width (m)": "Полуширина полосы, м",
       "Half-band around a level, fraction of the interval": "Полуширина полосы вокруг уровня, доля сечения",
       "Half-trough length L, m (0 = by depth)": "Длина полумульды L, м (0 = по глубине)",
       "Half-trough length L, m (0 = from the depth)": "Длина полумульды L, м (0 = по глубине)",
@@ -1114,7 +1172,11 @@
       "Input DEM": "Входная ЦМР",
       "Input DEM (GeoTIFF)": "Входная ЦМР (GeoTIFF)",
       "Input file instead of the selected layer": "Файл вместо выбранного слоя",
+      "Interpolate levels between section centres within curve limits.": "Интерполяция уровней между центрами створов в пределах кривых.",
+      "Interpolate levels between section centres within curve limits.\nUse Add Data to open the files listed in the result table.": "Интерполяция уровней между центрами створов в пределах кривых.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Interpolate levels between section centres within curve limits. Return depth and connected inundated strips by row. Screening estimate only.": "Интерполяция уровней между центрами створов в пределах кривых. Выход — глубина и связанные с руслом полигоны по строкам ЦМР. Предварительная оценка.",
       "Intersection nodes": "Узлы пересечения",
+      "Interval CSV (optional)": "Интервалы CSV (необязательно)",
       "Interval between surveys, months": "Срок между турами, мес",
       "Interval bottom field (usually to)": "Поле подошвы интервала (обычно to)",
       "Interval l₀, m (2014 edition)": "Интервал l₀, м (редакция 2014 года)",
@@ -1165,6 +1227,7 @@
       "Length outside exclusion polygons per full square area.": "Длина за пределами исключённых полигонов, делённая на полную площадь квадрата.",
       "Length outside exclusion polygons per full square area.\nUse Add Data to open the files listed in the result table.": "Длина за пределами исключённых полигонов, делённая на полную площадь квадрата.\nОткройте файлы из таблицы результатов через «Добавить данные».",
       "Length removed by infrastructure mask, %": "Доля длины, исключённая по дорогам и просекам, %",
+      "Length weight": "Вес длины",
       "Level elevation field (usually level)": "Поле отметки уровня (обычно level)",
       "Level for the drawing footer": "Отметка для подвала чертежа",
       "Levels at the sections on the map (for 6.09)": "Уровни по створам на карте (для 6.09)",
@@ -1183,16 +1246,20 @@
       "Lines and polygons without elevations (breaks, toes, outlines)": "Линии и полигоны без отметок (бровки, подошвы, контуры)",
       "Lines or polygons": "Линии или полигоны",
       "Lines with elevations (LineStringZ)": "Линии с отметками (LineStringZ)",
+      "Lines without Z give verticals, lines with Z give points, polygons give bands.": "Линии без Z дают вертикали, с Z — точки пересечения, полигоны — полосы.",
+      "Lines without Z give verticals, lines with Z give points, polygons give bands.\nUse Add Data to open the files listed in the result table.": "Линии без Z дают вертикали, с Z — точки пересечения, полигоны — полосы.\nОткройте файлы из таблицы результатов через «Добавить данные».",
       "Local detrended variance and scale slope from a surface raster.": "По растру поверхности вычисляет локальную дисперсию после удаления тренда и наклон зависимости от масштаба.",
       "Local detrended variance and scale slope from a surface raster.\nUse Add Data to open the files listed in the result table.": "По растру поверхности вычисляет локальную дисперсию после удаления тренда и наклон зависимости от масштаба.\nОткройте файлы из таблицы результатов через «Добавить данные».",
       "Local length roses": "Локальные розы по длине",
       "Local rose spacing, m": "Шаг локальных роз, м",
       "Log-transform values (ln)": "Логарифмировать значения (ln)",
       "Longitudinal profile (line with elevations)": "Продольный профиль (линия с отметками)",
+      "Longitudinal slope (m/m)": "Продольный уклон, м/м",
       "Longitudinal slope of the chute bottom, m/m": "Продольный уклон дна жёлоба, м/м",
       "Lose mass (with a warning)": "Потерять массу (с предупреждением)",
       "Lower bound of the result (empty = none)": "Нижняя граница результата (пусто = нет)",
       "Lower bound of thickness, m (empty = from sigmas)": "Нижняя граница мощности, м (пусто = из сигм)",
+      "Lower elevation": "Нижняя отметка",
       "Lower value bound (empty = none)": "Нижняя граница значения (пусто = нет)",
       "MBA grid": "MBA-грид",
       "MBA surface": "Поверхность MBA",
@@ -1211,7 +1278,11 @@
       "Mask file instead of the selected layer": "Файл исключений вместо выбранного слоя",
       "Mask raster": "Растр маски",
       "Mask raster (GeoTIFF)": "Растр маски (GeoTIFF)",
+      "Mass field": "Поле массы",
       "Mass field (default 1)": "Поле массы (по умолчанию 1)",
+      "Mass per km² on a square grid.": "Масса на км² по квадратной сетке.",
+      "Mass per km² on a square grid.\nUse Add Data to open the files listed in the result table.": "Масса на км² по квадратной сетке.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Mass per km² on a square grid. Point prec and line half override sigma. Polygons use uniform allocation.": "Масса на км² по квадратной сетке. Поля prec у точек и half у линий задают размытие вместо общего значения. По полигонам масса распределяется равномерно.",
       "Max principal curvature": "Главная кривизна max",
       "Max. lag, in layer units (0 = half-diagonal)": "Макс. расстояние, в единицах слоя (0 = пол-диагонали)",
       "Max. number of points": "Макс. количество точек",
@@ -1223,8 +1294,11 @@
       "Maximum iterations": "Максимум итераций",
       "Maximum lag (0 = half-diagonal)": "Максимальный лаг (0 = пол-диагонали)",
       "Maximum mean (clusters in the poor)": "Максимум среднего (скопления в бедном)",
+      "Maximum neighbours": "Максимум соседей",
       "Maximum of value X": "Максимум значения X",
+      "Maximum radius (m)": "Максимальный радиус, м",
       "Maximum radius, m": "Максимальный радиус, м",
+      "Maximum spacing (m)": "Максимальный шаг, м",
       "Maximum subsidence (trough), mm": "Максимальное оседание (мульда), мм",
       "Maximum subsidence, m": "Максимальное оседание, м",
       "Maximum turn between adjacent rose axes, degrees": "Максимальный разворот осей соседних роз, °",
@@ -1232,6 +1306,7 @@
       "Mean radius by centre location, m": "Средний радиус по центрам, м",
       "Measured intervals (lines)": "Измеренные интервалы (линии)",
       "Measured intervals (lines) (source file)": "Измеренные интервалы (линии) (исходный файл)",
+      "Measurements": "Замеры",
       "Measurements (points, lines or polygons)": "Замеры (точки, линии или полигоны)",
       "Median over the ring": "Медиана по кольцу",
       "Merged lineaments": "Объединённые линеаменты",
@@ -1255,6 +1330,7 @@
       "Minimum angle to any reference segment.": "Минимальный угол к направлениям эталона.",
       "Minimum angle to any reference segment.\nUse Add Data to open the files listed in the result table.": "Минимальный угол к направлениям эталона.\nОткройте файлы из таблицы результатов через «Добавить данные».",
       "Minimum angle to any reference segment. Use projected coordinates in metres. All input edges are included.": "Минимальный угол к направлениям эталона. Используйте проекцию в метрах. Учитываются все входные рёбра.",
+      "Minimum arc (%)": "Минимальная дуга, %",
       "Minimum arc, % of circumference": "Минимальная дуга, % окружности",
       "Minimum cells of overlap": "Минимум ячеек перекрытия",
       "Minimum curvature": "Минимальная кривизна",
@@ -1277,6 +1353,7 @@
       "Minimum persistence, %": "Минимальная устойчивость, %",
       "Minimum planarity": "Минимальная планарность",
       "Minimum points per group, % of sample (floor 30 points)": "Минимум точек в группе, % от выборки (пол 30 точек)",
+      "Minimum radius (m)": "Минимальный радиус, м",
       "Minimum radius, m": "Минимальный радиус, м",
       "Minimum relief, m": "Минимальный перепад, м",
       "Minimum rho_k in the anomaly, Ohm*m": "Минимальное ρк в аномалии, Ом·м",
@@ -1300,6 +1377,7 @@
       "No style": "Без стиля",
       "Node density weight": "Вес плотности узлов",
       "Node density, nodes/km²": "Плотность узлов, шт./км²",
+      "Node weight": "Вес узлов",
       "Noise standard deviation, m": "Стандартное отклонение шума, м",
       "None": "Нет",
       "Normal angle threshold, degrees": "Порог различия нормалей, градусы",
@@ -1320,6 +1398,9 @@
       "Number of wells": "Количество скважин",
       "Observed levels (demo)": "Наблюдаемые уровни (демо)",
       "Observed levels: fields level and label (table)": "Наблюдаемые уровни: поля level и label (таблица)",
+      "One drift grid.": "Один растр дрейфа.",
+      "One drift grid.\nUse Add Data to open the files listed in the result table.": "Один растр дрейфа.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "One drift grid. Values at sample locations use the containing cell. Singular neighbourhoods return NoData.": "Один растр дрейфа. В точках замеров используется значение содержащей ячейки. Вырожденные системы дают NoData.",
       "One value per line or separated by semicolons": "Значения по одному на строку или через ;",
       "Only points within the extent of the features of this layer are validated.": "Проверяются только точки внутри охвата объектов этого слоя.",
       "Open the offline guide and tool reference.": "Открыть руководство и указатель инструментов без интернета.",
@@ -1353,6 +1434,9 @@
       "Pad elevation offset, m": "Сдвиг отметки площадки, м",
       "Part boundary field: left bank (usually div_l)": "Поле границы участка: левый берег (обычно div_l)",
       "Part boundary field: right bank (usually div_r)": "Поле границы участка: правый берег (обычно div_r)",
+      "Paste paths from layers.txt in CSV bed order.": "Вставьте пути из layers.txt по порядку пластов CSV.",
+      "Paste paths from layers.txt in CSV bed order.\nUse Add Data to open the files listed in the result table.": "Вставьте пути из layers.txt по порядку пластов CSV.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Paste paths from layers.txt in CSV bed order. Rebuild from the first top, limiting thickness to mean ± k sample SD. Zero thickness is preserved.": "Вставьте пути из layers.txt по порядку пластов CSV. Пересборка от первой кровли с ограничением мощности по среднему ± k выборочных стандартных отклонений. Нулевые мощности сохраняются.",
       "Peaks": "Вершины",
       "Peaks and pits (GeoJSON)": "Вершины и ямы (GeoJSON)",
       "Peaks and pits (points)": "Вершины и ямы (точки)",
@@ -1364,6 +1448,9 @@
       "Plan lines": "Линии в плане",
       "Plot: horizontal axis": "График: по горизонтали",
       "Point code field": "Поле кода точки",
+      "Point collars with hole_id, z and optional depth.": "Устья с полями hole_id, z и необязательной глубиной depth.",
+      "Point collars with hole_id, z and optional depth.\nUse Add Data to open the files listed in the result table.": "Устья с полями hole_id, z и необязательной глубиной depth.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Point collars with hole_id, z and optional depth. Optional interval CSV header hole_id,from,to,bed.": "Устья с полями hole_id, z и необязательной глубиной depth. Заголовок CSV интервалов — hole_id,from,to,bed.",
       "Point elevation field": "Поле высоты точек",
       "Point elevation field (empty = Z)": "Поле высоты точек (пусто = Z)",
       "Point layer": "Точечный слой",
@@ -1402,7 +1489,8 @@
       "QGIS parameters (JSON)": "Параметры QGIS (JSON)",
       "QGIS project path (optional)": "Путь к проекту QGIS (необязательно)",
       "RNG seed (0 = random)": "Зерно ГСЧ (0 = случайно)",
-      "Random seed": "Начальное число генератора",
+      "Radius (m)": "Радиус, м",
+      "Random seed": "Начальное число",
       "Raster": "Растр",
       "Raster (GeoTIFF)": "Растр (GeoTIFF)",
       "Raster band": "Канал растра",
@@ -1412,9 +1500,11 @@
       "Rating curve (from 6.08)": "Кривая расходов (из 6.08)",
       "Rating curve (table)": "Кривая расходов (таблица)",
       "Rating curve plot (drawing)": "График кривой расходов (чертёж)",
+      "Rating curves from 6.08 (CSV)": "Кривые из 6.08 (CSV)",
       "Ratio of the scales, vertical to horizontal": "Отношение масштабов, вертикаль к горизонтали",
       "Read survey points, plan features, TIN, alignments, profiles and cross sections.": "Импортирует точки съёмки, плановые объекты, TIN, трассы, профили и поперечники из LandXML.",
       "Read survey points, plan features, TIN, alignments, profiles and cross sections.\nUse Add Data to open the files listed in the result table.": "Импортирует точки съёмки, плановые объекты, TIN, трассы, профили и поперечники из LandXML.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Realisations": "Число реализаций",
       "Receivers: water bodies, rivers, ditches (optional)": "Приёмники: водоёмы, реки, канавы (необяз.)",
       "Reduce to 15 m interval (qᵢ, qₖ)": "Приводить к 15-метровому интервалу (qᵢ, qₖ)",
       "Reduce to a 15-metre interval (q_ε)": "Приводить к 15-метровому интервалу (q_ε)",
@@ -1426,6 +1516,9 @@
       "Regional surface": "Региональная поверхность",
       "Regional surface (raster)": "Региональная поверхность (растр)",
       "Regional surface (raster) (GeoTIFF)": "Региональная поверхность (растр) (GeoTIFF)",
+      "Relative line length, crossing density and axial dispersion in occupied squares.": "Относительная длина, плотность пересечений и разброс осевых направлений в занятых квадратах.",
+      "Relative line length, crossing density and axial dispersion in occupied squares.\nUse Add Data to open the files listed in the result table.": "Относительная длина, плотность пересечений и разброс осевых направлений в занятых квадратах.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Relative line length, crossing density and axial dispersion in occupied squares. Index 0 to 100.": "Относительная длина, плотность пересечений и разброс осевых направлений в занятых квадратах. Индекс от 0 до 100.",
       "Relaxation factor": "Коэффициент релаксации",
       "Relaxation factor (SOR)": "Коэффициент релаксации (SOR)",
       "Relief analysis": "Анализ рельефа",
@@ -1471,13 +1564,17 @@
       "Roughness field: channel (usually n_channel)": "Поле шероховатости: русло (обычно n_channel)",
       "Roughness field: left bank (usually n_left)": "Поле шероховатости: левый берег (обычно n_left)",
       "Roughness field: right bank (usually n_right)": "Поле шероховатости: правый берег (обычно n_right)",
-      "Rows": "Строк",
+      "Rows": "Строки",
       "Run with QGIS Processing.": "Расчёт через QGIS Processing.",
       "Run with QGIS Processing. Select inputs and output destinations.": "Расчёт через QGIS Processing. Выберите входы и задайте выходы.",
       "Runs the installed QGIS Isoliner algorithm. Leave parameters blank to view the schema.": "Выполняет алгоритм установленного Isoliner для QGIS. Пустое поле параметров показывает справку.",
       "RustGIS history": "Журнал RustGIS",
       "SP anomaly amplitude, mV (usually < 0)": "Амплитуда аномалии ЕП, мВ (обычно < 0)",
       "Sample bottom field (usually to)": "Поле подошвы пробы (обычно to)",
+      "Sample grids clockwise from north.": "Выборка поверхностей по окружности по часовой стрелке от севера.",
+      "Sample grids clockwise from north.\nUse Add Data to open the files listed in the result table.": "Выборка поверхностей по окружности по часовой стрелке от севера.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Sample grids clockwise from north. Horizontal distance is arc length.": "Выборка поверхностей по окружности по часовой стрелке от севера. По горизонтали — длина дуги.",
+      "Sample points": "Точки замеров",
       "Sample top field (usually from)": "Поле кровли пробы (обычно from)",
       "Sample up to six UTM surfaces along projected lines and create SVG and CSV profiles.": "Считывает отметки до шести растров в UTM вдоль линий и формирует профили в SVG и CSV.",
       "Sample up to six UTM surfaces along projected lines and create SVG and CSV profiles.\nUse Add Data to open the files listed in the result table.": "Считывает отметки до шести растров в UTM вдоль линий и формирует профили в SVG и CSV.\nОткройте файлы из таблицы результатов через «Добавить данные».",
@@ -1500,6 +1597,7 @@
       "Second raster or acquisition date": "Второй растр или дата съёмки",
       "Second raster or acquisition date (file)": "Второй растр или дата съёмки (файл)",
       "Section": "Разрез",
+      "Section axis (GeoJSON)": "Линия разреза (GeoJSON)",
       "Section azimuth": "Азимут створа",
       "Section azimuth, degrees": "Азимут створа, градусы",
       "Section drawing as one layer": "Чертёж створов одним слоем",
@@ -1510,6 +1608,7 @@
       "Section name field (usually sec)": "Поле имени створа (обычно sec)",
       "Section name field in the line layer (usually sec)": "Поле имени створа в слое линий (обычно sec)",
       "Section name in the curve (empty = the first one)": "Имя створа в кривой (пусто = первый)",
+      "Section profiles (CSV)": "Профили створов (CSV)",
       "Section spacing, m": "Шаг между створами, м",
       "Sections": "Разделы",
       "Sections from a table": "Створы из таблицы",
@@ -1530,6 +1629,7 @@
       "Separate additional network file paths with semicolons.": "Пути к файлам других сетей через точку с запятой.",
       "Set by hand": "Задать вручную",
       "Set inputs and outputs below. An optional JSON object overrides the form.": "Укажите входные данные и результаты. Если заполнить поле JSON, будут использованы параметры из него.",
+      "Shaft centre": "Центр ствола",
       "Shape function across": "Функция формы поперёк",
       "Share of agreeing probes": "Доля согласных проб",
       "Share of agreeing samples": "Доля согласных проб",
@@ -1539,7 +1639,12 @@
       "Side of hachures and labels": "Сторона бергштрихов и подписей",
       "Sign convention": "Знак оседания",
       "Simple (SK)": "Простой (SK)",
+      "Simple kriging of integer class indicators with class proportions as means.": "Простой кригинг индикаторов целочисленных классов со средними по долям классов.",
+      "Simple kriging of integer class indicators with class proportions as means.\nUse Add Data to open the files listed in the result table.": "Простой кригинг индикаторов целочисленных классов со средними по долям классов.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Simple kriging of integer class indicators with class proportions as means. Outputs probabilities and most likely class.": "Простой кригинг индикаторов целочисленных классов со средними по долям классов. Выход — вероятности и наиболее вероятный класс.",
       "Size limit, million cells": "Предел размера, млн ячеек",
+      "Slice closed triangular PolygonZ faces by vertical section planes.": "Сечение треугольных граней PolygonZ вертикальными плоскостями вдоль оси.",
+      "Slice closed triangular PolygonZ faces by vertical section planes.\nUse Add Data to open the files listed in the result table.": "Сечение треугольных граней PolygonZ вертикальными плоскостями вдоль оси.\nОткройте файлы из таблицы результатов через «Добавить данные».",
       "Slope by scale": "Наклон по масштабу",
       "Slope epsilon for filling, m": "Epsilon уклона при заполнении, м",
       "Slope epsilon, m (0 = pits only)": "Epsilon уклона, м (0 = только ямы)",
@@ -1575,11 +1680,13 @@
       "Spacing between sections, m (without chainage)": "Шаг между створами, м (без километража)",
       "Specific discharge q = K·|∇h| (m/day)": "Скорость фильтрации q = K·|∇h| (м/сут)",
       "Spherical": "Сферическая",
+      "Spherical range (m)": "Радиус сферической модели, м",
       "Splits the contours into two sets: one is used to build the relief, the other to check the result.": "Делит горизонтали на два набора: по одному строят рельеф, по второму проверяют результат.",
       "Spot heights (points)": "Высотные отметки (точки)",
       "Square side": "Сторона квадрата",
       "Square side, m": "Сторона квадрата, м",
       "Standalone Isoliner tools for RustGIS. Use the Tools pane for calculations.": "Автономный Изолайнер для RustGIS. Расчёты доступны в панели «Инструменты».",
+      "Standard deviations": "Число стандартных отклонений",
       "Standard error raster": "Растр стандартной ошибки",
       "Standard error raster (GeoTIFF)": "Растр стандартной ошибки (GeoTIFF)",
       "Start points": "Начальные точки",
@@ -1668,6 +1775,8 @@
       "Terracing report (HTML)": "Отчёт о террасинге (HTML)",
       "Terrain": "Рельеф",
       "Terrain examples": "Примеры рельефа",
+      "Terrain in metres": "Рельеф в метрах",
+      "Terrain in metres (GeoTIFF)": "Рельеф в метрах (GeoTIFF)",
       "Terrain without steps": "Рельеф без ступеней",
       "The demo features are laid out within the extent of the features of this layer.": "Демо-объекты ложатся в охват объектов этого слоя.",
       "The file gives north first, then east (as the schema does)": "В файле сначала север, затем восток (по схеме)",
@@ -1686,6 +1795,7 @@
       "Three intersecting lines. Use projected coordinates in metres. All input edges are included.": "Три пересекающиеся линии. Используйте проекцию в метрах. Учитываются все входные рёбра.",
       "Threshold": "Порог",
       "Threshold (object: value > threshold)": "Порог (объект: значение > порога)",
+      "Tie tolerance (m)": "Допуск примыкания, м",
       "Tilt": "Наклон",
       "Tilt azimuth": "Азимут наклона",
       "Tilt azimuth, degrees": "Азимут наклона, градусы",
@@ -1695,6 +1805,7 @@
       "Tolerance of coincidence with the mirror, m": "Допуск совпадения с зеркалом, м",
       "Top (brows)": "Верх (бровки)",
       "Top (crests)": "Верх (бровки)",
+      "Top and bottom GeoTIFF paths separated by semicolons": "Пути GeoTIFF кровель и подошв через точку с запятой",
       "Top of forms (crests, ridges, summits)": "Верх форм (бровки, гребни, вершины)",
       "Topographic labels": "Топографические подписи",
       "Topography": "Топография",
@@ -1716,10 +1827,20 @@
       "Unpaired lines": "Непарные линии",
       "Upper bound of the result (empty = none)": "Верхняя граница результата (пусто = нет)",
       "Upper bound of thickness, m (empty = from sigmas)": "Верхняя граница мощности, м (пусто = из сигм)",
+      "Upper elevation": "Верхняя отметка",
       "Upper elevation (empty = top of the profile)": "Верхняя отметка (пусто = верх профиля)",
       "Upper value bound (empty = none)": "Верхняя граница значения (пусто = нет)",
       "Usable window area, %": "Доступная площадь окна, %",
+      "Use crossing contours, nearby contour ends or spot heights.": "Пересечения с горизонталями, примыкающие концы и высотные точки.",
+      "Use crossing contours, nearby contour ends or spot heights.\nUse Add Data to open the files listed in the result table.": "Пересечения с горизонталями, примыкающие концы и высотные точки.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Use crossing contours, nearby contour ends or spot heights. Interpolate by distance and hold the nearest end value outside the ties.": "Пересечения с горизонталями, примыкающие концы и высотные точки. Интерполяция по длине линии. За крайними привязками отметка постоянна.",
+      "Use full paths in top-to-bottom order, e.g.": "Задайте полные пути сверху вниз, например A_top.tif и A_bottom.tif.",
+      "Use full paths in top-to-bottom order, e.g.\nUse Add Data to open the files listed in the result table.": "Задайте полные пути сверху вниз, например A_top.tif и A_bottom.tif.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Use full paths in top-to-bottom order, e.g. A_top.tif and A_bottom.tif. Paste the contents of layers.txt from 5.03 or 5.04.": "Задайте полные пути сверху вниз, например A_top.tif и A_bottom.tif. Можно вставить содержимое layers.txt из 5.03 или 5.04.",
       "Use rectangle drawn on map": "Использовать рамку, выбранную на карте",
+      "Use the same axis and exaggeration.": "Задайте прежнюю ось и преувеличение.",
+      "Use the same axis and exaggeration.\nUse Add Data to open the files listed in the result table.": "Задайте прежнюю ось и преувеличение.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Use the same axis and exaggeration. Positions are restored on the axis.": "Задайте прежнюю ось и преувеличение. Координаты восстанавливаются на оси разреза.",
       "Validate only within the extent (0 = everywhere)": "Проверять только в охвате (0 = везде)",
       "Validate only within the extent of a layer (empty = everywhere)": "Проверять только в охвате слоя (пусто = везде)",
       "Validate where Z is at least (empty = none)": "Проверять при Z не ниже (пусто = нет)",
@@ -1746,16 +1867,22 @@
       "Version, manual, release history and links.": "Версия, руководство, история и ссылки.",
       "Vertical curvature": "Вертикальная кривизна",
       "Vertical exaggeration": "Вертикальное преувеличение",
+      "Vote along DEM gradients and verify the longest supported arc.": "Поиск центров по градиентам ЦМР и проверка непрерывной дуги.",
+      "Vote along DEM gradients and verify the longest supported arc.\nUse Add Data to open the files listed in the result table.": "Поиск центров по градиентам ЦМР и проверка непрерывной дуги.\nОткройте файлы из таблицы результатов через «Добавить данные».",
+      "Vote along DEM gradients and verify the longest supported arc. Minimum radius is three square pixels.": "Поиск центров по градиентам ЦМР и проверка непрерывной дуги. Радиус от трёх ячеек квадратного растра.",
       "WGS 84 UTM EPSG": "Код EPSG зоны WGS 84 / UTM",
       "Water bodies": "Водоёмы",
       "Water edge as a plane": "Урез как плоскость",
+      "Water level step (m)": "Шаг уровня воды, м",
       "Water level, m": "Отметка воды, м",
       "Water-edge elevation field (empty = node Z or shore)": "Поле отметки уреза (пусто = Z узлов или берег)",
       "Watercourses": "Водотоки",
       "Weight of measured elevations": "Вес измеренных отметок",
       "Weighted-average grades of one bed, brought out to the points of the well collars.": "Средневзвешенные содержания по одному пласту, вынесенные в точки устьев скважин.",
+      "Well collars": "Устья скважин",
       "Well display": "Показ скважин",
       "Well number field": "Поле номера скважины",
+      "Well thicknesses (CSV)": "Мощности по скважинам (CSV)",
       "Wells (demo 3.09)": "Скважины (демо 3.09)",
       "Wells (demo)": "Скважины (демо)",
       "West longitude": "Западная долгота",
@@ -3600,6 +3727,32 @@
       "toolbox": "Изолайнер › 2. Topography"
     },
     {
+      "id": "terrain-example-file",
+      "name": "2.07 Demo relief",
+      "params": [
+        {
+          "default": 300,
+          "kind": "number",
+          "label": "Columns",
+          "name": "cols"
+        },
+        {
+          "default": 300,
+          "kind": "number",
+          "label": "Rows",
+          "name": "rows"
+        },
+        {
+          "default": 30,
+          "kind": "number",
+          "label": "Cell size in metres",
+          "name": "cell"
+        }
+      ],
+      "summary": "Create a synthetic two-hill terrain in EPSG:32640.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 2. Topography"
+    },
+    {
       "id": "contoursplit",
       "name": "2.08 Split contours for validation",
       "params": [
@@ -3930,6 +4083,50 @@
       "toolbox": "Изолайнер › 2. Topography"
     },
     {
+      "id": "profile-grade-file",
+      "name": "2.16 Profiling of slopes",
+      "params": [
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Breaklines",
+          "mode": "path",
+          "name": "axis",
+          "required": true
+        },
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Contours or spot heights",
+          "mode": "path",
+          "name": "objects",
+          "required": true
+        },
+        {
+          "default": "z",
+          "kind": "text",
+          "label": "Elevation field",
+          "name": "field"
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Tie tolerance (m)",
+          "name": "tolerance"
+        }
+      ],
+      "summary": "Use crossing contours, nearby contour ends or spot heights.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 2. Topography"
+    },
+    {
       "id": "bridge-removal-file",
       "name": "2.17 Remove bridges from a DEM",
       "params": [
@@ -3996,6 +4193,106 @@
       ],
       "summary": "2.18 Snap elevations: reads the DEM at every point of a layer and writes the elevation into a z field, keeping the other attributes.\nUse Add Data to open the files listed in the result table.",
       "toolbox": "Изолайнер › 2. Topography"
+    },
+    {
+      "id": "geo-indicator-file",
+      "name": "3.01 Categorical indicator kriging",
+      "params": [
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Sample points",
+          "mode": "path",
+          "name": "objects",
+          "required": true
+        },
+        {
+          "default": "class",
+          "kind": "text",
+          "label": "Class field",
+          "name": "field"
+        },
+        {
+          "extensions": [
+            "tif",
+            "tiff"
+          ],
+          "help": "Select an existing tif / tiff file.",
+          "kind": "file",
+          "label": "Grid template and mask (GeoTIFF)",
+          "mode": "path",
+          "name": "dem",
+          "required": true
+        },
+        {
+          "default": 200,
+          "kind": "number",
+          "label": "Spherical range (m)",
+          "name": "range_m"
+        },
+        {
+          "default": 12,
+          "kind": "number",
+          "label": "Maximum neighbours",
+          "name": "neighbours"
+        }
+      ],
+      "summary": "Simple kriging of integer class indicators with class proportions as means.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 3. Additional tools"
+    },
+    {
+      "id": "geo-drift-file",
+      "name": "3.02 External drift kriging",
+      "params": [
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Sample points",
+          "mode": "path",
+          "name": "objects",
+          "required": true
+        },
+        {
+          "default": "value",
+          "kind": "text",
+          "label": "Value field",
+          "name": "field"
+        },
+        {
+          "extensions": [
+            "tif",
+            "tiff"
+          ],
+          "help": "Select an existing tif / tiff file.",
+          "kind": "file",
+          "label": "External drift (GeoTIFF)",
+          "mode": "path",
+          "name": "dem",
+          "required": true
+        },
+        {
+          "default": 200,
+          "kind": "number",
+          "label": "Spherical range (m)",
+          "name": "range_m"
+        },
+        {
+          "default": 12,
+          "kind": "number",
+          "label": "Maximum neighbours",
+          "name": "neighbours"
+        }
+      ],
+      "summary": "One drift grid.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 3. Additional tools"
     },
     {
       "id": "probability-threshold-file",
@@ -4126,6 +4423,112 @@
       "toolbox": "Изолайнер › 3. Additional tools"
     },
     {
+      "id": "geo-sgs-file",
+      "name": "3.06 Sequential Gaussian simulation",
+      "params": [
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Sample points",
+          "mode": "path",
+          "name": "objects",
+          "required": true
+        },
+        {
+          "default": "value",
+          "kind": "text",
+          "label": "Value field",
+          "name": "field"
+        },
+        {
+          "extensions": [
+            "tif",
+            "tiff"
+          ],
+          "help": "Select an existing tif / tiff file.",
+          "kind": "file",
+          "label": "Grid template and mask (GeoTIFF)",
+          "mode": "path",
+          "name": "dem",
+          "required": true
+        },
+        {
+          "default": 200,
+          "kind": "number",
+          "label": "Spherical range (m)",
+          "name": "range_m"
+        },
+        {
+          "default": 12,
+          "kind": "number",
+          "label": "Maximum neighbours",
+          "name": "neighbours"
+        },
+        {
+          "default": 42,
+          "kind": "number",
+          "label": "Random seed",
+          "name": "seed"
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Realisations",
+          "name": "count"
+        }
+      ],
+      "summary": "Conditional realisations using normal scores and random paths.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 3. Additional tools"
+    },
+    {
+      "id": "geo-support-file",
+      "name": "3.07 Variable support density",
+      "params": [
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Measurements",
+          "mode": "path",
+          "name": "objects",
+          "required": true
+        },
+        {
+          "default": "mass",
+          "kind": "text",
+          "label": "Mass field",
+          "name": "field"
+        },
+        {
+          "extensions": [
+            "tif",
+            "tiff"
+          ],
+          "help": "Select an existing tif / tiff file.",
+          "kind": "file",
+          "label": "Grid template and mask (GeoTIFF)",
+          "mode": "path",
+          "name": "dem",
+          "required": true
+        },
+        {
+          "default": 50,
+          "kind": "number",
+          "label": "Default sigma (m)",
+          "name": "sigma"
+        }
+      ],
+      "summary": "Mass per km² on a square grid.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 3. Additional tools"
+    },
+    {
       "id": "densitydemo",
       "name": "3.08 Example for density (demo)",
       "params": [
@@ -4144,6 +4547,20 @@
         }
       ],
       "summary": "A synthetic set for tool 3.07 with a known total mass, to check the invariant by eye.",
+      "toolbox": "Изолайнер › 3. Additional tools"
+    },
+    {
+      "id": "geo-example-file",
+      "name": "3.09 Example wells and drift",
+      "params": [
+        {
+          "default": 42,
+          "kind": "number",
+          "label": "Random seed",
+          "name": "seed"
+        }
+      ],
+      "summary": "80 samples with class, value and mass plus drift and reference grids.\nUse Add Data to open the files listed in the result table.",
       "toolbox": "Изолайнер › 3. Additional tools"
     },
     {
@@ -4243,6 +4660,351 @@
         }
       ],
       "summary": "Sample up to six UTM surfaces along projected lines and create SVG and CSV profiles.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 4. Section"
+    },
+    {
+      "id": "drawing-wells-file",
+      "name": "4.02 Vertical wells on section",
+      "params": [
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Section axis (GeoJSON)",
+          "mode": "path",
+          "name": "axis",
+          "required": true
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Feature number starting at 1",
+          "name": "index"
+        },
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Well collars",
+          "mode": "path",
+          "name": "objects",
+          "required": true
+        },
+        {
+          "extensions": [
+            "csv"
+          ],
+          "help": "Select an existing csv file.",
+          "kind": "file",
+          "label": "Interval CSV (optional)",
+          "mode": "path",
+          "name": "intervals"
+        },
+        {
+          "default": 50,
+          "kind": "number",
+          "label": "Half width (m)",
+          "name": "distance"
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Vertical exaggeration",
+          "name": "vex"
+        }
+      ],
+      "summary": "Point collars with hole_id, z and optional depth.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 4. Section"
+    },
+    {
+      "id": "drawing-grids-file",
+      "name": "4.04 Grid profiles on section",
+      "params": [
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Section axis (GeoJSON)",
+          "mode": "path",
+          "name": "axis",
+          "required": true
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Feature number starting at 1",
+          "name": "index"
+        },
+        {
+          "kind": "text",
+          "label": "GeoTIFF paths separated by semicolons",
+          "name": "layers"
+        },
+        {
+          "default": 5,
+          "kind": "number",
+          "label": "Maximum spacing (m)",
+          "name": "step"
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Vertical exaggeration",
+          "name": "vex"
+        }
+      ],
+      "summary": "Bilinear samples along the axis.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 4. Section"
+    },
+    {
+      "id": "drawing-cross-file",
+      "name": "4.05 Vector intersections",
+      "params": [
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Section axis (GeoJSON)",
+          "mode": "path",
+          "name": "axis",
+          "required": true
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Feature number starting at 1",
+          "name": "index"
+        },
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Features (GeoJSON)",
+          "mode": "path",
+          "name": "objects",
+          "required": true
+        },
+        {
+          "default": 0,
+          "kind": "number",
+          "label": "Lower elevation",
+          "name": "lower"
+        },
+        {
+          "default": 500,
+          "kind": "number",
+          "label": "Upper elevation",
+          "name": "upper"
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Vertical exaggeration",
+          "name": "vex"
+        }
+      ],
+      "summary": "Lines without Z give verticals, lines with Z give points, polygons give bands.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 4. Section"
+    },
+    {
+      "id": "drawing-tin-file",
+      "name": "4.06 Triangle mesh section",
+      "params": [
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Section axis (GeoJSON)",
+          "mode": "path",
+          "name": "axis",
+          "required": true
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Feature number starting at 1",
+          "name": "index"
+        },
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Features (GeoJSON)",
+          "mode": "path",
+          "name": "objects",
+          "required": true
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Vertical exaggeration",
+          "name": "vex"
+        }
+      ],
+      "summary": "Slice closed triangular PolygonZ faces by vertical section planes.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 4. Section"
+    },
+    {
+      "id": "drawing-project-file",
+      "name": "4.07 Project onto section",
+      "params": [
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Section axis (GeoJSON)",
+          "mode": "path",
+          "name": "axis",
+          "required": true
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Feature number starting at 1",
+          "name": "index"
+        },
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Features (GeoJSON)",
+          "mode": "path",
+          "name": "objects",
+          "required": true
+        },
+        {
+          "kind": "text",
+          "label": "Elevation field (blank for Z)",
+          "name": "field"
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Vertical exaggeration",
+          "name": "vex"
+        }
+      ],
+      "summary": "Each vertex becomes chainage and scaled height.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 4. Section"
+    },
+    {
+      "id": "drawing-inverse-file",
+      "name": "4.08 Restore XYZ from section",
+      "params": [
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Section axis (GeoJSON)",
+          "mode": "path",
+          "name": "axis",
+          "required": true
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Feature number starting at 1",
+          "name": "index"
+        },
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Features (GeoJSON)",
+          "mode": "path",
+          "name": "objects",
+          "required": true
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Vertical exaggeration",
+          "name": "vex"
+        }
+      ],
+      "summary": "Use the same axis and exaggeration.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 4. Section"
+    },
+    {
+      "id": "drawing-shaft-file",
+      "name": "4.09 Unroll shaft wall",
+      "params": [
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Shaft centre",
+          "mode": "path",
+          "name": "axis",
+          "required": true
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Feature number starting at 1",
+          "name": "index"
+        },
+        {
+          "kind": "text",
+          "label": "GeoTIFF paths separated by semicolons",
+          "name": "layers"
+        },
+        {
+          "default": 5,
+          "kind": "number",
+          "label": "Radius (m)",
+          "name": "radius"
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Angular step (degrees)",
+          "name": "angle"
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Vertical exaggeration",
+          "name": "vex"
+        }
+      ],
+      "summary": "Sample grids clockwise from north.\nUse Add Data to open the files listed in the result table.",
       "toolbox": "Изолайнер › 4. Section"
     },
     {
@@ -4426,7 +5188,7 @@
       "params": [
         {
           "kind": "text",
-          "label": "Ordered raster names separated by semicolons",
+          "label": "Top and bottom GeoTIFF paths separated by semicolons",
           "name": "layers"
         },
         {
@@ -4453,7 +5215,75 @@
           "name": "cut_tolerance"
         }
       ],
-      "summary": "Check gridded beds, in stratigraphic order.\nUse Add Data to open the files listed in the result table.",
+      "summary": "Use full paths in top-to-bottom order, e.g.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 5. Geological model"
+    },
+    {
+      "id": "beds-example-file",
+      "name": "5.02 Example section (demo)",
+      "params": [],
+      "summary": "Generate roof.tif and wells.csv for 5.03 with three beds and a pinch-out.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 5. Geological model"
+    },
+    {
+      "id": "beds-build-file",
+      "name": "5.03 Assembly of a stack from the relief",
+      "params": [
+        {
+          "extensions": [
+            "tif",
+            "tiff"
+          ],
+          "help": "Select an existing tif / tiff file.",
+          "kind": "file",
+          "label": "Terrain in metres (GeoTIFF)",
+          "mode": "path",
+          "name": "dem",
+          "required": true
+        },
+        {
+          "extensions": [
+            "csv"
+          ],
+          "help": "Select an existing csv file.",
+          "kind": "file",
+          "label": "Well thicknesses (CSV)",
+          "mode": "path",
+          "name": "file",
+          "required": true
+        }
+      ],
+      "summary": "CSV columns x,y,A,B,… in stratigraphic order.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 5. Geological model"
+    },
+    {
+      "id": "beds-correct-file",
+      "name": "5.04 Correction of a stack by the statistics of thicknesses",
+      "params": [
+        {
+          "kind": "text",
+          "label": "Top and bottom GeoTIFF paths separated by semicolons",
+          "name": "layers"
+        },
+        {
+          "extensions": [
+            "csv"
+          ],
+          "help": "Select an existing csv file.",
+          "kind": "file",
+          "label": "Well thicknesses (CSV)",
+          "mode": "path",
+          "name": "file",
+          "required": true
+        },
+        {
+          "default": 2,
+          "kind": "number",
+          "label": "Standard deviations",
+          "name": "sigma"
+        }
+      ],
+      "summary": "Paste paths from layers.txt in CSV bed order.\nUse Add Data to open the files listed in the result table.",
       "toolbox": "Изолайнер › 5. Geological model"
     },
     {
@@ -4737,6 +5567,74 @@
       "toolbox": "Изолайнер › 6. Hydrology"
     },
     {
+      "id": "river-rating-file",
+      "name": "6.08 Cross-sections and rating curves",
+      "params": [
+        {
+          "extensions": [
+            "csv"
+          ],
+          "help": "Select an existing csv file.",
+          "kind": "file",
+          "label": "Section profiles (CSV)",
+          "mode": "path",
+          "name": "file",
+          "required": true
+        },
+        {
+          "default": 0.0004,
+          "kind": "number",
+          "label": "Longitudinal slope (m/m)",
+          "name": "slope"
+        },
+        {
+          "default": 0.1,
+          "kind": "number",
+          "label": "Water level step (m)",
+          "name": "step"
+        }
+      ],
+      "summary": "CSV km,x,y,d,z,n in increasing station order.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 6. Hydrology"
+    },
+    {
+      "id": "river-flood-file",
+      "name": "6.09 Flood extent polygon",
+      "params": [
+        {
+          "extensions": [
+            "tif",
+            "tiff"
+          ],
+          "help": "Select an existing tif / tiff file.",
+          "kind": "file",
+          "label": "Terrain in metres (GeoTIFF)",
+          "mode": "path",
+          "name": "dem",
+          "required": true
+        },
+        {
+          "extensions": [
+            "csv"
+          ],
+          "help": "Select an existing csv file.",
+          "kind": "file",
+          "label": "Rating curves from 6.08 (CSV)",
+          "mode": "path",
+          "name": "file",
+          "required": true
+        },
+        {
+          "default": 30,
+          "kind": "number",
+          "label": "Discharge (m³/s)",
+          "name": "discharge"
+        }
+      ],
+      "summary": "Interpolate levels between section centres within curve limits.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 6. Hydrology"
+    },
+    {
       "id": "import-section-table-file",
       "name": "6.10 Import section tables",
       "params": [
@@ -4814,6 +5712,13 @@
         }
       ],
       "summary": "Build elevation-bearing cross sections from survey rows, optionally along mapped lines.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 6. Hydrology"
+    },
+    {
+      "id": "river-example-file",
+      "name": "6.11 Example river (demo)",
+      "params": [],
+      "summary": "Create a valley DEM and four profiles with a rectangular channel for 6.08 and 6.09.\nUse Add Data to open the files listed in the result table.",
       "toolbox": "Изолайнер › 6. Hydrology"
     },
     {
@@ -5495,6 +6400,44 @@
       "toolbox": "Изолайнер › 10. Lineament analysis"
     },
     {
+      "id": "circle-votes-file",
+      "name": "10.07 Detect rings and arcs",
+      "params": [
+        {
+          "extensions": [
+            "tif",
+            "tiff"
+          ],
+          "help": "Select an existing tif / tiff file.",
+          "kind": "file",
+          "label": "Terrain in metres (GeoTIFF)",
+          "mode": "path",
+          "name": "dem",
+          "required": true
+        },
+        {
+          "default": 100,
+          "kind": "number",
+          "label": "Minimum radius (m)",
+          "name": "low"
+        },
+        {
+          "default": 300,
+          "kind": "number",
+          "label": "Maximum radius (m)",
+          "name": "high"
+        },
+        {
+          "default": 50,
+          "kind": "number",
+          "label": "Minimum arc (%)",
+          "name": "support"
+        }
+      ],
+      "summary": "Vote along DEM gradients and verify the longest supported arc.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 10. Lineament analysis"
+    },
+    {
       "id": "lineament-compare-file",
       "name": "10.08 Minimum angle to any reference segment",
       "params": [
@@ -5527,6 +6470,61 @@
       "toolbox": "Изолайнер › 10. Lineament analysis"
     },
     {
+      "id": "lineament-anomaly-file",
+      "name": "10.09 Structural anomaly index",
+      "params": [
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Projected lines or polygons",
+          "mode": "path",
+          "name": "lines",
+          "required": true
+        },
+        {
+          "default": 250,
+          "kind": "number",
+          "label": "Square side",
+          "name": "cell"
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Length weight",
+          "name": "length_w"
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Node weight",
+          "name": "node_w"
+        },
+        {
+          "default": 1,
+          "kind": "number",
+          "label": "Dispersion weight",
+          "name": "direction_w"
+        },
+        {
+          "extensions": [
+            "geojson",
+            "json"
+          ],
+          "help": "Select an existing geojson / json file.",
+          "kind": "file",
+          "label": "Exclude polygons (roads and clearings)",
+          "mode": "path",
+          "name": "mask"
+        }
+      ],
+      "summary": "Relative line length, crossing density and axial dispersion in occupied squares.\nUse Add Data to open the files listed in the result table.",
+      "toolbox": "Изолайнер › 10. Lineament analysis"
+    },
+    {
       "id": "lineament-demo-file",
       "name": "10.10 Three intersecting lines",
       "params": [],
@@ -5534,5 +6532,5 @@
       "toolbox": "Изолайнер › 10. Lineament analysis"
     }
   ],
-  "version": "0.2.0"
+  "version": "0.2.1"
 }

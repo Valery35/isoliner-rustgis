@@ -133,7 +133,7 @@ pub fn catalog() -> Result<Catalog, String> {
             }
         }
         if tools::PANE.contains(&tool.name.as_str())
-            && !tool.code.starts_with("10.")
+            && !tool.code.starts_with("10.") && !tool.name.starts_with("drawing_") && !tool.name.starts_with("geo_")
             && let Some(title) = titles.get(&tool.code)
         {
             tool.title = title.clone();
